@@ -8,6 +8,13 @@ const scope = self as unknown as {
   onmessage: ((e: MessageEvent<SolveRequest>) => void) | null;
   postMessage(m: SolveReply): void;
 };
-scope.onmessage = (e) => {
-  void solveReply(e.data.problem).then((r) => scope.postMessage(r));
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+scope.onmessage = async (e) => {
+  // Always answer: a failure to solve or to post the result (e.g. DataCloneError) becomes an error reply.
+  try {
+    scope.postMessage(await solveReply(e.data.problem));
+  } catch (err) {
+    try { scope.postMessage({ type: 'error', message: message(err) }); } catch { /* the main-thread watchdog takes over */ }
+  }
 };

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderHook, act } from '@testing-library/react';
-import { useSolve, type WorkerLike } from '../../src/ui/useSolve';
+import { useSolve, SOLVE_WATCHDOG_MS, type WorkerLike } from '../../src/ui/useSolve';
 import { solveReply } from '../../src/solver/workerProtocol';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
 import type { SeasonData } from '../../src/core/types';
@@ -55,11 +55,11 @@ describe('useSolve', () => {
     const { workers, hook } = setup(inp());
     act(() => hook.result.current.run());
     act(() => workers[0].reply({ type: 'error', message: 'boom' }));
-    expect(hook.result.current.error).toBe('boom');
+    expect(hook.result.current.error).toEqual({ kind: 'failed', message: 'boom' });
     expect(hook.result.current.running).toBe(false);
     act(() => hook.result.current.run());
     act(() => workers[1].onerror?.({ message: 'crashed' } as ErrorEvent));
-    expect(hook.result.current.error).toBe('crashed');
+    expect(hook.result.current.error).toEqual({ kind: 'failed', message: 'crashed' });
     act(() => hook.result.current.run());
     act(() => workers[2].onmessageerror?.({} as MessageEvent));
     expect(hook.result.current.error).toBeTruthy();
@@ -81,6 +81,41 @@ describe('useSolve', () => {
     act(() => hook.result.current.run());
     hook.unmount();
     expect(workers[0].terminated).toBe(true);
+  });
+});
+
+afterEach(() => vi.useRealTimers());
+
+describe('useSolve: watchdog, locks, snapshot', () => {
+  it('terminates a worker that never answers and reports a timeout', () => {
+    vi.useFakeTimers();
+    const { workers, hook } = setup(inp());
+    act(() => hook.result.current.run());
+    act(() => { vi.advanceTimersByTime(SOLVE_WATCHDOG_MS - 1); });
+    expect(hook.result.current.running).toBe(true);
+    act(() => { vi.advanceTimersByTime(2); });
+    expect(workers[0].terminated).toBe(true);
+    expect(hook.result.current.running).toBe(false);
+    expect(hook.result.current.error).toEqual({ kind: 'timeout' });
+  });
+  it('a reply clears the watchdog', () => {
+    vi.useFakeTimers();
+    const { workers, hook } = setup(inp());
+    act(() => hook.result.current.run());
+    act(() => workers[0].reply({ type: 'result', result: fakeResult }));
+    act(() => { vi.advanceTimersByTime(SOLVE_WATCHDOG_MS * 2); });
+    expect(hook.result.current.error).toBeNull();
+    expect(hook.result.current.result).toBe(fakeResult);
+  });
+  it('run returns the dropped lock positions and keeps a pruned snapshot of the inputs', () => {
+    const inputs = inp({ level: 280, locked: { head: 'w:1001', neck: 'b:3' } });
+    const { workers, hook } = setup(inputs);
+    let dropped: unknown;
+    act(() => { dropped = hook.result.current.run(); });
+    expect(dropped).toEqual(['neck']);
+    expect(hook.result.current.droppedLocks).toEqual(['neck']);
+    act(() => workers[0].reply({ type: 'result', result: fakeResult }));
+    expect(hook.result.current.resultInputs).toEqual({ ...inputs, locked: { head: 'w:1001' } });
   });
 });
 

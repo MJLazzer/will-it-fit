@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { useState } from 'react';
+import { readFileSync } from 'node:fs';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { SolvePanel } from '../../src/ui/SolvePanel';
+import type { WorkerLike } from '../../src/ui/useSolve';
+import { defaultInputs, type Inputs } from '../../src/ui/state';
+import type { SeasonData } from '../../src/core/types';
+import type { SolveResult } from '../../src/solver/model';
+
+const data = JSON.parse(readFileSync('tests/fixtures/season.min.json', 'utf8')) as SeasonData;
+const base = (o: Partial<Inputs> = {}): Inputs => ({ ...defaultInputs(), specId: 72, raceId: 'human', level: 280, targets: { crit: 20 }, ...o });
+
+class FakeWorker implements WorkerLike {
+  onmessage: ((e: MessageEvent) => void) | null = null;
+  onerror: ((e: ErrorEvent) => void) | null = null;
+  onmessageerror: ((e: MessageEvent) => void) | null = null;
+  postMessage() {}
+  terminate() {}
+}
+const fakeResult = { status: 'optimal', picks: {}, flask: null, food: null, catalystUsed: 0, avgIlvl: 0, deviation: {},
+  percents: { noBuffs: { crit: 0, haste: 0, mastery: 0, vers: 0 }, withBuffs: { crit: 0, haste: 0, mastery: 0, vers: 0 } } } as SolveResult;
+
+function Harness({ initial, workers, spy }: { initial: Inputs; workers: FakeWorker[]; spy?: (i: Inputs) => void }) {
+  const [inputs, setInputs] = useState(initial);
+  const onChange = (patch: Partial<Inputs>) => setInputs((prev) => { const next = { ...prev, ...patch }; spy?.(next); return next; });
+  return (
+    <>
+      <button type="button" onClick={() => onChange({ targets: { crit: 25 } })}>edit</button>
+      <SolvePanel inputs={inputs} data={data} lang="en" onChange={onChange} createWorker={() => { const w = new FakeWorker(); workers.push(w); return w; }} />
+    </>
+  );
+}
+
+afterEach(cleanup);
+
+describe('SolvePanel', () => {
+  it('shows locked items without a result; unlock one and clear all', () => {
+    const spy = vi.fn();
+    render(<Harness initial={base({ locked: { head: 'w:1001', finger1: 'w:1002', main_hand: 'w:1003:crit-haste~cat' } })} workers={[]} spy={spy} />);
+    expect(screen.getByText('Test Helm')).toBeTruthy();
+    expect(screen.getByText('Test Sword')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove lock: Head' }));
+    expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ locked: { finger1: 'w:1002', main_hand: 'w:1003:crit-haste~cat' } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all locks' }));
+    expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ locked: {} }));
+    expect(screen.queryByRole('button', { name: 'Clear all locks' })).toBeNull();
+  });
+  it('a run prunes unavailable locks and says so', () => {
+    const spy = vi.fn();
+    const workers: FakeWorker[] = [];
+    render(<Harness initial={base({ locked: { head: 'w:1001', neck: 'b:3' } })} workers={workers} spy={spy} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+    expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ locked: { head: 'w:1001' } }));
+    expect(screen.getByText(/1 locked item is not available/)).toBeTruthy();
+  });
+  it('marks the result stale when inputs change', () => {
+    const workers: FakeWorker[] = [];
+    render(<Harness initial={base()} workers={workers} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+    act(() => workers[0].onmessage!({ data: { type: 'result', result: fakeResult } } as MessageEvent));
+    expect(screen.queryByText(/Inputs changed/)).toBeNull();
+    fireEvent.click(screen.getByText('edit'));
+    expect(screen.getByText(/Inputs changed/)).toBeTruthy();
+  });
+  it('timeout message', () => {
+    vi.useFakeTimers();
+    try {
+      const workers: FakeWorker[] = [];
+      render(<Harness initial={base()} workers={workers} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+      act(() => { vi.advanceTimersByTime(60000); });
+      expect(screen.getByRole('alert').textContent).toMatch(/took too long/);
+    } finally { vi.useRealTimers(); }
+  });
+});

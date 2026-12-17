@@ -9,7 +9,11 @@ import { talentRanksFor } from './derive';
 import type { Inputs } from './state';
 
 export interface IgnoredEntry { name: string; itemId: number; reason: RatingIgnoredReason; }
-export interface BuiltProblem { problem: SolveProblem; ignored: IgnoredEntry[]; skipped: number; }
+export interface BuiltProblem {
+  problem: SolveProblem; ignored: IgnoredEntry[]; skipped: number;
+  /** Locked positions whose item is not available in this run (other mode, level or export); left out of the problem. */
+  droppedLocks: Position[];
+}
 /** `error` is an i18n key, translated where it is shown. */
 export type BuildResult = BuiltProblem | { error: Key };
 
@@ -62,7 +66,10 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
   // Locks from another mode or older data would make the model infeasible: keep only ids that exist.
   const ids = new Set(candidates.map((c) => c.id));
   const locked: Partial<Record<Position, string>> = {};
-  for (const [pos, id] of Object.entries(inputs.locked) as [Position, string][]) if (ids.has(id)) locked[pos] = id;
+  const droppedLocks: Position[] = [];
+  for (const [pos, id] of Object.entries(inputs.locked) as [Position, string][]) {
+    if (ids.has(id)) locked[pos] = id; else droppedLocks.push(pos);
+  }
 
   const flasks = data.buffs.filter((b) => b.kind === 'flask');
   const foods = data.buffs.filter((b) => b.kind === 'food');
@@ -74,5 +81,25 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
   };
   if (inputs.lockedFlask !== null && flasks.some((b) => b.id === inputs.lockedFlask)) problem.lockedFlask = inputs.lockedFlask;
   if (inputs.lockedFood !== null && foods.some((b) => b.id === inputs.lockedFood)) problem.lockedFood = inputs.lockedFood;
-  return { problem, ignored, skipped };
+  return { problem, ignored, skipped, droppedLocks };
+}
+
+/** Display name of a locked candidate id (`w:<itemId>[:pair][~cat]`, `b:<export index>[~cat]`); the id itself if unknown. */
+export function lockLabel(id: string, data: SeasonData, profile: SimcProfile | null): { name: string; catalyzed: boolean } {
+  const catalyzed = id.endsWith('~cat');
+  const m = /^([wb]):(\d+)/.exec(id);
+  let name: string | undefined;
+  if (m && m[1] === 'w') name = data.items.find((i) => i.id === Number(m[2]))?.name;
+  if (m && m[1] === 'b' && profile) name = [...profile.equipped, ...profile.bags][Number(m[2])]?.name;
+  return { name: name ?? id, catalyzed };
+}
+
+function canon(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(canon);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon((v as Record<string, unknown>)[k])]));
+  return v;
+}
+/** Same inputs, ignoring key order (locks and targets are edited by spreading). */
+export function sameInputs(a: Inputs, b: Inputs): boolean {
+  return JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 }

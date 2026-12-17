@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { solve } from '../../src/solver/solve';
-import type { Candidate, SolveResult } from '../../src/solver/model';
+import { solve, revertSurplusCatalyst } from '../../src/solver/solve';
+import type { Candidate, Pick, SolveResult } from '../../src/solver/model';
 import { computePercents } from '../../src/core/stats';
 import { STATS, zeroStats } from '../../src/core/types';
 import type { Position, Slot, StatVector } from '../../src/core/types';
@@ -336,5 +336,49 @@ describe('solve: result fields', () => {
       'head', 'neck', 'shoulder', 'back', 'chest', 'wrist', 'hands', 'waist', 'legs', 'feet',
       'finger1', 'finger2', 'trinket1', 'trinket2', 'main_hand', 'off_hand',
     ] as Position[]).sort());
+  });
+});
+
+describe('solve: surplus catalyst charges (twins have the same rating)', () => {
+  const pk = (c: Candidate): Pick => ({ candidate: c, gems: [], addedSocket: false, enchant: null });
+  const orig = (id: string, slot: Slot, o: Partial<Candidate> = {}) => cand(id, slot, { crit: 10 }, o);
+  const twin = (c: Candidate) => ({ ...c, id: `${c.id}~cat`, catalyzed: true, isTier: true });
+
+  it('reverts catalysed picks beyond what the 4-piece set needs', () => {
+    const head = orig('head', 'head', { isTier: true }), sh = orig('sh', 'shoulder', { isTier: true }), ch = orig('ch', 'chest', { isTier: true });
+    const hands = orig('hands', 'hands'), legs = orig('legs', 'legs', { craftedStats: ['crit', 'haste'] });
+    const p = problem({ candidates: [head, sh, ch, hands, twin(hands), legs, twin(legs)], requireSet: true });
+    const picks: Partial<Record<Position, Pick>> = { head: pk(head), shoulder: pk(sh), chest: pk(ch), hands: pk(twin(hands)), legs: pk(twin(legs)) };
+    revertSurplusCatalyst(p, picks);
+    // one charge is needed; the crafted item is the one reverted
+    expect(picks.legs!.candidate.id).toBe('legs');
+    expect(picks.hands!.candidate.id).toBe('hands~cat');
+  });
+  it('reverts all when the set is not required, but never a locked pick', () => {
+    const hands = orig('hands', 'hands'), legs = orig('legs', 'legs');
+    const p = problem({ candidates: [hands, twin(hands), legs, twin(legs)], requireSet: false, locked: { legs: 'legs~cat' } });
+    const picks: Partial<Record<Position, Pick>> = { hands: pk(twin(hands)), legs: pk(twin(legs)) };
+    revertSurplusCatalyst(p, picks);
+    expect(picks.hands!.candidate.id).toBe('hands');
+    expect(picks.legs!.candidate.id).toBe('legs~cat');
+  });
+  it('keeps a twin whose original differs (not a pure catalyst copy)', () => {
+    const hands = orig('hands', 'hands');
+    const odd = { ...twin(hands), rating: { ...hands.rating, crit: 99 } };
+    const picks: Partial<Record<Position, Pick>> = { hands: pk(odd) };
+    revertSurplusCatalyst(problem({ candidates: [hands, odd] }), picks);
+    expect(picks.hands!.candidate.id).toBe('hands~cat');
+  });
+  it('solve: 4 native tier pieces → no catalyst charge used, same stats', async () => {
+    const cands = [
+      ...fillers(),
+      cand('t_head', 'head', {}, { isTier: true }), cand('t_shoulder', 'shoulder', {}, { isTier: true }),
+      cand('t_chest', 'chest', {}, { isTier: true }), cand('t_hands', 'hands', {}, { isTier: true }),
+      cand('fill_legs~cat', 'legs', {}, { baseId: 'fill_legs', catalyzed: true, isTier: true }),
+      cand('fill_feet~cat', 'feet', {}, { baseId: 'fill_feet', catalyzed: true, isTier: true }),
+    ];
+    const r = await solve(problem({ candidates: cands, requireSet: true, targets: { crit: 5 } }));
+    expect(r.status).toBe('optimal');
+    expect(r.catalystUsed).toBe(0);
   });
 });

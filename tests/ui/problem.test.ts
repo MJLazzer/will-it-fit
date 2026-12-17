@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildProblem, equippedAvgIlvl, problemError } from '../../src/ui/problem';
+import { buildProblem, equippedAvgIlvl, lockLabel, problemError, sameInputs } from '../../src/ui/problem';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
 import { parseSimc } from '../../src/core/simc';
 import { talentRanksFor } from '../../src/ui/derive';
@@ -75,6 +75,8 @@ describe('buildProblem (wishlist)', () => {
   it('keeps valid locks and drops stale ones', () => {
     const { problem } = ok(buildProblem(inp({ locked: { head: 'w:1001', neck: 'b:3', finger1: 'w:1002' } }), data, null));
     expect(problem.locked).toEqual({ head: 'w:1001', finger1: 'w:1002' });
+    expect(ok(buildProblem(inp({ locked: { head: 'w:1001', neck: 'b:3', finger1: 'w:1002' } }), data, null)).droppedLocks).toEqual(['neck']);
+    expect(ok(buildProblem(inp({ locked: { head: 'w:1001' } }), data, null)).droppedLocks).toEqual([]);
   });
   it('locked flask / food only when they exist', () => {
     const a = ok(buildProblem(inp({ lockedFlask: 10, lockedFood: 999 }), data, null)).problem;
@@ -120,4 +122,20 @@ describe('real data: buildProblem → solve', () => {
     expect(res.flask).not.toBeNull();
     expect(res.food).not.toBeNull();
   }, 30000);
+});
+
+describe('lockLabel', () => {
+  it('names wishlist and bag lock ids', () => {
+    expect(lockLabel('w:1001', data, null)).toEqual({ name: 'Test Helm', catalyzed: false });
+    expect(lockLabel('w:1003:crit-haste~cat', data, null)).toEqual({ name: 'Test Sword', catalyzed: true });
+    expect(lockLabel(`b:0`, real, normal)).toEqual({ name: normal.equipped[0].name, catalyzed: false });
+    expect(lockLabel('b:999', real, normal)).toEqual({ name: 'b:999', catalyzed: false });
+  });
+});
+
+describe('sameInputs', () => {
+  it('ignores key order, sees value changes', () => {
+    expect(sameInputs(inp({ locked: { head: 'a', neck: 'b' } }), inp({ locked: { neck: 'b', head: 'a' } }))).toBe(true);
+    expect(sameInputs(inp(), inp({ targets: { crit: 21 } }))).toBe(false);
+  });
 });

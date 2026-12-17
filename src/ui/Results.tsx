@@ -1,11 +1,11 @@
 import { STATS, type Position, type Stat } from '../core/types';
-import type { RatingIgnoredReason } from '../core/candidates';
+import { VAULT_LABEL, type RatingIgnoredReason } from '../core/candidates';
 import { POSITIONS, type Pick, type SolveResult } from '../solver/model';
 import { t, tf, type Key, type Lang } from '../i18n';
 import type { IgnoredEntry } from './problem';
 import type { Inputs } from './state';
 
-const POS_KEY: Record<Position, Key> = {
+export const POS_KEY: Record<Position, Key> = {
   head: 'posHead', neck: 'posNeck', shoulder: 'posShoulder', back: 'posBack', chest: 'posChest', wrist: 'posWrist',
   hands: 'posHands', waist: 'posWaist', legs: 'posLegs', feet: 'posFeet', finger1: 'posFinger1', finger2: 'posFinger2',
   trinket1: 'posTrinket1', trinket2: 'posTrinket2', main_hand: 'posMainHand', off_hand: 'posOffHand',
@@ -15,8 +15,10 @@ const REASON_KEY: Record<RatingIgnoredReason, Key> = {
   unknown_item: 'reasonUnknownItem', not_usable: 'reasonNotUsable', unknown_ilvl: 'reasonUnknownIlvl',
   unknown_stats: 'reasonUnknownStats', unknown_gem: 'reasonUnknownGem', unknown_enchant: 'reasonUnknownEnchant',
 };
-/** Source labels the candidate builder writes in English. */
-const SOURCE_KEY: Record<string, Key> = { Bags: 'sourceBags', 'Great Vault (M+ / Delves)': 'sourceVault' };
+/** Generic source labels (from the data's source kinds and the candidate builder); instance and boss names stay English. */
+const SOURCE_KEY: Record<string, Key> = {
+  Bags: 'sourceBags', [VAULT_LABEL]: 'sourceVault', Crafting: 'sourceCrafting', Delves: 'sourceDelves', Prey: 'sourcePrey',
+};
 
 /** Colour class by |deviation| in percentage points. */
 export function devClass(dev: number): 'dev-good' | 'dev-warn' | 'dev-bad' {
@@ -47,18 +49,18 @@ function PickRow({ pos, pk, inputs, lang, onChange }: { pos: Position; pk: Pick;
   return (
     <tr data-testid="pick-row" className={locked ? 'locked' : undefined}>
       <th scope="row">{slot}</th>
-      <td>
+      <td className="item">
         <span className="item-name">{c.name}</span>
         {c.catalyzed && <> <span className="badge">{t('catalystBadge', lang)}</span></>}
         {c.craftedStats && (
           <small className="field-hint craft">{tf('craftWith', lang, { a: t(STAT_KEY[c.craftedStats[0]], lang), b: t(STAT_KEY[c.craftedStats[1]], lang) })}</small>
         )}
       </td>
-      <td className="num">{c.ilvl}</td>
-      <td>{SOURCE_KEY[c.sourceLabel] ? t(SOURCE_KEY[c.sourceLabel], lang) : c.sourceLabel}</td>
-      <td>{pk.gems.length > 0 && <>{pk.gems.map((g) => g.name).join(', ')}{pk.addedSocket && ` (${t('addedSocket', lang)})`}</>}</td>
-      <td>{pk.enchant?.name}</td>
-      <td>
+      <td className="num" data-label={t('colIlvl', lang)}>{c.ilvl}</td>
+      <td data-label={t('colSource', lang)}>{SOURCE_KEY[c.sourceLabel] ? t(SOURCE_KEY[c.sourceLabel], lang) : c.sourceLabel}</td>
+      <td data-label={t('colGems', lang)} className={pk.gems.length ? undefined : 'empty'}>{pk.gems.length > 0 && <>{pk.gems.map((g) => g.name).join(', ')}{pk.addedSocket && ` (${t('addedSocket', lang)})`}</>}</td>
+      <td data-label={t('colEnchant', lang)} className={pk.enchant ? undefined : 'empty'}>{pk.enchant?.name}</td>
+      <td className="lock-cell">
         <button type="button" className={`small${locked ? ' active' : ''}`} aria-pressed={locked}
           aria-label={tf(locked ? 'unlockAria' : 'lockAria', lang, { slot })} onClick={toggle}>
           {t(locked ? 'unlock' : 'lock', lang)}
@@ -87,7 +89,7 @@ export function Results({ result, inputs, lang, onChange, ignored, equippedAvgIl
       {hasSet && (
         <>
           <div className="table-wrap">
-            <table className="picks">
+            <table className="picks cards">
               <thead>
                 <tr>
                   <th scope="col">{t('colSlot', lang)}</th><th scope="col">{t('colItem', lang)}</th><th scope="col">{t('colIlvl', lang)}</th>

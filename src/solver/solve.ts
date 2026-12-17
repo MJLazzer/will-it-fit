@@ -1,4 +1,5 @@
 import { computePercents } from '../core/stats';
+import { VAULT_LABEL } from '../core/candidates';
 import { STATS, zeroStats } from '../core/types';
 import type { BuffDef, EnchantDef, GemDef, Position, StatVector } from '../core/types';
 import { GROUPS, POSITIONS, buildModelInfo } from './model';
@@ -58,7 +59,33 @@ export async function solve(p: SolveProblem, opts: SolveOptions = {}): Promise<S
     if (status === 'optimal') throw new Error('HiGHS reported optimal but returned no valid solution');
     return emptyResult(p, status); // time limit without an incumbent
   }
+  revertSurplusCatalyst(p, decoded.picks);
   return finish(p, info, res.Columns, decoded, status);
+}
+
+const sameRating = (a: StatVector, b: StatVector) => STATS.every((s) => (a[s] ?? 0) === (b[s] ?? 0));
+
+/**
+ * A catalysed twin has the same rating as its original, so the solver is indifferent between them and may spend
+ * charges for nothing. Keep only the twins the 4-piece set needs (and locked ones); put the rest back to the
+ * original item. Crafted and Great Vault items are reverted first, then by position order. Stats do not change.
+ */
+export function revertSurplusCatalyst(p: SolveProblem, picks: Partial<Record<Position, Pick>>): void {
+  const filled = POSITIONS.filter((pos) => picks[pos]);
+  const nativeTier = filled.filter((pos) => picks[pos]!.candidate.isTier && !picks[pos]!.candidate.catalyzed).length;
+  const cat = filled.filter((pos) => picks[pos]!.candidate.catalyzed);
+  const locked = cat.filter((pos) => p.locked[pos] === picks[pos]!.candidate.id);
+  let keep = Math.max(0, (p.requireSet ? Math.max(0, 4 - nativeTier) : 0) - locked.length);
+  const originalOf = (c: Candidate) => p.candidates.find((o) => o.baseId === c.baseId && !o.catalyzed && o.slot === c.slot
+    && o.ilvl === c.ilvl && o.sockets === c.sockets && o.canAddSocket === c.canAddSocket && sameRating(o.rating, c.rating));
+  const revertFirst = (c: Candidate) => (c.craftedStats || c.sourceLabel === 'Crafting' || c.sourceLabel === VAULT_LABEL ? 0 : 1);
+  const free = cat.filter((pos) => !locked.includes(pos))
+    .map((pos, i) => ({ pos, i, orig: originalOf(picks[pos]!.candidate) }))
+    .filter((x) => x.orig)
+    .sort((a, b) => revertFirst(picks[a.pos]!.candidate) - revertFirst(picks[b.pos]!.candidate) || a.i - b.i);
+  // Twins without a plain original cannot be reverted and count toward what the set needs.
+  keep = Math.max(0, keep - (cat.length - locked.length - free.length));
+  for (const x of free.slice(0, Math.max(0, free.length - keep))) picks[x.pos] = { ...picks[x.pos]!, candidate: x.orig! };
 }
 
 const val = (cols: Record<string, HighsColumn>, name: string) => cols[name]?.Primal;

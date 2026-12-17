@@ -12,7 +12,7 @@ export interface IgnoredItem { name: string; itemId: number; reason: IgnoredReas
 
 /** Slots whose armour type does not have to match the spec. */
 const ARMOR_EXEMPT: Slot[] = ['back', 'neck', 'finger', 'trinket'];
-const VAULT_LABEL = 'Great Vault (M+ / Delves)';
+export const VAULT_LABEL = 'Great Vault (M+ / Delves)';
 
 const hasScaling = (data: SeasonData, ilvl: number) => !!data.scaling.budget[ilvl] && !!data.scaling.crMultiplier[ilvl];
 

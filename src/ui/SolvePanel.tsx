@@ -1,0 +1,90 @@
+import { useMemo } from 'react';
+import type { Position, SeasonData } from '../core/types';
+import { POSITIONS } from '../solver/model';
+import { t, tf, type Lang } from '../i18n';
+import { tryParseSimc } from './derive';
+import { equippedAvgIlvl, lockLabel, sameInputs } from './problem';
+import { POS_KEY, Results } from './Results';
+import { createSolverWorker, useSolve, type WorkerLike } from './useSolve';
+import type { Inputs } from './state';
+
+interface Props {
+  inputs: Inputs; data: SeasonData; lang: Lang;
+  onChange: (patch: Partial<Inputs>) => void;
+  createWorker?: () => WorkerLike;
+}
+
+/** Locked items, always visible while any lock exists (also when no result is shown, e.g. after "no valid set"). */
+function LockedItems({ inputs, data, lang, onChange }: Props) {
+  const profile = useMemo(() => tryParseSimc(inputs.simcText), [inputs.simcText]);
+  const locked = POSITIONS.filter((p) => inputs.locked[p] !== undefined);
+  if (locked.length === 0) return null;
+  const remove = (pos: Position) => { const { [pos]: _drop, ...rest } = inputs.locked; onChange({ locked: rest }); };
+  return (
+    <div className="locked-items">
+      <h3 id="locked-title">{t('lockedTitle', lang)}</h3>
+      <ul aria-labelledby="locked-title">
+        {locked.map((pos) => {
+          const { name, catalyzed } = lockLabel(inputs.locked[pos]!, data, profile);
+          const slot = t(POS_KEY[pos], lang);
+          return (
+            <li key={pos}>
+              <span className="muted">{slot}:</span> <span>{name}</span>
+              {catalyzed && <> <span className="badge">{t('catalystBadge', lang)}</span></>}{' '}
+              <button type="button" className="small" aria-label={tf('removeLockAria', lang, { slot })} onClick={() => remove(pos)}>
+                {t('unlock', lang)}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="small" onClick={() => onChange({ locked: {} })}>{t('clearLocks', lang)}</button>
+    </div>
+  );
+}
+
+/** Solve button, run state, locks and the results view. */
+export function SolvePanel(props: Props) {
+  const { inputs, data, lang, onChange, createWorker = createSolverWorker } = props;
+  const { run, running, result, resultInputs, ignored, droppedLocks, error, blocker } = useSolve(inputs, data, createWorker);
+  const equippedAvg = useMemo(() => { const p = tryParseSimc(inputs.simcText); return p ? equippedAvgIlvl(p) : null; }, [inputs.simcText]);
+  const stale = result !== null && resultInputs !== null && !sameInputs(inputs, resultInputs);
+
+  const start = () => {
+    const dropped = run();
+    if (dropped.length) {
+      const locked = { ...inputs.locked };
+      for (const pos of dropped) delete locked[pos];
+      onChange({ locked });
+    }
+  };
+
+  return (
+    <>
+      <section className="panel solve-bar">
+        <div className="solve-row">
+          <button type="button" className="primary" disabled={blocker !== null || running} onClick={start}
+            aria-describedby={blocker ? 'solve-hint' : undefined}>
+            {t('solve', lang)}
+          </button>
+          {blocker && <small id="solve-hint" className="field-hint">{t(blocker, lang)}</small>}
+          {running && <span role="status">{t('solving', lang)}</span>}
+          {!result && !running && !error && !blocker && <small className="field-hint">{t('resultsPlaceholder', lang)}</small>}
+        </div>
+        {error && (
+          <p className="banner bad" role="alert">
+            {error.kind === 'timeout' ? t('solveTimeout', lang) : tf('solveFailed', lang, { msg: error.message })}
+          </p>
+        )}
+        {droppedLocks.length > 0 && (
+          <p className="banner warn" role="status">
+            {tf(droppedLocks.length === 1 ? 'droppedLocksOne' : 'droppedLocksMany', lang, { n: droppedLocks.length })}
+          </p>
+        )}
+        <LockedItems {...props} />
+      </section>
+      {stale && <p className="banner warn" role="status">{t('staleResult', lang)}</p>}
+      {result && <Results result={result} inputs={inputs} lang={lang} onChange={onChange} ignored={ignored} equippedAvgIlvl={equippedAvg} />}
+    </>
+  );
+}

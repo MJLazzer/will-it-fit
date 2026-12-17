@@ -110,6 +110,18 @@ describe('Results', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unlock Main hand' }));
     expect(onChange).toHaveBeenLastCalledWith({ ...inputs, locked: {} });
   });
+  it('localises generic source labels, keeps instance names', () => {
+    const r = result();
+    r.picks.head = pick(cand('w:9', 'head', {}, { name: 'Crafted Helm', sourceLabel: 'Crafting' }));
+    r.picks.chest = pick(cand('w:8', 'chest', {}, { name: 'Delve Chest', sourceLabel: 'Delves' }));
+    r.picks.finger1 = pick(cand('w:7', 'finger', {}, { name: 'Vault Ring', sourceLabel: 'Great Vault (M+ / Delves)' }));
+    r.picks.main_hand = pick(cand('w:6', 'main_hand', {}, { name: 'Raid Sword', sourceLabel: 'The Venomous Abyss: Boss' }));
+    render(<Results result={r} inputs={inp()} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    expect(screen.getByText('Крафт')).toBeTruthy();
+    expect(screen.getByText('Підземелля')).toBeTruthy();
+    expect(screen.getByText('Великий сейф (М+ / підземелля)')).toBeTruthy();
+    expect(screen.getByText('The Venomous Abyss: Boss')).toBeTruthy();
+  });
   it('Ukrainian', () => {
     render(<Results result={result()} inputs={inp()} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText('→ Каталізатор')).toBeTruthy();
