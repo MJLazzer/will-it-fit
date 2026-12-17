@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  base: '/wow-stat-planner/',
+  base: '/will-it-fit/',
   // The solver worker dynamically imports HiGHS, which needs ES-module worker output (code splitting).
   worker: { format: 'es' },
   test: {

@@ -1,10 +1,10 @@
 # Deploying to GitHub Pages
 
-The site is static. It is published at https://mjlazzer.github.io/wow-stat-planner/ (Vite `base` is `/wow-stat-planner/`).
+The site is static. It is published at https://mjlazzer.github.io/will-it-fit/ (Vite `base` is `/will-it-fit/`).
 
 ## One-time setup
 
-1. Create the public repository `wow-stat-planner` and push `main`.
+1. Create the public repository `will-it-fit` and push `main`.
 2. In the repository: Settings, Pages, Source = **GitHub Actions**.
 3. No secrets are needed: the data pipeline uses only public, keyless sources.
 

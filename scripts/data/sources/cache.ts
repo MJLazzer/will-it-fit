@@ -11,7 +11,7 @@ export async function cachedText(name: string, url: string): Promise<string> {
   const file = join(CACHE_DIR, name);
   if (!REFRESH && existsSync(file)) return readFileSync(file, 'utf8');
   console.log(`  downloading ${url}`);
-  const res = await fetch(url, { headers: { 'User-Agent': 'wow-stat-planner data pipeline' } });
+  const res = await fetch(url, { headers: { 'User-Agent': 'will-it-fit data pipeline' } });
   if (!res.ok) throw new Error(`GET ${url}: HTTP ${res.status}`);
   const text = await res.text();
   mkdirSync(dirname(file), { recursive: true });
