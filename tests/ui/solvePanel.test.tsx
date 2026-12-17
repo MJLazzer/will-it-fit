@@ -70,8 +70,19 @@ describe('SolvePanel', () => {
       const workers: FakeWorker[] = [];
       render(<Harness initial={base()} workers={workers} />);
       fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
-      act(() => { vi.advanceTimersByTime(60000); });
+      act(() => workers[0].onmessage!({ data: { type: 'ready' } } as MessageEvent));
+      act(() => { vi.advanceTimersByTime(16000); });
       expect(screen.getByRole('alert').textContent).toMatch(/took too long/);
+    } finally { vi.useRealTimers(); }
+  });
+  it('load timeout message when the solver never becomes ready', () => {
+    vi.useFakeTimers();
+    try {
+      const workers: FakeWorker[] = [];
+      render(<Harness initial={base()} workers={workers} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+      act(() => { vi.advanceTimersByTime(60001); });
+      expect(screen.getByRole('alert').textContent).toMatch(/still loading or failed to load/);
     } finally { vi.useRealTimers(); }
   });
 });

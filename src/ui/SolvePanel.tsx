@@ -76,7 +76,7 @@ export function SolvePanel(props: Props) {
         </div>
         {error && (
           <p className="banner bad" role="alert">
-            {error.kind === 'timeout' ? t('solveTimeout', lang) : tf('solveFailed', lang, { msg: error.message })}
+            {error.kind === 'timeout' ? t('solveTimeout', lang) : error.kind === 'loadTimeout' ? t('solveLoadTimeout', lang) : tf('solveFailed', lang, { msg: error.message })}
           </p>
         )}
         {droppedLocks.length > 0 && (

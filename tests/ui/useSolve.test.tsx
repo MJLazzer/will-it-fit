@@ -2,8 +2,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderHook, act } from '@testing-library/react';
-import { useSolve, SOLVE_WATCHDOG_MS, type WorkerLike } from '../../src/ui/useSolve';
-import { solveReply } from '../../src/solver/workerProtocol';
+import { useSolve, SOLVE_WATCHDOG_MS, SOLVER_LOAD_TIMEOUT_MS, type WorkerLike } from '../../src/ui/useSolve';
+import { readyReply, solveReply } from '../../src/solver/workerProtocol';
+import { setHighsLoader, type HighsLike } from '../../src/solver/solve';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
 import type { SeasonData } from '../../src/core/types';
 import type { SolveProblem, SolveResult } from '../../src/solver/model';
@@ -87,10 +88,11 @@ describe('useSolve', () => {
 afterEach(() => vi.useRealTimers());
 
 describe('useSolve: watchdog, locks, snapshot', () => {
-  it('terminates a worker that never answers and reports a timeout', () => {
+  it('terminates a worker that never answers after it is ready and reports a timeout', () => {
     vi.useFakeTimers();
     const { workers, hook } = setup(inp());
     act(() => hook.result.current.run());
+    act(() => workers[0].reply({ type: 'ready' }));
     act(() => { vi.advanceTimersByTime(SOLVE_WATCHDOG_MS - 1); });
     expect(hook.result.current.running).toBe(true);
     act(() => { vi.advanceTimersByTime(2); });
@@ -124,5 +126,54 @@ describe('solveReply', () => {
     const bad = { candidates: [] } as unknown as SolveProblem;
     const r = await solveReply(bad);
     expect(r.type).toBe('error');
+  });
+});
+
+describe('useSolve: solver load vs solve watchdog', () => {
+  it('before ready only the long load timeout runs, with its own error', () => {
+    vi.useFakeTimers();
+    const { workers, hook } = setup(inp());
+    act(() => hook.result.current.run());
+    act(() => { vi.advanceTimersByTime(SOLVE_WATCHDOG_MS + 1000); });
+    expect(hook.result.current.running).toBe(true);
+    expect(hook.result.current.error).toBeNull();
+    act(() => { vi.advanceTimersByTime(SOLVER_LOAD_TIMEOUT_MS - SOLVE_WATCHDOG_MS - 1001); });
+    expect(hook.result.current.running).toBe(true);
+    act(() => { vi.advanceTimersByTime(2); });
+    expect(hook.result.current.error).toEqual({ kind: 'loadTimeout' });
+    expect(workers[0].terminated).toBe(true);
+    expect(hook.result.current.running).toBe(false);
+  });
+  it('ready stops the load timeout and starts the 15 s watchdog', () => {
+    vi.useFakeTimers();
+    const { workers, hook } = setup(inp());
+    act(() => hook.result.current.run());
+    act(() => { vi.advanceTimersByTime(SOLVER_LOAD_TIMEOUT_MS - 1000); });
+    act(() => workers[0].reply({ type: 'ready' }));
+    act(() => { vi.advanceTimersByTime(SOLVE_WATCHDOG_MS - 1); });
+    expect(hook.result.current.error).toBeNull();
+    expect(hook.result.current.running).toBe(true);
+    act(() => { vi.advanceTimersByTime(2); });
+    expect(hook.result.current.error).toEqual({ kind: 'timeout' });
+  });
+  it('a result after ready is stored and clears every timer', () => {
+    vi.useFakeTimers();
+    const { workers, hook } = setup(inp());
+    act(() => hook.result.current.run());
+    act(() => workers[0].reply({ type: 'ready' }));
+    act(() => workers[0].reply({ type: 'result', result: fakeResult }));
+    act(() => { vi.advanceTimersByTime(SOLVER_LOAD_TIMEOUT_MS * 2); });
+    expect(hook.result.current.error).toBeNull();
+    expect(hook.result.current.result).toBe(fakeResult);
+  });
+});
+
+describe('readyReply (worker start-up)', () => {
+  it('ready once HiGHS loads, error when it fails', async () => {
+    setHighsLoader(async () => ({ solve: () => ({ Status: 'Optimal', Columns: {} }) }) as HighsLike);
+    expect(await readyReply()).toEqual({ type: 'ready' });
+    setHighsLoader(async () => { throw new Error('wasm 404'); });
+    expect(await readyReply()).toEqual({ type: 'error', message: 'wasm 404' });
+    setHighsLoader(async () => (await (await import('highs')).default()) as unknown as HighsLike);
   });
 });

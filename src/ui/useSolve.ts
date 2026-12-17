@@ -19,10 +19,12 @@ export interface WorkerLike {
 export const createSolverWorker = (): WorkerLike =>
   new Worker(new URL('../solver/worker.ts', import.meta.url), { type: 'module' });
 
-/** The solver stops itself at 10 s; past this the worker is assumed stuck (e.g. the wasm never loaded). */
+/** The solver stops itself at 10 s; past this (counted from the worker's `ready`) the worker is assumed stuck. */
 export const SOLVE_WATCHDOG_MS = 15000;
+/** Before `ready` the worker is downloading the ~4 MB HiGHS wasm; slow connections get this long. */
+export const SOLVER_LOAD_TIMEOUT_MS = 60000;
 
-export type SolveError = { kind: 'timeout' } | { kind: 'failed'; message: string };
+export type SolveError = { kind: 'timeout' } | { kind: 'loadTimeout' } | { kind: 'failed'; message: string };
 
 export interface SolveState {
   /** Starts a run; returns the locked positions left out because their item is not available. */
@@ -75,13 +77,22 @@ export function useSolve(inputs: Inputs, data: SeasonData, createWorker: () => W
       setRunning(false);
       fn();
     };
-    w.onmessage = (e) => done(() => {
+    w.onmessage = (e) => {
       const r = e.data as SolveReply;
-      if (r.type === 'result') { setResult(r.result); setResultInputs(snapshot); } else setError({ kind: 'failed', message: r.message });
-    });
+      if (r.type === 'ready') {
+        // HiGHS has loaded: swap the load timeout for the solve watchdog.
+        if (current.current?.worker !== w) return;
+        clearTimeout(current.current.timer);
+        current.current.timer = setTimeout(() => done(() => setError({ kind: 'timeout' })), SOLVE_WATCHDOG_MS);
+        return;
+      }
+      done(() => {
+        if (r.type === 'result') { setResult(r.result); setResultInputs(snapshot); } else setError({ kind: 'failed', message: r.message });
+      });
+    };
     w.onerror = (e) => done(() => setError({ kind: 'failed', message: e.message || 'worker error' }));
     w.onmessageerror = () => done(() => setError({ kind: 'failed', message: 'could not read the solver reply' }));
-    const timer = setTimeout(() => done(() => setError({ kind: 'timeout' })), SOLVE_WATCHDOG_MS);
+    const timer = setTimeout(() => done(() => setError({ kind: 'loadTimeout' })), SOLVER_LOAD_TIMEOUT_MS);
     current.current = { worker: w, timer };
     setRunning(true);
     setError(null);

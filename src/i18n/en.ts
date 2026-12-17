@@ -139,6 +139,7 @@ export const en = {
   droppedLocksOne: '{n} locked item is not available with these settings and was unlocked.',
   droppedLocksMany: '{n} locked items are not available with these settings and were unlocked.',
   staleResult: 'Inputs changed since this result. Press "Find gear" again to update it.',
+  solveLoadTimeout: 'The solver is still loading or failed to load (about 4 MB). Check your connection, then press "Find gear" again or reload the page.',
   solveTimeout: 'The search took too long and was stopped. Reload the page and try again.',
   sourceCrafting: 'Crafting',
   sourceDelves: 'Delves',

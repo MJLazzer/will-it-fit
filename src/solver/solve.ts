@@ -27,6 +27,11 @@ function getHighs(): Promise<HighsLike> {
   return instance;
 }
 
+/** Load HiGHS (the wasm download) ahead of the first solve. */
+export async function preloadHighs(): Promise<void> {
+  await getHighs();
+}
+
 const DEFAULT_TIME_LIMIT_SEC = 10;
 /** Max difference allowed between the LP's % and the exact recomputed % (percentage points). */
 const PCT_TOLERANCE = 0.01;
