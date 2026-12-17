@@ -1,0 +1,87 @@
+import { useEffect, useState } from 'react';
+import type { SeasonData } from '../core/types';
+import { loadSeason } from '../data/load';
+import { t, useLang } from '../i18n';
+import { DataBanner } from './DataBanner';
+import { LangSwitch } from './LangSwitch';
+import { decodeInputs, defaultInputs, encodeInputs, loadInputs, saveInputs, type Inputs } from './state';
+
+type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: SeasonData };
+
+/** URL hash wins over localStorage (shared links); simcText only ever comes from localStorage. */
+function initialInputs(): Inputs {
+  const stored = loadInputs();
+  const hash = window.location.hash.replace(/^#/, '');
+  if (!hash) return stored;
+  const fromHash = decodeInputs(hash);
+  return { ...fromHash, simcText: stored.simcText };
+}
+
+export function useInputs(): [Inputs, (patch: Partial<Inputs>) => void] {
+  const [inputs, setInputs] = useState<Inputs>(initialInputs);
+  useEffect(() => {
+    saveInputs(inputs);
+    const enc = encodeInputs(inputs);
+    const target = encodeInputs(defaultInputs()) === enc ? '' : `#${enc}`;
+    if (window.location.hash !== target) history.replaceState(null, '', `${window.location.pathname}${window.location.search}${target}`);
+  }, [inputs]);
+  return [inputs, (patch) => setInputs((prev) => ({ ...prev, ...patch }))];
+}
+
+export function App() {
+  const [lang, setLang] = useLang();
+  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  const [inputs, update] = useInputs();
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoad({ status: 'loading' });
+    loadSeason().then(
+      (data) => { if (!cancelled) setLoad({ status: 'ready', data }); },
+      (e: unknown) => { if (!cancelled) setLoad({ status: 'error', message: e instanceof Error ? e.message : String(e) }); },
+    );
+    return () => { cancelled = true; };
+  }, [attempt]);
+
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
+  return (
+    <div className="app">
+      <header className="app-header">
+        <div>
+          <h1>{t('appTitle', lang)}</h1>
+          <p className="subtitle">{t('appSubtitle', lang)}</p>
+        </div>
+        <LangSwitch lang={lang} onChange={setLang} />
+      </header>
+
+      {load.status === 'loading' && <p className="status" role="status">{t('loading', lang)}</p>}
+      {load.status === 'error' && (
+        <div className="status error" role="alert">
+          <strong>{t('loadError', lang)}</strong>
+          <p>{t('loadErrorHint', lang)}</p>
+          <ul>{load.message.split('\n').map((line, i) => <li key={i}>{line}</li>)}</ul>
+          <button type="button" onClick={() => setAttempt((a) => a + 1)}>{t('retry', lang)}</button>
+        </div>
+      )}
+      {load.status === 'ready' && (
+        <>
+          <DataBanner meta={load.data.meta} lang={lang} />
+          <div className="tabs" role="tablist" aria-label={t('modeLabel', lang)}>
+            {(['wishlist', 'bag'] as const).map((m) => (
+              <button key={m} type="button" role="tab" aria-selected={inputs.mode === m} className={inputs.mode === m ? 'active' : ''} onClick={() => update({ mode: m })}>
+                {t(m === 'wishlist' ? 'modeWishlist' : 'modeBag', lang)}
+              </button>
+            ))}
+          </div>
+          <main>
+            <p className="hint">{t(inputs.mode === 'wishlist' ? 'modeWishlistHint' : 'modeBagHint', lang)}</p>
+            <section className="panel">{t('inputsPlaceholder', lang)}</section>
+            <section className="panel">{t('resultsPlaceholder', lang)}</section>
+          </main>
+        </>
+      )}
+    </div>
+  );
+}
