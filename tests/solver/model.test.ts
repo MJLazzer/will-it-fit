@@ -1,0 +1,69 @@
+import { describe, it, expect } from 'vitest';
+import { buildModel } from '../../src/solver/model';
+import { buff, cand, fillers, gem, problem, spec, race } from './fixtures';
+
+function section(lp: string, name: string): string {
+  const m = lp.match(new RegExp(`^${name}\\s*$([\\s\\S]*?)^(Bounds|Binary|General|End)\\s*$`, 'm'));
+  return m ? m[1] : '';
+}
+
+const rich = () => problem({
+  candidates: [
+    ...fillers(),
+    cand('item:123 #1/ü weird', 'head', { crit: 1234.5, haste: 1e-7 }, { sockets: 1, isTier: true, embellished: true, uniqueGroup: 'item:5' }),
+    cand('H2', 'head', { mastery: 900 }, { canAddSocket: true, catalyzed: true, isTier: true, baseId: 'item:123 #1/ü weird' }),
+    cand('T', 'two_hand', { vers: 2e6 }),
+  ],
+  gems: [gem({ id: 1, rating: { crit: 13 }, uniqueLimit: 1 }), gem({ id: 2, rating: { haste: 12 } })],
+  enchants: [{ id: 3, name: 'e', slot: 'finger', rating: { mastery: 29 } }],
+  flasks: [buff({ id: 4, rating: { crit: 165 } })], foods: [buff({ id: 5, kind: 'food', rating: { vers: 58 } })],
+  raidBuffs: [buff({ id: 6, kind: 'raid', pct: { vers: 3, mastery: 2 } })],
+  ctx: { spec: spec({ masteryCoef: 1.4, weapons: { twoHand: true, dualWield: false, titansGrip: false, mainHandTypes: ['sword_1h', 'sword_2h'], offHandTypes: ['shield'] } }), race: race(), talentRanks: {} },
+  targets: { crit: 33.3333333333, haste: 1e-9, mastery: 70, vers: 10 }, weights: { vers: 0 }, column: 'withBuffs', requireSet: true, catalystCharges: 2,
+});
+
+describe('buildModel', () => {
+  it('has the CPLEX LP sections and no NaN / Infinity', () => {
+    const lp = buildModel(rich());
+    expect(lp).toMatch(/^Minimize/m);
+    expect(lp).toMatch(/^Subject To/m);
+    expect(lp).toMatch(/^Binary/m);
+    expect(lp).toMatch(/^End/m);
+    expect(lp).not.toMatch(/NaN|Infinity|undefined/);
+  });
+
+  it('prints numbers without exponent notation', () => {
+    const lp = buildModel(rich());
+    expect(lp).not.toMatch(/\d[eE][+-]?\d/);
+  });
+
+  it('does not put candidate ids into variable names', () => {
+    const lp = buildModel(rich());
+    expect(lp).not.toContain('weird');
+    expect(lp).not.toContain('item:');
+  });
+
+  it('has no empty constraints', () => {
+    const lp = buildModel(problem({ candidates: fillers(['neck']) }));
+    expect(lp).not.toMatch(/:\s*(<=|>=|=)/);
+  });
+
+  it('declares every binary variable in the Binary section and every integer in General', () => {
+    const lp = buildModel(rich());
+    const body = section(lp, 'Subject To');
+    const binaries = new Set(section(lp, 'Binary').split(/\s+/).filter(Boolean));
+    const generals = new Set(section(lp, 'General').split(/\s+/).filter(Boolean));
+    const used = new Set(body.match(/\b[a-z]+_[A-Za-z0-9_]+\b/g) ?? []);
+    // Binaries: picks, DR order, added socket / enchant on single positions, flask, food.
+    // Integers: gem counts, added sockets / enchants on the paired ring and trinket positions.
+    const binaryPrefixes = ['x_', 'b_', 'as_', 'nc_', 'fl_', 'fd_'];
+    const integerPrefixes = ['gem_', 'ap_', 'ncp_'];
+    let checked = 0;
+    for (const v of used) {
+      if (binaryPrefixes.some((p) => v.startsWith(p))) { expect(binaries.has(v), v).toBe(true); checked++; }
+      if (integerPrefixes.some((p) => v.startsWith(p))) { expect(generals.has(v), v).toBe(true); checked++; }
+    }
+    expect(checked).toBeGreaterThan(20);
+    for (const v of binaries) expect(used.has(v), `${v} declared but unused`).toBe(true);
+  });
+});

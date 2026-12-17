@@ -1,0 +1,168 @@
+import { computePercents } from '../core/stats';
+import { STATS, zeroStats } from '../core/types';
+import type { BuffDef, EnchantDef, GemDef, Position, StatVector } from '../core/types';
+import { GROUPS, POSITIONS, buildModelInfo } from './model';
+import type { Candidate, ModelInfo, Pick, SolveProblem, SolveResult } from './model';
+
+export type { Candidate, SolveProblem, SolveResult, Pick } from './model';
+export { buildModel } from './model';
+
+interface HighsColumn { Primal?: number; }
+export interface HighsLike { solve(lp: string, options?: Record<string, unknown>): { Status: string; Columns: Record<string, HighsColumn> }; }
+
+let loader: () => Promise<HighsLike> = async () => {
+  const mod = await import('highs');
+  return (await mod.default()) as unknown as HighsLike;
+};
+let instance: Promise<HighsLike> | null = null;
+
+/** Replace how HiGHS is loaded (the browser passes locateFile for the bundled wasm; see highsBrowser.ts). */
+export function setHighsLoader(fn: () => Promise<HighsLike>): void {
+  loader = fn;
+  instance = null;
+}
+
+function getHighs(): Promise<HighsLike> {
+  if (!instance) instance = loader().catch((e) => { instance = null; throw e; });
+  return instance;
+}
+
+const DEFAULT_TIME_LIMIT_SEC = 10;
+/** Max difference allowed between the LP's % and the exact recomputed % (percentage points). */
+const PCT_TOLERANCE = 0.01;
+
+export interface SolveOptions {
+  /** Wall-clock limit; default 10 s. On expiry the best set found is returned with status time_limit. */
+  timeLimitSec?: number;
+  /** Absolute optimality gap in weighted percentage points; default ModelInfo.absGap (half a rating point per stat). 0 = strict. */
+  mipAbsGap?: number;
+}
+
+export async function solve(p: SolveProblem, opts: SolveOptions = {}): Promise<SolveResult> {
+  const info = buildModelInfo(p);
+  const highs = await getHighs();
+  const res = highs.solve(info.lp, { output_flag: false, time_limit: opts.timeLimitSec ?? DEFAULT_TIME_LIMIT_SEC,
+    mip_abs_gap: opts.mipAbsGap ?? info.absGap,
+  });
+
+  let status: SolveResult['status'];
+  switch (res.Status) {
+    case 'Optimal': status = 'optimal'; break;
+    case 'Time limit reached': case 'Iteration limit reached': status = 'time_limit'; break;
+    case 'Infeasible': case 'Primal infeasible or unbounded': status = 'infeasible'; break;
+    default: throw new Error(`HiGHS ended with status "${res.Status}"`);
+  }
+  if (status === 'infeasible') return emptyResult(p, status);
+  const decoded = decode(p, info, res.Columns);
+  if (!decoded) {
+    if (status === 'optimal') throw new Error('HiGHS reported optimal but returned no valid solution');
+    return emptyResult(p, status); // time limit without an incumbent
+  }
+  return finish(p, info, res.Columns, decoded, status);
+}
+
+const val = (cols: Record<string, HighsColumn>, name: string) => cols[name]?.Primal;
+
+interface Decoded { picks: Partial<Record<Position, Pick>>; flask: BuffDef | null; food: BuffDef | null; }
+
+/** Read the incumbent; null when there is none (no primal values, or values that are not a valid set). */
+function decode(p: SolveProblem, info: ModelInfo, cols: Record<string, HighsColumn>): Decoded | null {
+  const picks: Partial<Record<Position, Pick>> = {};
+  for (const g of GROUPS) {
+    const chosen: Candidate[] = [];
+    for (const v of info.x.filter((v) => v.group === g.name)) {
+      const pv = val(cols, v.name);
+      if (pv === undefined || !Number.isFinite(pv)) return null;
+      if (Math.abs(pv - Math.round(pv)) > 1e-4) return null;
+      if (pv > 0.5) chosen.push(v.cand);
+    }
+    // Every group but the off hand is always full in a valid set; anything else is no incumbent.
+    if (chosen.length > g.positions.length || (g.name !== 'off_hand' && chosen.length < g.positions.length)) return null;
+    // Locked candidates go to the position they were locked in (rings / trinkets are pooled in the model).
+    const free = g.positions.filter((pos) => !chosen.some((c) => c.id === p.locked[pos]));
+    for (const c of chosen) {
+      const pos = g.positions.find((q) => p.locked[q] === c.id && !picks[q]) ?? free.shift()!;
+      picks[pos] = { candidate: c, gems: [], addedSocket: false, enchant: null };
+    }
+  }
+
+  // Enchants: per group, hand out the chosen enchants to its filled positions in order.
+  for (const g of GROUPS) {
+    const queue: EnchantDef[] = [];
+    for (const e of info.enchants.filter((e) => e.group === g.name)) {
+      const n = Math.round(val(cols, e.name) ?? 0);
+      for (let i = 0; i < n; i++) queue.push(e.enchant);
+    }
+    for (const pos of g.positions) { const pk = picks[pos]; if (pk && queue.length) pk.enchant = queue.shift()!; }
+    if (queue.length) return null;
+  }
+
+  // Gems: fill native sockets first, then added sockets (only as many as needed).
+  const gems: GemDef[] = [];
+  for (const g of info.gems) { const n = Math.round(val(cols, g.name) ?? 0); for (let i = 0; i < n; i++) gems.push(g.gem); }
+  for (const pos of POSITIONS) {
+    const pk = picks[pos];
+    if (pk) for (let i = 0; i < pk.candidate.sockets && gems.length; i++) pk.gems.push(gems.shift()!);
+  }
+  for (const a of info.addSockets) {
+    let n = Math.round(val(cols, a.name) ?? 0);
+    for (const pos of GROUPS.find((g) => g.name === a.group)!.positions) {
+      const pk = picks[pos];
+      if (!pk || !pk.candidate.canAddSocket || n <= 0 || gems.length === 0) continue;
+      pk.gems.push(gems.shift()!);
+      pk.addedSocket = true;
+      n--;
+    }
+  }
+  if (gems.length) return null;
+
+  const chosenBuff = (list: { name: string; buff: BuffDef }[]) => list.find((f) => (val(cols, f.name) ?? 0) > 0.5)?.buff ?? null;
+  return { picks, flask: chosenBuff(info.flasks), food: chosenBuff(info.foods) };
+}
+
+function buffsFor(p: SolveProblem, flask: BuffDef | null, food: BuffDef | null): BuffDef[] {
+  return [...p.raidBuffs, ...(flask ? [flask] : []), ...(food ? [food] : [])];
+}
+
+function deviationOf(p: SolveProblem, percents: SolveResult['percents']): Partial<StatVector> {
+  const out: Partial<StatVector> = {};
+  for (const s of STATS) {
+    const t = p.targets[s];
+    if (typeof t === 'number' && Number.isFinite(t)) out[s] = percents[p.column][s] - t;
+  }
+  return out;
+}
+
+function emptyResult(p: SolveProblem, status: SolveResult['status']): SolveResult {
+  const percents = computePercents(zeroStats(), { ...p.ctx, buffs: buffsFor(p, null, null) }, p.data);
+  return { status, picks: {}, flask: null, food: null, percents, deviation: deviationOf(p, percents), catalystUsed: 0, avgIlvl: 0 };
+}
+
+function finish(p: SolveProblem, info: ModelInfo, cols: Record<string, HighsColumn>, d: Decoded, status: SolveResult['status']): SolveResult {
+  const rating = zeroStats();
+  for (const pk of Object.values(d.picks)) {
+    if (!pk) continue;
+    const parts = [pk.candidate.rating, ...pk.gems.map((g) => g.rating), ...(pk.enchant ? [pk.enchant.rating] : [])];
+    for (const r of parts) for (const s of STATS) rating[s] += r[s] ?? 0;
+  }
+  const percents = computePercents(rating, { ...p.ctx, buffs: buffsFor(p, d.flask, d.food) }, p.data);
+
+  // The LP must model exactly what computePercents computes.
+  for (const sp of info.pct) {
+    const lpPct = sp.terms.reduce((a, [c, name]) => a + c * (val(cols, name) ?? 0), sp.pctConst);
+    const exact = percents[p.column][sp.stat];
+    if (Math.abs(lpPct - exact) > PCT_TOLERANCE) {
+      throw new Error(`solver model mismatch for ${sp.stat}: LP ${lpPct.toFixed(4)} % vs exact ${exact.toFixed(4)} %`);
+    }
+  }
+
+  const picks = Object.values(d.picks).map((pk) => pk!.candidate);
+  const ilvls = picks.map((c) => c.ilvl);
+  const main = d.picks.main_hand?.candidate;
+  if (main?.slot === 'two_hand' && !d.picks.off_hand) ilvls.push(main.ilvl); // a lone two-hander counts for both hands
+  return {
+    status, picks: d.picks, flask: d.flask, food: d.food, percents, deviation: deviationOf(p, percents),
+    catalystUsed: picks.filter((c) => c.catalyzed).length,
+    avgIlvl: ilvls.length ? ilvls.reduce((a, b) => a + b, 0) / ilvls.length : 0,
+  };
+}
