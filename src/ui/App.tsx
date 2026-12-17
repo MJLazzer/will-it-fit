@@ -3,7 +3,10 @@ import type { SeasonData } from '../core/types';
 import { loadSeason } from '../data/load';
 import { t, useLang } from '../i18n';
 import { DataBanner } from './DataBanner';
+import { CharacterForm } from './CharacterForm';
 import { LangSwitch } from './LangSwitch';
+import { OptionsForm } from './OptionsForm';
+import { TargetsForm } from './TargetsForm';
 import { tryDecodeInputs, defaultInputs, encodeInputs, loadInputs, saveInputs, type Inputs } from './state';
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: SeasonData };
@@ -81,7 +84,9 @@ export function App() {
           </div>
           <main>
             <p className="hint">{t(inputs.mode === 'wishlist' ? 'modeWishlistHint' : 'modeBagHint', lang)}</p>
-            <section className="panel">{t('inputsPlaceholder', lang)}</section>
+            <CharacterForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
+            <TargetsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
+            <OptionsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
             <section className="panel">{t('resultsPlaceholder', lang)}</section>
           </main>
         </>

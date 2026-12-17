@@ -11,15 +11,15 @@ describe('DataBanner', () => {
   it('shows warning when older than 45 days', () => {
     render(<DataBanner meta={meta(46)} lang="en" />);
     expect(screen.getByText(/midnight-s2/)).toBeTruthy();
-    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('status')).toBeTruthy();
   });
   it('shows only the version when fresh', () => {
     render(<DataBanner meta={meta(10)} lang="en" />);
     expect(screen.getByText(/12\.0\.5/)).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
   });
   it('is localised', () => {
     render(<DataBanner meta={meta(60)} lang="uk" />);
-    expect(screen.getByRole('alert').textContent).toMatch(/старші за 45 днів/);
+    expect(screen.getByRole('status').textContent).toMatch(/старші ніж 45 днів/);
   });
 });

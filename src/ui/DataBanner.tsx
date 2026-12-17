@@ -13,7 +13,7 @@ export function DataBanner({ meta, lang, now = Date.now() }: { meta: DataMeta; l
       <span className="data-version">
         {t('dataVersion', lang)}: {t('dataSeason', lang)} {meta.season} · {t('dataPatch', lang)} {meta.patch} · {t('dataDate', lang)} {date}
       </span>
-      {stale && <div className="data-stale" role="alert">{t('dataStale', lang)}</div>}
+      {stale && <div className="data-stale" role="status">{t('dataStale', lang)}</div>}
     </div>
   );
 }

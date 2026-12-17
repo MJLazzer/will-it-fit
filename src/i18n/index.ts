@@ -30,3 +30,8 @@ export function useLang(): [Lang, (l: Lang) => void] {
   const setLang = useCallback((l: Lang) => { storeLang(l); setLangState(l); }, []);
   return [lang, setLang];
 }
+
+/** t() plus `{name}` placeholder substitution. */
+export function tf(key: Key, lang: Lang, vars: Record<string, string | number>): string {
+  return t(key, lang).replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}

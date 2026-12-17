@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { render, screen, cleanup, renderHook, act, waitFor, fireEvent } from '@testing-library/react';
 
 vi.mock('../../src/data/load', () => ({ loadSeason: vi.fn() }));
@@ -8,6 +9,7 @@ import { App, useInputs } from '../../src/ui/App';
 import { defaultInputs, encodeInputs, saveInputs, INPUTS_KEY } from '../../src/ui/state';
 
 const meta = { season: 's', patch: '1.0', generatedAt: new Date().toISOString(), maxLevel: 90 };
+const mini = JSON.parse(readFileSync('tests/fixtures/season.min.json', 'utf8'));
 const mocked = vi.mocked(loadSeason);
 
 beforeEach(() => { localStorage.clear(); history.replaceState(null, '', '/'); });
@@ -45,7 +47,7 @@ describe('useInputs', () => {
 
 describe('App', () => {
   it('shows loading, then ready; lang switch updates document lang', async () => {
-    mocked.mockResolvedValue({ meta } as never);
+    mocked.mockResolvedValue({ ...mini, meta } as never);
     render(<App />);
     expect(screen.getByRole('status')).toBeTruthy();
     await waitFor(() => expect(screen.getByText(/Season wishlist/)).toBeTruthy());
@@ -57,12 +59,21 @@ describe('App', () => {
   });
   it('shows validation errors and retries', async () => {
     mocked.mockRejectedValueOnce(new Error('invalid season data:\nitems[0].id bad\nspecs missing'));
-    mocked.mockResolvedValueOnce({ meta } as never);
+    mocked.mockResolvedValueOnce({ ...mini, meta } as never);
     render(<App />);
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
     expect(screen.getByText('items[0].id bad')).toBeTruthy();
     fireEvent.click(screen.getByText('Retry'));
     await waitFor(() => expect(screen.getByText(/Season wishlist/)).toBeTruthy());
     expect(mocked).toHaveBeenCalledTimes(2);
+  });
+  it('mounts the input forms and persists an edit', async () => {
+    mocked.mockResolvedValue({ ...mini, meta } as never);
+    render(<App />);
+    await waitFor(() => expect(screen.getByLabelText('Crit target (%)')).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('Crit target (%)'), { target: { value: '25' } });
+    expect(JSON.parse(localStorage.getItem(INPUTS_KEY)!).targets).toEqual({ crit: 25 });
+    fireEvent.click(screen.getByText('UA'));
+    expect(screen.getByLabelText('Крит: ціль (%)')).toBeTruthy();
   });
 });

@@ -1,0 +1,190 @@
+// @vitest-environment jsdom
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { CharacterForm } from '../../src/ui/CharacterForm';
+import { TargetsForm } from '../../src/ui/TargetsForm';
+import { OptionsForm } from '../../src/ui/OptionsForm';
+import { defaultInputs, type Inputs } from '../../src/ui/state';
+import type { SeasonData } from '../../src/core/types';
+
+const mini = JSON.parse(readFileSync('tests/fixtures/season.min.json', 'utf8')) as SeasonData;
+const real = JSON.parse(readFileSync('public/data/midnight-s2/season.json', 'utf8')) as SeasonData;
+const normal = readFileSync('tests/fixtures/simc/normal.txt', 'utf8');
+
+const data: SeasonData = {
+  ...mini,
+  tracks: [
+    { id: 'champion', name: 'Champion', ilvls: [292, 295, 298, 302, 305, 308] },
+    { id: 'hero', name: 'Hero', ilvls: [305, 308, 311, 315, 318, 321] },
+  ],
+  buffs: [
+    ...mini.buffs,
+    { id: 10, kind: 'flask', name: 'Flask A', rating: {}, pct: {} },
+    { id: 11, kind: 'food', name: 'Food B', rating: {}, pct: {} },
+  ],
+};
+const inp = (o: Partial<Inputs> = {}): Inputs => ({ ...defaultInputs(), ...o });
+
+afterEach(cleanup);
+
+describe('TargetsForm', () => {
+  it('typing 30 sets targets.crit', () => {
+    const onChange = vi.fn();
+    render(<TargetsForm inputs={inp()} data={data} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Crit target (%)'), { target: { value: '30' } });
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange.mock.calls[0][0].targets).toEqual({ crit: 30 });
+  });
+  it('clearing removes the key', () => {
+    const onChange = vi.fn();
+    render(<TargetsForm inputs={inp({ targets: { crit: 30, haste: 10 } })} data={data} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Crit target (%)'), { target: { value: '' } });
+    expect(onChange.mock.calls[0][0].targets).toEqual({ haste: 10 });
+  });
+  it('101 shows a message and does not call onChange', () => {
+    const onChange = vi.fn();
+    render(<TargetsForm inputs={inp()} data={data} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Crit target (%)'), { target: { value: '101' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toMatch(/0.*100/);
+  });
+  it('rejects more than 2 decimals, accepts comma decimal', () => {
+    const onChange = vi.fn();
+    render(<TargetsForm inputs={inp()} data={data} lang="en" onChange={onChange} />);
+    const f = screen.getByLabelText('Haste target (%)');
+    fireEvent.change(f, { target: { value: '12.345' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(f, { target: { value: '12,5' } });
+    expect(onChange.mock.calls[0][0].targets).toEqual({ haste: 12.5 });
+  });
+  it('weights: empty = unset, negative rejected', () => {
+    const onChange = vi.fn();
+    render(<TargetsForm inputs={inp({ weights: { crit: 2 } })} data={data} lang="en" onChange={onChange} />);
+    const w = screen.getByLabelText('Crit weight');
+    fireEvent.change(w, { target: { value: '-1' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(w, { target: { value: '' } });
+    expect(onChange.mock.calls[0][0].weights).toEqual({});
+  });
+  it('column toggle', () => {
+    const onChange = vi.fn();
+    render(<TargetsForm inputs={inp()} data={data} lang="en" onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'No buffs' }));
+    expect(onChange.mock.calls[0][0].column).toBe('noBuffs');
+  });
+  it('shows an approximate current % hint when equipped items are ignored', () => {
+    render(<TargetsForm inputs={inp({ specId: 72, raceId: 'human', simcText: normal })} data={data} lang="en" onChange={() => {}} />);
+    const hint = screen.getByTestId('current-crit');
+    expect(hint.textContent).toMatch(/^≈ Current: \d+(\.\d+)?%/);
+    expect(hint.getAttribute('title')).toBeTruthy();
+  });
+  it('shows an exact hint with real data and no hint without SimC', () => {
+    const { rerender } = render(<TargetsForm inputs={inp()} data={real} lang="en" onChange={() => {}} />);
+    expect(screen.queryByTestId('current-crit')).toBeNull();
+    rerender(<TargetsForm inputs={inp({ specId: 72, raceId: 'human', simcText: normal })} data={real} lang="en" onChange={() => {}} />);
+    expect(screen.getByTestId('current-crit').textContent).toMatch(/\d+\.\d+%/);
+  });
+});
+
+describe('CharacterForm', () => {
+  it('pasting SimC sets spec, race, loadout, and catalyst charges in bag mode', () => {
+    const onChange = vi.fn();
+    render(<CharacterForm inputs={inp({ mode: 'bag' })} data={data} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('SimC export'), { target: { value: normal } });
+    const next = onChange.mock.calls[0][0] as Inputs;
+    expect(next.specId).toBe(72);
+    expect(next.raceId).toBe('human');
+    expect(next.simcText).toBe(normal);
+    expect(next.loadout).toMatch(/^CgEA/);
+  });
+  it('wishlist mode leaves catalyst charges alone', () => {
+    const onChange = vi.fn();
+    render(<CharacterForm inputs={inp({ catalystCharges: 3 })} data={data} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('SimC export'), { target: { value: normal } });
+    expect(onChange.mock.calls[0][0].catalystCharges).toBe(3);
+  });
+  it('unknown spec: error shown, paste kept, no onChange', () => {
+    const onChange = vi.fn();
+    const noSpec = { ...data, specs: [] };
+    render(<CharacterForm inputs={inp()} data={noSpec} lang="en" onChange={onChange} />);
+    const ta = screen.getByLabelText('SimC export') as HTMLTextAreaElement;
+    fireEvent.change(ta, { target: { value: normal } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toMatch(/warrior fury.*not in/);
+    expect(ta.value).toBe(normal);
+  });
+  it('garbage paste shows the parser error', () => {
+    const onChange = vi.fn();
+    render(<CharacterForm inputs={inp()} data={data} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('SimC export'), { target: { value: 'hello' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toBeTruthy();
+  });
+  it('spec picker is grouped by class and race picker lists all races', () => {
+    const onChange = vi.fn();
+    render(<CharacterForm inputs={inp()} data={real} lang="en" onChange={onChange} />);
+    const spec = screen.getByLabelText('Specialization') as HTMLSelectElement;
+    expect(spec.querySelectorAll('optgroup').length).toBeGreaterThan(5);
+    expect(screen.getByRole('option', { name: 'Fury' })).toBeTruthy();
+    expect((screen.getByLabelText('Race') as HTMLSelectElement).options.length).toBeGreaterThan(real.races.length - 1);
+    fireEvent.change(spec, { target: { value: '72' } });
+    expect(onChange.mock.calls[0][0].specId).toBe(72);
+  });
+  it('rejects a garbage loadout string', () => {
+    const onChange = vi.fn();
+    render(<CharacterForm inputs={inp({ specId: 72 })} data={real} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Talent loadout string'), { target: { value: 'not a loadout!' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toBeTruthy();
+  });
+  it('accepts a valid loadout string', () => {
+    const onChange = vi.fn();
+    const s = readFileSync('tests/fixtures/talents/fury-slayer-method.txt', 'utf8').trim();
+    render(<CharacterForm inputs={inp({ specId: 72 })} data={real} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Talent loadout string'), { target: { value: s } });
+    expect(onChange.mock.calls[0][0].loadout).toBe(s);
+  });
+});
+
+describe('OptionsForm', () => {
+  it('level picker lists each track ilvl, wishlist only', () => {
+    const onChange = vi.fn();
+    render(<OptionsForm inputs={inp()} data={data} lang="en" onChange={onChange} />);
+    expect(screen.getByRole('option', { name: /Hero 6\/6.*ilvl 321/ })).toBeTruthy();
+    expect(screen.getByRole('option', { name: /Champion 1\/6.*ilvl 292/ })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Item level'), { target: { value: '321' } });
+    expect(onChange.mock.calls[0][0].level).toBe(321);
+    expect(screen.getByLabelText('Count Great Vault')).toBeTruthy();
+    expect(screen.queryByLabelText('Catalyst charges')).toBeNull();
+  });
+  it('bag mode: catalyst charges, no level/vault; validates integer', () => {
+    const onChange = vi.fn();
+    render(<OptionsForm inputs={inp({ mode: 'bag' })} data={data} lang="en" onChange={onChange} />);
+    expect(screen.queryByLabelText('Item level')).toBeNull();
+    expect(screen.queryByLabelText('Count Great Vault')).toBeNull();
+    const c = screen.getByLabelText('Catalyst charges');
+    fireEvent.change(c, { target: { value: '1.5' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    fireEvent.change(c, { target: { value: '2' } });
+    expect(onChange.mock.calls[0][0].catalystCharges).toBe(2);
+  });
+  it('tier-set toggle', () => {
+    const onChange = vi.fn();
+    render(<OptionsForm inputs={inp()} data={data} lang="en" onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText('Require 4-piece tier set'));
+    expect(onChange.mock.calls[0][0].requireSet).toBe(false);
+  });
+  it('flask/food locks only with buffs column; Auto = null', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<OptionsForm inputs={inp({ column: 'noBuffs' })} data={data} lang="en" onChange={onChange} />);
+    expect(screen.queryByLabelText('Flask')).toBeNull();
+    rerender(<OptionsForm inputs={inp({ lockedFlask: 10 })} data={data} lang="en" onChange={onChange} />);
+    const flask = screen.getByLabelText('Flask') as HTMLSelectElement;
+    expect(flask.value).toBe('10');
+    expect(screen.getByRole('option', { name: 'Food B' })).toBeTruthy();
+    fireEvent.change(flask, { target: { value: '' } });
+    expect(onChange.mock.calls[0][0].lockedFlask).toBeNull();
+  });
+});
