@@ -23,9 +23,11 @@ export function extractSpecs(simc: SimcData, report: CharacterReport): SpecDef[]
   const spells = simc.spells();
   const mastery = simc.masterySpells();
   const traits = simc.traits();
-  // Entries of each node in trait-data order: the order SimC's parse_traits_hash uses for choice indexes and tier filling.
+  // Entries of each node in selection-index order (trait row field 12): the order of choice indexes and tier filling.
+  // SimC's parse_traits_hash uses file order; the sort keeps both in step should a data drop list entries out of order.
   const nodeEntries = new Map<number, Trait[]>();
   for (const t of traits) (nodeEntries.get(t.nodeId) ?? nodeEntries.set(t.nodeId, []).get(t.nodeId)!).push(t);
+  for (const list of nodeEntries.values()) list.sort((a, b) => a.selectionIndex - b.selectionIndex);
   const out: SpecDef[] = [];
   for (const [idStr, rule] of Object.entries(SPECS)) {
     const id = Number(idStr);

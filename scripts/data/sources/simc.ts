@@ -24,6 +24,8 @@ export interface Effect {
 export interface Trait {
   tree: number; classId: number; nodeEntry: number; nodeId: number; maxRanks: number; spellId: number;
   name: string; specs: number[]; subTree: number; nodeType: number;
+  /** Position of the entry within its node (trait row field 12, e.g. 0 / 100 / 200): choice index and tier fill order. */
+  selectionIndex: number;
 }
 export interface Enchantment { id: number; scaling: number; maxScalingLevel: number; types: number[]; props: number[]; amounts: number[]; coeffs: number[]; name: string; }
 export interface SimcItem { id: number; name: string; level: number; quality: number; invType: number; itemClass: number; subclass: number; gemProps: number; stats: { type: number; alloc: number; socketMul: number }[]; }
@@ -128,7 +130,7 @@ export class SimcData {
   traits(): Trait[] {
     return this.once('traits', () => (parseIncArray(this.files.trait_data, '__trait_data_data', true) as IncValue[][]).map((r) => ({
       tree: num(r[0]), classId: num(r[1]), nodeEntry: num(r[2]), nodeId: num(r[3]), maxRanks: num(r[4]), spellId: num(r[7]),
-      name: r[13] as string, specs: arrN(r[14]).filter((x) => x !== 0), subTree: num(r[16]), nodeType: num(r[17]),
+      name: r[13] as string, specs: arrN(r[14]).filter((x) => x !== 0), subTree: num(r[16]), nodeType: num(r[17]), selectionIndex: num(r[12]),
     })));
   }
   gemProperties(): Map<number, number> {
