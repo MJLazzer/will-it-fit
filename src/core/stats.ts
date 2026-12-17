@@ -1,0 +1,62 @@
+import { STATS, zeroStats } from './types';
+import type { BuffDef, DrBracket, RaceDef, SeasonData, SpecDef, Stat, StatVector } from './types';
+
+/** Apply diminishing returns to a pre-DR percentage (brackets keyed on pre-DR %). */
+function applyDr(pre: number, dr: DrBracket[]): number {
+  if (pre <= 0) return 0;
+  const b = [...dr].sort((x, y) => x.fromPct - y.fromPct);
+  let out = 0;
+  for (let i = 0; i < b.length; i++) {
+    const from = b[i].fromPct;
+    if (pre <= from) break;
+    const to = i + 1 < b.length ? b[i + 1].fromPct : Infinity;
+    out += (Math.min(pre, to) - from) * (1 - b[i].penalty);
+  }
+  return out;
+}
+
+/** Rating-derived %, DR applied; mastery (points) multiplied by masteryCoef. */
+export function ratingToPct(stat: Stat, rating: number, data: Pick<SeasonData, 'ratingPerPct' | 'dr'>, masteryCoef: number): number {
+  if (rating <= 0) return 0;
+  const pct = applyDr(rating / data.ratingPerPct[stat], data.dr);
+  return stat === 'mastery' ? pct * masteryCoef : pct;
+}
+
+export interface StatContext { spec: SpecDef; race: RaceDef; talentRanks: Record<number, number>; buffs: BuffDef[]; }
+
+function compute(rating: StatVector, ctx: StatContext, data: SeasonData, withBuffs: boolean): StatVector {
+  const { spec, race, talentRanks } = ctx;
+  const buffs = withBuffs ? ctx.buffs : [];
+  const out = zeroStats();
+  for (const s of STATS) {
+    // Rating: gear + buff rating, scaled by all multipliers (multiplicative), then race flat.
+    let mult = (1 + (spec.passiveRatingMult[s] ?? 0)) * (1 + (race.ratingMult[s] ?? 0));
+    // Flat percentage sources (mastery: points).
+    const flat: number[] = [spec.basePct[s] ?? 0, spec.passivePct[s] ?? 0, race.pct[s] ?? 0];
+    for (const t of spec.statTalents) {
+      const rank = talentRanks[t.nodeId] ?? 0;
+      if (!rank) continue;
+      mult *= 1 + (t.perRankRatingMult?.[s] ?? 0) * rank;
+      flat.push((t.perRankPct[s] ?? 0) * rank);
+    }
+    let r = rating[s];
+    for (const b of buffs) {
+      r += b.rating[s] ?? 0;
+      flat.push(b.pct[s] ?? 0);
+    }
+    const fromRating = ratingToPct(s, r * mult + (race.ratingFlat[s] ?? 0), data, spec.masteryCoef);
+    if (s === 'haste') {
+      // haste sources multiply: (1+rating%)(1+a)(1+b)... - 1
+      out[s] = (flat.reduce((p, x) => p * (1 + x / 100), 1 + fromRating / 100) - 1) * 100;
+    } else if (s === 'mastery') {
+      out[s] = flat.reduce((p, x) => p + x, 0) * spec.masteryCoef + fromRating;
+    } else {
+      out[s] = flat.reduce((p, x) => p + x, 0) + fromRating;
+    }
+  }
+  return out;
+}
+
+export function computePercents(rating: StatVector, ctx: StatContext, data: SeasonData): { noBuffs: StatVector; withBuffs: StatVector } {
+  return { noBuffs: compute(rating, ctx, data, false), withBuffs: compute(rating, ctx, data, true) };
+}
