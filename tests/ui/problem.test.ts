@@ -1,0 +1,123 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { buildProblem, equippedAvgIlvl, problemError } from '../../src/ui/problem';
+import { defaultInputs, type Inputs } from '../../src/ui/state';
+import { parseSimc } from '../../src/core/simc';
+import { talentRanksFor } from '../../src/ui/derive';
+import { solve } from '../../src/solver/solve';
+import type { SeasonData } from '../../src/core/types';
+
+const mini = JSON.parse(readFileSync('tests/fixtures/season.min.json', 'utf8')) as SeasonData;
+const real = JSON.parse(readFileSync('public/data/midnight-s2/season.json', 'utf8')) as SeasonData;
+const normal = parseSimc(readFileSync('tests/fixtures/simc/normal.txt', 'utf8'));
+/** The fixture export's ilvls (684) are from another scale than the season data; move them into its range. */
+const normalAt302 = { ...normal, equipped: normal.equipped.map((i) => ({ ...i, ilvl: 302 })), bags: normal.bags.map((i) => ({ ...i, ilvl: 302 })) };
+
+const at = <T,>(r: Record<number, T>) => ({ ...r, 283: r[280], 296: r[280] });
+const data: SeasonData = {
+  ...mini,
+  scaling: { ...mini.scaling, budget: at(mini.scaling.budget), crMultiplier: at(mini.scaling.crMultiplier) },
+  buffs: [
+    ...mini.buffs,
+    { id: 10, kind: 'flask', name: 'Flask A', rating: { crit: 100 }, pct: {} },
+    { id: 11, kind: 'food', name: 'Food B', rating: { vers: 50 }, pct: {} },
+  ],
+};
+const inp = (o: Partial<Inputs> = {}): Inputs => ({ ...defaultInputs(), specId: 72, raceId: 'human', targets: { crit: 20 }, ...o });
+const ok = (r: ReturnType<typeof buildProblem>) => {
+  if ('error' in r) throw new Error(`unexpected error ${r.error}`);
+  return r;
+};
+
+describe('problemError / buildProblem errors', () => {
+  it('missing spec, race or targets', () => {
+    expect(problemError(inp({ specId: null }), data, null)).toBe('solveNeedSpec');
+    expect(problemError(inp({ specId: 999 }), data, null)).toBe('solveNeedSpec');
+    expect(problemError(inp({ raceId: null }), data, null)).toBe('solveNeedRace');
+    expect(problemError(inp({ targets: {} }), data, null)).toBe('solveNeedTargets');
+    expect(buildProblem(inp({ specId: null }), data, null)).toEqual({ error: 'solveNeedSpec' });
+    expect(buildProblem(inp({ targets: {} }), data, null)).toEqual({ error: 'solveNeedTargets' });
+  });
+  it('bag mode needs a SimC export', () => {
+    expect(problemError(inp({ mode: 'bag' }), data, null)).toBe('solveNeedSimc');
+  });
+  it('no error when complete', () => {
+    expect(problemError(inp(), data, null)).toBeNull();
+  });
+});
+
+describe('buildProblem (wishlist)', () => {
+  it('level null means the highest track ilvl', () => {
+    const { problem } = ok(buildProblem(inp(), data, null));
+    const helm = problem.candidates.find((c) => c.itemId === 1001)!;
+    expect(helm.ilvl).toBe(296);
+  });
+  it('a chosen level caps the ilvl', () => {
+    const { problem } = ok(buildProblem(inp({ level: 283 }), data, null));
+    expect(problem.candidates.find((c) => c.itemId === 1001)!.ilvl).toBe(283);
+  });
+  it('splits buffs, passes targets, weights, column, requireSet; unlimited catalyst', () => {
+    const { problem, ignored } = ok(buildProblem(inp({ weights: { crit: 2 }, requireSet: false, catalystCharges: 3 }), data, null));
+    expect(problem.flasks.map((b) => b.id)).toEqual([10]);
+    expect(problem.foods.map((b) => b.id)).toEqual([11]);
+    expect(problem.raidBuffs.map((b) => b.id)).toEqual([1126]);
+    expect(problem.targets).toEqual({ crit: 20 });
+    expect(problem.weights).toEqual({ crit: 2 });
+    expect(problem.column).toBe('withBuffs');
+    expect(problem.requireSet).toBe(false);
+    expect(problem.catalystCharges).toBeNull();
+    expect(problem.ctx.spec.id).toBe(72);
+    expect(problem.ctx.race.id).toBe('human');
+    expect(problem.gems).toBe(data.gems);
+    expect(problem.enchants).toBe(data.enchants);
+    expect(ignored).toEqual([]);
+  });
+  it('keeps valid locks and drops stale ones', () => {
+    const { problem } = ok(buildProblem(inp({ locked: { head: 'w:1001', neck: 'b:3', finger1: 'w:1002' } }), data, null));
+    expect(problem.locked).toEqual({ head: 'w:1001', finger1: 'w:1002' });
+  });
+  it('locked flask / food only when they exist', () => {
+    const a = ok(buildProblem(inp({ lockedFlask: 10, lockedFood: 999 }), data, null)).problem;
+    expect(a.lockedFlask).toBe(10);
+    expect(a.lockedFood).toBeUndefined();
+  });
+  it('talent ranks: loadout field wins, else the profile', () => {
+    const spec = real.specs.find((s) => s.id === 72)!;
+    const fromProfile = ok(buildProblem(inp({ targets: { crit: 30 } }), real, normal)).problem;
+    expect(fromProfile.ctx.talentRanks).toEqual(talentRanksFor(normal.talents, spec, real));
+    const none = ok(buildProblem(inp({ loadout: 'garbage' }), real, normal)).problem;
+    expect(none.ctx.talentRanks).toEqual({});
+  });
+});
+
+describe('buildProblem (bag)', () => {
+  it('uses bag candidates, reports ignored items, charges from inputs or the export', () => {
+    const r = ok(buildProblem(inp({ mode: 'bag', catalystCharges: 2 }), real, normalAt302));
+    expect(r.problem.candidates.length).toBeGreaterThan(0);
+    expect(r.problem.candidates.every((c) => c.id.startsWith('b:'))).toBe(true);
+    expect(r.problem.catalystCharges).toBe(2);
+    expect(Array.isArray(r.ignored)).toBe(true);
+    const fallback = ok(buildProblem(inp({ mode: 'bag', catalystCharges: null }), { ...real, catalystCurrencyId: 3465 }, normalAt302));
+    expect(fallback.problem.catalystCharges).toBe(normal.catalystCurrencies[3465] ?? null);
+  });
+});
+
+describe('equippedAvgIlvl', () => {
+  it('averages equipped ilvls, ignoring 0', () => {
+    const p = { ...normal, equipped: [{ ...normal.equipped[0], ilvl: 600 }, { ...normal.equipped[0], ilvl: 0 }, { ...normal.equipped[0], ilvl: 610 }] };
+    expect(equippedAvgIlvl(p)).toBe(605);
+    expect(equippedAvgIlvl({ ...normal, equipped: [] })).toBeNull();
+  });
+});
+
+describe('real data: buildProblem → solve', () => {
+  it('wishlist, crit 30 / haste 25 returns a set', async () => {
+    const spec = real.specs.find((s) => s.id === 72)!;
+    const r = ok(buildProblem(inp({ specId: spec.id, raceId: 'human', targets: { crit: 30, haste: 25 } }), real, null));
+    const res = await solve(r.problem);
+    expect(['optimal', 'time_limit']).toContain(res.status);
+    expect(Object.keys(res.picks).length).toBeGreaterThan(10);
+    expect(res.flask).not.toBeNull();
+    expect(res.food).not.toBeNull();
+  }, 30000);
+});

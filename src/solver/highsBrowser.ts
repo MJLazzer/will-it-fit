@@ -1,4 +1,4 @@
-// Browser-only: point HiGHS at the wasm file Vite bundles. Import this once from the app entry.
+// Browser-only: point HiGHS at the wasm file Vite bundles. Imported by the solver worker (src/solver/worker.ts).
 // Kept apart from solve.ts so Node tests never import a `?url` module.
 import highsWasmUrl from 'highs/runtime?url';
 import { setHighsLoader } from './solve';

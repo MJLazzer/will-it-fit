@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SeasonData } from '../core/types';
 import { loadSeason } from '../data/load';
-import { t, useLang } from '../i18n';
+import { t, tf, useLang, type Lang } from '../i18n';
 import { DataBanner } from './DataBanner';
 import { CharacterForm } from './CharacterForm';
 import { LangSwitch } from './LangSwitch';
 import { OptionsForm } from './OptionsForm';
 import { TargetsForm } from './TargetsForm';
+import { Results } from './Results';
+import { useSolve } from './useSolve';
+import { equippedAvgIlvl } from './problem';
+import { tryParseSimc } from './derive';
 import { tryDecodeInputs, defaultInputs, encodeInputs, loadInputs, saveInputs, type Inputs } from './state';
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: SeasonData };
@@ -87,10 +91,31 @@ export function App() {
             <CharacterForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
             <TargetsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
             <OptionsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
-            <section className="panel">{t('resultsPlaceholder', lang)}</section>
+            <SolvePanel inputs={inputs} data={load.data} lang={lang} onChange={update} />
           </main>
         </>
       )}
     </div>
+  );
+}
+
+/** Solve button, run state and the results view. */
+function SolvePanel({ inputs, data, lang, onChange }: { inputs: Inputs; data: SeasonData; lang: Lang; onChange: (patch: Partial<Inputs>) => void }) {
+  const { run, running, result, ignored, error, blocker } = useSolve(inputs, data);
+  const equippedAvg = useMemo(() => { const p = tryParseSimc(inputs.simcText); return p ? equippedAvgIlvl(p) : null; }, [inputs.simcText]);
+  return (
+    <>
+      <section className="panel solve-bar">
+        <button type="button" className="primary" disabled={blocker !== null || running} onClick={run}
+          aria-describedby={blocker ? 'solve-hint' : undefined}>
+          {t('solve', lang)}
+        </button>
+        {blocker && <small id="solve-hint" className="field-hint">{t(blocker, lang)}</small>}
+        {running && <span role="status">{t('solving', lang)}</span>}
+        {error && <p className="banner bad" role="alert">{tf('solveFailed', lang, { msg: error })}</p>}
+        {!result && !running && !error && !blocker && <small className="field-hint">{t('resultsPlaceholder', lang)}</small>}
+      </section>
+      {result && <Results result={result} inputs={inputs} lang={lang} onChange={onChange} ignored={ignored} equippedAvgIlvl={equippedAvg} />}
+    </>
   );
 }
