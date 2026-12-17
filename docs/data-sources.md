@@ -42,7 +42,9 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
 | `items[].specIds` | Raidbots | `specs` (client ItemSpec / ItemSpecOverride) intersected with the specs of `allowableClasses` (tier pieces = their class); unknown spec ids dropped; `null` when every spec qualifies |
 | `items[].mainHandOnly` | Raidbots | `inventoryType == 21` (INVTYPE_WEAPONMAINHAND) |
 | `items[].weaponType`, `armorType` | Raidbots | `itemClass`/`itemSubClass` (weapon subclass table in `season-config.ts`; shields → `shield`, held-in-off-hand → `held_in_off_hand`) |
-| `items[].sources` | Raidbots + config | `sources[].instanceId/encounterId` mapped through `SOURCES` in `season-config.ts`; tier pieces get the raid boss of the token that contains them (`contains`) |
+| `items[].sources` | Raidbots + config | `sources[].instanceId/encounterId` mapped through `SOURCES` in `season-config.ts`; tier pieces get the raid boss of the token that contains them (`contains`). **Empty** for export-only items (see "Export-only items" below) |
+| `items[].randomAlloc` | SimC | random-stat drops: allocations of `ITEM_MOD_BONUS_STAT_1` (24) and `_2` (25) in `__item_stats_data`, e.g. 271444 → [4662, 2338] |
+| `craftedStatBonuses` | SimC | `item_bonus.inc`: entries of type `ITEM_BONUS_MOD_ITEM_STAT` (25) with a secondary ITEM_MOD in `value_1`, per bonus id in file order (e.g. 8790 → crit, haste) |
 | `tracks` | config | [warcraft.wiki.gg Midnight Season 2](https://warcraft.wiki.gg/wiki/Midnight_Season_2) |
 | `scaling.budget` | SimC | `rand_prop_points.inc` `p_epic[0..4]` for ilvl 250–350 |
 | `scaling.crMultiplier` | SimC | `sc_scale_data.inc` `__combat_ratings_mult_by_ilvl` rows armor, weapon, trinket, jewelry |
@@ -58,8 +60,8 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
 | `buffs` (flasks) | SimC | `item_data.inc` + `item_effect.inc` → spell → `A_MOD_RATING` effect: `round(coeff × budget(ilvl) × CR_trinket(ilvl))` |
 | `buffs` (food) | SimC | food items (class 0 / subclass 5) → use spell tooltip in `spelltext_data.inc`, e.g. `gain ${$1219179s4*.9} Haste`; the referenced effect is `round(coeff × spell_scaling[-7][90] × 1.5 × factor)`; Hearty copies skipped |
 | `buffs` (raid) | SimC | Mark of the Wild (1126) and Skyfury (462854) aura effects |
-| `gems` | SimC | gem items in `item_data.inc` → `gem_data.inc` → `spell_item_enchantment.inc`: `round(spell_scaling[col][min(90, max_scaling_level)] × coeff)` (`item_database::item_enchantment_effect_stats`) |
-| `enchants` | SimC | `permanent_enchant.inc` ring tokens → `spell_item_enchantment.inc` (same formula) |
+| `gems` | SimC | gem items in `item_data.inc` → `gem_data.inc` → `spell_item_enchantment.inc`: `round(spell_scaling[col][min(90, max_scaling_level)] × coeff)` (`item_database::item_enchantment_effect_stats`). The `GEM_NAME` gems plus every other gem item at their item levels (278 / 295: the current expansion's two qualities), e.g. the Eversong Diamonds with `rating: {}` |
+| `enchants` | SimC | `permanent_enchant.inc` ring tokens, plus every permanent enchant whose `spell_item_enchantment.inc` name has the current crafting-quality icon `Professions-ChatIcon-Quality-12-Tier` (Midnight; TWW used `Quality-Tier1..3`) → same formula. Slot = lowest INVTYPE bit of the mask (weapon class → `main_hand`); profession-tool enchants skipped. All non-ring ones have `rating: {}` today |
 | `catalyst` | Raidbots + config | Raidbots instance -100 "Catalyst Season 2" tier pieces per class; slots per rules below |
 | `socketAddableSlots` | SimC | spell 1309820 text in `spelltext_data.inc` |
 | `talentNodeOrder`, `talentMaxRanks` | SimC | `trait_data.inc`; order = all node ids of the class tree sorted ascending (`generate_tree_nodes` in player.cpp); tiered nodes sum their entries' ranks |
@@ -116,8 +118,24 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
   secondary stats, sockets and effects of the item put in** and only gains the set bonus
   ([boostmatch: 12.1 gearing changes](https://boostmatch.gg/blog/wow/articles/patch-12-1-season-2-gearing-changes-guide),
   [Seramate, 12.1 PTR](https://seramate.com/news/2026/06/30/patch-121-ptr-catalyst-tooltips-updated-1f174e40)).
-  Consequences: off-pieces (back, wrist, waist, feet) only change appearance, so `offpieceSlots` is empty; and
-  `byClass[].alloc` is the stat allocation of the tier piece as it drops from a raid token, *not* what catalysing gives.
+  Consequences: catalysing an off-piece (back, wrist, waist, feet) changes neither stats nor set count, so the solver has
+  nothing to model there and `offpieceSlots` stays empty (it lists slots where catalysing creates a candidate twin; it does
+  *not* claim off-piece items are missing). The off-piece items do exist: 52 of them in Raidbots instance -100, four per
+  class (e.g. Paladin: Cloak 271460, Bracers 271461, Waistguard 271462, Greatboots 271467 "of the Consecrated Flame";
+  all in `item_data.inc` with their own allocations). They are in `items` as export-only items so an export that wears
+  them is understood. `byClass[].alloc` is the stat allocation of the tier piece as it drops from a raid token, *not*
+  what catalysing gives.
+- **`redirected_base_stats=<itemId>`** (SimC addon export, patch 12.1): on a catalysed item the addon names the item that
+  was put in; the game shows *that* item's secondary stats. SimC (`parsed_item_data_t::init`, engine/item/item.cpp, and
+  `item_database::load_item_from_data`) copies only the stat types and allocations from it; slot, set and effects stay
+  with the worn item. We do the same (`SimcItem.statsFrom`): stats from the redirect at the exported item level, tier /
+  slot / name from the worn item. A redirect we do not know is `unknown_stats` (the worn item's allocation would be wrong).
+- **Random / crafted stat slots**: items with `ITEM_MOD_BONUS_STAT_1/2` (24/25) get their two stats, in this order, from
+  (1) bonus ids of type `ITEM_BONUS_MOD_ITEM_STAT` (`craftedStatBonuses`), applied first by SimC when the item loads
+  (`apply_item_bonus`), then (2) the export's `crafted_stats=a/b` for the slots still open, a → 24, b → 25
+  (`item_t::init_stats`: `crafted_stat_id` starts at `ITEM_MOD_BONUS_STAT_1` and increments). The golden check confirmed
+  the precedence in game: three crafted pieces whose `crafted_stats` disagree with their bonus 8790 / 8792 / 8794 match the
+  character sheet only with the bonus stats (see "Golden check").
 - **Added sockets**: Miasmic Jewelbinder, spell 1309820: "Add a socket to a Midnight Season item that does not already have
   one. Can be used on Helms, Bracers, or Belts." → head, wrist, waist. Necks and rings cannot get sockets in Midnight
   (no ring/neck socket item exists in the 12.1.7 item data); only 7 season items have native sockets.
@@ -180,5 +198,37 @@ so nothing is counted twice; `spellStats` now ignores 57 when 290 is present, as
   For Augmentation, the tooltip only shows effect #2 ("4.0%" = 8 × 0.5), so the 0.272 of effect #1 is unconfirmed: Task 11 should check it in game.
 - **Kith'ix Mythic item level**: wiki says 324 (Myth 3/6), Icy Veins says 344; maxIlvl 334 used.
 - **Ascendant Venomstones** (Voidforge, raises items to 331 / 344) are not modelled.
-- **Random-stat drops**: Venomous Abyss trash drops (random secondaries) and 13 crafted "Aetherlume" pieces (one random stat)
-  are left out.
+- **Random-stat drops** (Venomous Abyss trash, 9 items) are not plannable, so they are never wishlist candidates; they are
+  kept as export-only items with `randomAlloc` so an export (or a catalyst redirect) can name them. 13 crafted "Aetherlume"
+  pieces (one random stat) are still left out.
+
+## Export-only items (`sources: []`)
+
+Items the solver never plans but an export can wear or redirect to. `wishlistCandidates` skips them silently (not counted
+as "skipped"); bag mode and the current-% panel use them. The build prints their count:
+- 52 catalyst off-pieces (Raidbots instance -100 without an item set);
+- 9 items whose only season source is a skipped encounter (Venomous Abyss trash, encounter -97), all random-stat drops,
+  e.g. Pauldrons of the Forgotten Sacrifice 271444 (`item_data.inc`: ITEM_MOD 24 alloc 4662, 25 alloc 2338, plus Bound
+  Serpent's Jade Eye 271638, a neck).
+
+## Golden check (Task 11)
+
+`tests/golden/golden.test.ts` parses `tests/golden/<name>.simc.txt` (anonymised exports, equipped gear only), computes the
+equipped rating (items, gems, enchants), decodes the talents and compares `computePercents(...).noBuffs` with
+`tests/golden/expected.json` (the in-game character sheet, no buffs, flask or food) within ±0.01.
+
+| Character | Sheet (crit / haste / mastery / vers) | Computed | Max diff |
+|---|---|---|---|
+| Holy Paladin, Blood Elf, ilvl 321–341 | 25.70 / 25.93 / 35.84 / 13.98 | 25.6957 / 25.9318 / 35.8370 / 13.9815 | 0.0043 |
+
+What was wrong (the tool showed 26.13 / 18.82 / 41.71 / 11.35 before these fixes):
+1. `redirected_base_stats` was ignored: six catalysed pieces (head, chest, hands, legs; back and feet were unknown items)
+   used the tier piece's own allocation. Source: SimC item.cpp (above).
+2. Catalyst off-pieces and the random-stat redirect target were missing from the data (now export-only items).
+3. Crafted pieces used the export's `crafted_stats` although their `ITEM_BONUS_MOD_ITEM_STAT` bonus sets other stats: wrist
+   8792 (vers/haste, export said vers/crit), waist 8794 (mastery/vers, export haste/crit), off-hand 8790 (crit/haste,
+   export mastery/haste). With G1 fixed this was the whole remaining gap: crit −79, haste −18, mastery +23, vers +74 rating.
+4. Non-secondary enchants and gems (leech helm, shoulder, chest, spellthread, boots, weapon proc, Eversong Diamond) were
+   reported as unknown; they are now in the data with `rating: {}` and the solver ignores them.
+
+Talents, the Blood Elf racial (+1 % crit), base values and the Holy mastery coefficient (1.5) needed no change.
