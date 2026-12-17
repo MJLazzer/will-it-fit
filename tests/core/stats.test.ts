@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ratingToPct, computePercents } from '../../src/core/stats';
+import { ratingToPct, computePercents, raceAt } from '../../src/core/stats';
 import type { StatContext } from '../../src/core/stats';
 import type { SeasonData, SpecDef, RaceDef, BuffDef } from '../../src/core/types';
 import { zeroStats } from '../../src/core/types';
@@ -84,5 +84,21 @@ describe('computePercents', () => {
   it('human-style ratingMult applies', () => {
     const r = computePercents(rating({ crit: 7000 }), ctx({ race: race({ ratingMult: { crit: 0.02 } }) }), data);
     expect(r.noBuffs.crit).toBeCloseTo(5 + 10.2, 10);
+  });
+});
+
+describe('raceAt: time-of-day racial (Night Elf Touch of Elune)', () => {
+  const elf = race({ pct: { vers: 1 }, timeOfDay: { night: { haste: 1 }, day: { crit: 1 } } });
+  it('adds the chosen time of day to the race pct', () => {
+    expect(raceAt(elf, 'night').pct).toEqual({ vers: 1, haste: 1 });
+    expect(raceAt(elf, 'day').pct).toEqual({ vers: 1, crit: 1 });
+  });
+  it('a race without a time-of-day bonus is unchanged', () => {
+    const r = race({ pct: { crit: 1 } });
+    expect(raceAt(r, 'night')).toBe(r);
+  });
+  it('night haste multiplies like other haste % (1.231364 × 1.01)', () => {
+    const r = computePercents(rating({ haste: 700 * 23.1364 }), ctx({ race: raceAt(elf, 'night') }), data).noBuffs;
+    expect(r.haste).toBeCloseTo((1.231364 * 1.01 - 1) * 100, 6);
   });
 });

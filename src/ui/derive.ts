@@ -1,9 +1,8 @@
 import { parseSimc, type SimcProfile } from '../core/simc';
 import { equippedRating } from '../core/candidates';
 import { decodeLoadout, statTalentRanks } from '../core/talents';
-import { computePercents } from '../core/stats';
+import { computePercents, raceAt } from '../core/stats';
 import type { BuffDef, Position, SeasonData, SpecDef, StatVector } from '../core/types';
-import { NIGHT_ELF_RACE_ID, SKIPPED_STAT_TALENTS } from '../core/knownGaps';
 import type { Inputs } from './state';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -41,7 +40,10 @@ export function loadoutClass(loadout: string | null, spec: SpecDef, data: Season
 export function talentRanksFor(loadout: string | null, spec: SpecDef, data: SeasonData): Record<number, number> {
   const order = data.talentNodeOrder[spec.classId];
   if (!loadout || !order || loadoutClass(loadout, spec, data) !== 'same') return {};
-  try { return statTalentRanks(decodeLoadout(loadout, order, data.talentMaxRanks).ranks, spec); } catch { return {}; }
+  try {
+    const d = decodeLoadout(loadout, order, data.talentMaxRanks);
+    return statTalentRanks(d.ranks, spec, d.choices);
+  } catch { return {}; }
 }
 
 /** What a bag lock id (`b:<export index>`) points at: the export's item list in order. */
@@ -60,21 +62,15 @@ export function locksAfterSimcChange(locked: Partial<Record<Position, string>>, 
 export interface AccuracyNotes {
   /** No usable talents (no loadout, none in the export, or one for another class): talent stat bonuses are missing. */
   noTalents: boolean;
-  /** Stat talents of the chosen spec that the data does not count. */
-  skippedTalents: string[];
-  /** Night Elf day / night bonus not counted. */
-  nightElf: boolean;
 }
 
 /** Which accuracy warnings apply to these inputs; none before a spec is chosen. */
 export function accuracyNotes(inputs: Inputs, data: SeasonData): AccuracyNotes {
   const spec = data.specs.find((s) => s.id === inputs.specId);
-  if (!spec) return { noTalents: false, skippedTalents: [], nightElf: false };
+  if (!spec) return { noTalents: false };
   const loadout = inputs.loadout ?? tryParseSimc(inputs.simcText)?.talents ?? null;
   return {
     noTalents: !loadout || loadoutClass(loadout, spec, data) !== 'same',
-    skippedTalents: SKIPPED_STAT_TALENTS[spec.id] ?? [],
-    nightElf: inputs.raceId === NIGHT_ELF_RACE_ID,
   };
 }
 
@@ -89,8 +85,9 @@ export function currentPercents(inputs: Inputs, data: SeasonData): CurrentPct | 
   const profile = tryParseSimc(inputs.simcText);
   if (!profile) return null;
   const spec = data.specs.find((s) => s.id === inputs.specId);
-  const race = data.races.find((r) => r.id === inputs.raceId);
-  if (!spec || !race) return null;
+  const found = data.races.find((r) => r.id === inputs.raceId);
+  if (!spec || !found) return null;
+  const race = raceAt(found, inputs.timeOfDay);
   const { rating, ignored } = equippedRating(profile, data);
   const ranks = talentRanksFor(inputs.loadout ?? profile.talents, spec, data);
   // Raid buffs always count; flask/food only when locked ("Auto" is the solver's pick, unknown here).

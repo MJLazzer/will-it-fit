@@ -185,3 +185,13 @@ describe('talentRanksFor: loadout of another class', () => {
     expect(talentRanksFor(warrior, real.specs.find((s) => s.id === 71)!, real)).not.toEqual({});
   });
 });
+
+describe('Touch of Elune reaches the solver and the current %', () => {
+  it('night adds 1% haste, day 1% crit to the Night Elf race in ctx', () => {
+    const night = buildProblem({ ...defaultInputs(), specId: 72, raceId: 'night_elf', timeOfDay: 'night', targets: { haste: 20 } }, real, null);
+    const day = buildProblem({ ...defaultInputs(), specId: 72, raceId: 'night_elf', timeOfDay: 'day', targets: { haste: 20 } }, real, null);
+    if ('error' in night || 'error' in day) throw new Error('no problem');
+    expect(night.problem.ctx.race.pct).toEqual({ haste: 1 });
+    expect(day.problem.ctx.race.pct).toEqual({ crit: 1 });
+  });
+});

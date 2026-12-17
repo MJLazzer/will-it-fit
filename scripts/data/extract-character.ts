@@ -2,7 +2,7 @@
 import type { RaceDef, SpecDef, StatVector } from '../../src/core/types';
 import { hasAttr, SX_PASSIVE, type SimcData, type Spell, type Trait } from './sources/simc';
 import { hasStats, isEmpty, spellStats } from './spell-stats';
-import { CLASSES, MASTERY_COEF_RANGE, RACES, SPECS, SPECS_WITHOUT_MASTERY_COEF, STAT_EFFECT_SCALE } from './season-config';
+import { CLASSES, MASTERY_COEF_RANGE, RACE_TIME_OF_DAY, RACES, SPECS, SPECS_WITHOUT_MASTERY_COEF, STAT_EFFECT_SCALE } from './season-config';
 
 /** player_t::init_base_stats: base crit 5 % (dbc_t::all_crit_base), base mastery 8 points. */
 const BASE: StatVector = { crit: 5, haste: 0, mastery: 8, vers: 0 };
@@ -23,6 +23,9 @@ export function extractSpecs(simc: SimcData, report: CharacterReport): SpecDef[]
   const spells = simc.spells();
   const mastery = simc.masterySpells();
   const traits = simc.traits();
+  // Entries of each node in trait-data order: the order SimC's parse_traits_hash uses for choice indexes and tier filling.
+  const nodeEntries = new Map<number, Trait[]>();
+  for (const t of traits) (nodeEntries.get(t.nodeId) ?? nodeEntries.set(t.nodeId, []).get(t.nodeId)!).push(t);
   const out: SpecDef[] = [];
   for (const [idStr, rule] of Object.entries(SPECS)) {
     const id = Number(idStr);
@@ -57,16 +60,23 @@ export function extractSpecs(simc: SimcData, report: CharacterReport): SpecDef[]
       if (!permanent(sp)) continue;
       const st = spellStats(sp, STAT_EFFECT_SCALE[sp.id]);
       if (!hasStats(st)) continue;
-      // Rank of a choice node does not say which option was taken; tiered nodes spread effects over entries.
-      if (t.nodeType === NODE_CHOICE || t.nodeType === NODE_TIERED) {
-        report.choiceNodeStatTalents.push(`spec ${id} node ${t.nodeId} ${t.name} (${t.nodeType === NODE_CHOICE ? "choice" : "tiered"} node)`);
-        continue;
-      }
       if (!isEmpty(st.ratingFlat)) report.unrepresentable.push(`spec ${id} talent ${t.name}: flat rating ${JSON.stringify(st.ratingFlat)}`);
       if (isEmpty(st.pct) && isEmpty(st.ratingMult)) continue;
       const entry: SpecDef['statTalents'][number] = { nodeId: t.nodeId, perRankPct: st.pct };
       if (!isEmpty(st.ratingMult)) entry.perRankRatingMult = st.ratingMult;
-      if (!statTalents.some((x) => x.nodeId === t.nodeId)) statTalents.push(entry);
+      // Choice node: the loadout's choice index picks one entry; tiered node: the rank fills entries in order.
+      const siblings = nodeEntries.get(t.nodeId)!;
+      const index = siblings.indexOf(t);
+      if (t.nodeType === NODE_CHOICE) entry.choiceIndex = index;
+      if (t.nodeType === NODE_TIERED) entry.tier = { offset: siblings.slice(0, index).reduce((a, x) => a + x.maxRanks, 0), max: t.maxRanks };
+      if (t.nodeType === NODE_CHOICE || t.nodeType === NODE_TIERED) {
+        report.choiceNodeStatTalents.push(`spec ${id} node ${t.nodeId} ${t.name} (${t.nodeType === NODE_CHOICE ? `choice index ${index}` : `tier offset ${entry.tier!.offset}, max ${t.maxRanks}`})`);
+      }
+      const dup = statTalents.find((x) => x.nodeId === t.nodeId);
+      if (dup && JSON.stringify(dup) !== JSON.stringify(entry)) {
+        throw new Error(`spec ${id} node ${t.nodeId}: two stat entries; talent ranks are keyed by node, extend statTalentRanks first`);
+      }
+      if (!dup) statTalents.push(entry);
     }
 
     out.push({
@@ -101,7 +111,19 @@ export function extractRaces(simc: SimcData): RaceDef[] {
       merge(ratingFlat, st.ratingFlat);
       merge(ratingMult, st.ratingMult);
     }
-    return { id: r.id, name: r.name, pct, ratingFlat, ratingMult };
+    const race: RaceDef = { id: r.id, name: r.name, pct, ratingFlat, ratingMult };
+    const tod = RACE_TIME_OF_DAY[r.id];
+    if (tod) {
+      const of = (id: number) => {
+        const sp = spells.get(id);
+        if (!sp) throw new Error(`time-of-day racial spell ${id} missing`);
+        const st = spellStats(sp);
+        if (isEmpty(st.pct)) throw new Error(`time-of-day racial spell ${id} has no stat %`);
+        return st.pct;
+      };
+      race.timeOfDay = { night: of(tod.night), day: of(tod.day) };
+    }
+    return race;
   });
 }
 

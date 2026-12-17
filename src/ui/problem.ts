@@ -1,3 +1,4 @@
+import { raceAt } from '../core/stats';
 import { bagCandidates, catalystChargesFrom, equippedRating, wishlistCandidates } from '../core/candidates';
 import type { RatingIgnoredReason } from '../core/candidates';
 import type { SimcProfile } from '../core/simc';
@@ -60,7 +61,7 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
   const err = problemError(inputs, data, profile);
   if (err) return { error: err };
   const spec = data.specs.find((s) => s.id === inputs.specId)!;
-  const race = data.races.find((r) => r.id === inputs.raceId)!;
+  const race = raceAt(data.races.find((r) => r.id === inputs.raceId)!, inputs.timeOfDay);
 
   let candidates: SolveProblem['candidates'];
   let ignored: IgnoredEntry[] = [];

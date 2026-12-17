@@ -1,5 +1,5 @@
 import { STATS, zeroStats } from './types';
-import type { BuffDef, DrBracket, RaceDef, SeasonData, SpecDef, Stat, StatVector } from './types';
+import type { BuffDef, DrBracket, RaceDef, SeasonData, SpecDef, Stat, StatVector, TimeOfDay } from './types';
 
 /** Apply diminishing returns to a pre-DR percentage (brackets keyed on pre-DR %). */
 function applyDr(pre: number, dr: DrBracket[]): number {
@@ -13,6 +13,15 @@ function applyDr(pre: number, dr: DrBracket[]): number {
     out += (Math.min(pre, to) - from) * (1 - b[i].penalty);
   }
   return out;
+}
+
+/** The race with its time-of-day % (Night Elf Touch of Elune) for the chosen time added to `pct`; unchanged without one. */
+export function raceAt(race: RaceDef, time: TimeOfDay): RaceDef {
+  const extra = race.timeOfDay?.[time];
+  if (!extra) return race;
+  const pct = { ...race.pct };
+  for (const [s, v] of Object.entries(extra) as [Stat, number][]) pct[s] = (pct[s] ?? 0) + v;
+  return { ...race, pct };
 }
 
 /** Rating-derived %, DR applied; mastery (points) multiplied by masteryCoef. */

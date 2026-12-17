@@ -47,6 +47,16 @@ describe('validateSeasonData', () => {
     expect(r2.ok).toBe(false);
   });
 
+  it('rejects a bad statTalents choiceIndex or tier', () => {
+    const d = load();
+    d.specs[0].statTalents = [{ nodeId: 1, perRankPct: {}, choiceIndex: 4 }, { nodeId: 2, perRankPct: {}, tier: { offset: -1, max: 2 } }];
+    const r = validateSeasonData(d);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.filter((e) => /choiceIndex|tier/.test(e))).toHaveLength(2);
+    d.specs[0].statTalents = [{ nodeId: 1, perRankPct: {}, choiceIndex: 1 }, { nodeId: 2, perRankPct: {}, tier: { offset: 1, max: 2 } }];
+    expect(validateSeasonData(d).ok).toBe(true);
+  });
+
   it('rejects dr brackets not sorted by fromPct', () => {
     const d = load();
     d.dr = [d.dr[0], d.dr[2], d.dr[1]];

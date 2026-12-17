@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { decodeLoadout, statTalentRanks, LoadoutError } from '../../src/core/talents';
-import type { SeasonData } from '../../src/core/types';
+import type { SeasonData, SpecDef } from '../../src/core/types';
 
 const data = JSON.parse(readFileSync('public/data/midnight-s2/season.json', 'utf8')) as SeasonData;
 const fixture = (n: string) => readFileSync(`tests/fixtures/talents/${n}`, 'utf8').trim();
@@ -75,7 +75,7 @@ describe('decodeLoadout node encodings', () => {
   const max = { 10: 1, 11: 3, 12: 2, 13: 1, 14: 4 };
   it('handles none / granted / max / partial / choice', () => {
     const s = encode(2, 262, ['none', { rank: 2 }, 'granted', { choice: 1 }, 'max']);
-    expect(decodeLoadout(s, order, max)).toEqual({ specId: 262, ranks: { 11: 2, 12: 1, 13: 1, 14: 4 } });
+    expect(decodeLoadout(s, order, max)).toEqual({ specId: 262, ranks: { 11: 2, 12: 1, 13: 1, 14: 4 }, choices: { 13: 1 } });
   });
   it('rejects a partial rank above the node maximum', () => {
     const s = encode(2, 262, ['none', { rank: 5 }]);
@@ -95,5 +95,34 @@ describe('decodeLoadout errors', () => {
   it('truncated body', () => {
     const s = fixture('fury-slayer-icyveins.txt').slice(0, 60);
     expect(() => decodeWarrior(s)).toThrow(LoadoutError);
+  });
+});
+
+describe('statTalentRanks: choice and tiered nodes (SimC parse_traits_hash)', () => {
+  const spec = (statTalents: SpecDef['statTalents']) => ({ statTalents }) as SpecDef;
+  it('a choice-node stat talent counts only when its entry index was chosen', () => {
+    const sp = spec([{ nodeId: 5, perRankPct: { vers: 3 }, choiceIndex: 1 }]);
+    expect(statTalentRanks({ 5: 1 }, sp, { 5: 1 })).toEqual({ 5: 1 });
+    expect(statTalentRanks({ 5: 1 }, sp, { 5: 0 })).toEqual({});
+    // A granted (not purchased) choice node has no index bits: SimC keeps the node's first entry (index 0).
+    expect(statTalentRanks({ 5: 1 }, sp, {})).toEqual({});
+    expect(statTalentRanks({ 5: 1 }, spec([{ nodeId: 5, perRankPct: { vers: 3 }, choiceIndex: 0 }]), {})).toEqual({ 5: 1 });
+  });
+  it('a tiered-node entry gets the node ranks left after the entries before it, up to its own max', () => {
+    // Wild Guardian: entries of 1, 2, 1 ranks; the mastery entry is the second (offset 1, max 2).
+    const sp = spec([{ nodeId: 9, perRankPct: { mastery: 3 }, tier: { offset: 1, max: 2 } }]);
+    expect(statTalentRanks({ 9: 1 }, sp)).toEqual({});
+    expect(statTalentRanks({ 9: 2 }, sp)).toEqual({ 9: 1 });
+    expect(statTalentRanks({ 9: 4 }, sp)).toEqual({ 9: 2 });
+  });
+});
+
+describe('real Guardian loadout (golden #2)', () => {
+  it('Wild Guardian rank 4 gives its mastery entry 2 ranks', () => {
+    const l = readFileSync('tests/golden/guardian-druid.simc.txt', 'utf8').match(/^talents=(.+)$/m)![1].trim();
+    const guardian = data.specs.find((s) => s.id === 104)!;
+    const d = decodeLoadout(l, data.talentNodeOrder[11], data.talentMaxRanks);
+    expect(d.ranks[110431]).toBe(4);
+    expect(statTalentRanks(d.ranks, guardian, d.choices)).toEqual({ 110431: 2 });
   });
 });

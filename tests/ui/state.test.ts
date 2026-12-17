@@ -81,3 +81,12 @@ describe('sanitizeInputs: clamps hash / storage values', () => {
     expect(sanitizeInputs({ locked: { finger1: 'w:5', finger2: 'w:6' } }).locked).toEqual({ finger1: 'w:5', finger2: 'w:6' });
   });
 });
+
+describe('timeOfDay (Touch of Elune)', () => {
+  it('defaults to night, keeps day, anything else is night', () => {
+    expect(defaultInputs().timeOfDay).toBe('night');
+    expect(sanitizeInputs({ timeOfDay: 'day' }).timeOfDay).toBe('day');
+    expect(sanitizeInputs({ timeOfDay: 'noon' }).timeOfDay).toBe('night');
+    expect(sanitizeInputs({}).timeOfDay).toBe('night');
+  });
+});

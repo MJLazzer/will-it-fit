@@ -158,6 +158,12 @@ export const SHIELD_TYPE = SHIELD;
 export const HELD_TYPE = HELD;
 
 /**
+ * Racials that depend on the time of day; the user picks one. Night Elf "Touch of Elune" (racial spell 154748, a dummy):
+ * 154797 "Touch of Elune - Night" (A_HASTE_ALL 1) and 154796 "Touch of Elune - Day" (A_MOD_ALL_CRIT_CHANCE 1).
+ */
+export const RACE_TIME_OF_DAY: Record<string, { night: number; day: number }> = { night_elf: { night: 154797, day: 154796 } };
+
+/**
  * Playable races: SimC race token, display name, and race bit ids (util::race_id in simc engine/util/util.cpp;
  * racial_spells.inc masks use bit = id - 1). Faction variants share racials.
  */

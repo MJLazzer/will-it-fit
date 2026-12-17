@@ -1,10 +1,12 @@
-import type { Position, StatVector } from '../core/types';
+import type { Position, StatVector, TimeOfDay } from '../core/types';
 import { POSITIONS } from '../solver/model';
 
 export interface Inputs {
   mode: 'wishlist' | 'bag';
   specId: number | null;
   raceId: string | null;
+  /** Night Elf Touch of Elune: night (+haste) or day (+crit). Ignored for other races. */
+  timeOfDay: TimeOfDay;
   loadout: string | null;
   simcText: string | null;
   targets: Partial<StatVector>;
@@ -23,7 +25,7 @@ export const INPUTS_KEY = 'wsp.inputs';
 
 export function defaultInputs(): Inputs {
   return {
-    mode: 'wishlist', specId: null, raceId: null, loadout: null, simcText: null,
+    mode: 'wishlist', specId: null, raceId: null, timeOfDay: 'night', loadout: null, simcText: null,
     targets: {}, weights: {}, column: 'withBuffs', requireSet: true, level: null,
     countVault: true, catalystCharges: null, locked: {}, lockedFlask: null, lockedFood: null,
   };
@@ -77,6 +79,7 @@ export function sanitizeInputs(raw: unknown): Inputs {
     mode: raw.mode === 'bag' ? 'bag' : 'wishlist',
     specId: numOrNull(raw.specId),
     raceId: strOrNull(raw.raceId),
+    timeOfDay: raw.timeOfDay === 'day' ? 'day' : 'night',
     loadout: strOrNull(raw.loadout),
     simcText: strOrNull(raw.simcText),
     targets: statPart(raw.targets, 0, 100),

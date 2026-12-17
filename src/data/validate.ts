@@ -152,12 +152,18 @@ export function validateSeasonData(d: unknown): ValidationResult {
       if (!isObj(t) || !isInt(t.nodeId)) { err(`${w}.statTalents[${j}]: bad nodeId`); continue; }
       statVec(t.perRankPct, `${w}.statTalents[${j}].perRankPct`, false);
       if (t.perRankRatingMult !== undefined) statVec(t.perRankRatingMult, `${w}.statTalents[${j}].perRankRatingMult`, false);
+      if (t.choiceIndex !== undefined && !(isInt(t.choiceIndex) && t.choiceIndex >= 0 && t.choiceIndex <= 3)) err(`${w}.statTalents[${j}]: bad choiceIndex`);
+      if (t.tier !== undefined && !(isObj(t.tier) && isInt(t.tier.offset) && t.tier.offset >= 0 && isInt(t.tier.max) && t.tier.max >= 1)) err(`${w}.statTalents[${j}]: bad tier`);
     }
   }
 
   for (const [i, r] of arr(d.races, 'races').entries()) {
     if (!isObj(r) || !isStr(r.id) || !isStr(r.name)) { err(`races[${i}]: bad id/name`); continue; }
     statVec(r.pct, `race ${r.id}.pct`, false);
+    if (r.timeOfDay !== undefined) {
+      if (!isObj(r.timeOfDay)) err(`race ${r.id}.timeOfDay: not an object`);
+      else for (const k of ['night', 'day'] as const) statVec(r.timeOfDay[k], `race ${r.id}.timeOfDay.${k}`, false);
+    }
     statVec(r.ratingFlat, `race ${r.id}.ratingFlat`, false);
     statVec(r.ratingMult, `race ${r.id}.ratingMult`, false);
   }

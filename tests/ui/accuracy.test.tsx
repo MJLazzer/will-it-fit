@@ -3,7 +3,6 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { render, screen, cleanup } from '@testing-library/react';
 import { accuracyNotes } from '../../src/ui/derive';
-import { SKIPPED_STAT_TALENTS } from '../../src/core/knownGaps';
 import { TargetsForm } from '../../src/ui/TargetsForm';
 import { CharacterForm } from '../../src/ui/CharacterForm';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
@@ -28,16 +27,7 @@ describe('accuracyNotes: visibility', () => {
     expect(accuracyNotes(inp({ specId: 63, loadout: method }), real).noTalents).toBe(true);
   });
   it('nothing before a spec is chosen', () => {
-    expect(accuracyNotes(inp({ specId: null, raceId: 'night_elf' }), real)).toEqual({ noTalents: false, skippedTalents: [], nightElf: false });
-  });
-  it('skipped stat talents only for the affected specs, Night Elf only for that race', () => {
-    expect(accuracyNotes(inp({ specId: 254, loadout: method }), real).skippedTalents).toEqual(SKIPPED_STAT_TALENTS[254]);
-    expect(accuracyNotes(inp({ specId: 72 }), real).skippedTalents).toEqual([]);
-    expect(accuracyNotes(inp({ raceId: 'night_elf' }), real).nightElf).toBe(true);
-    expect(accuracyNotes(inp({ raceId: 'human' }), real).nightElf).toBe(false);
-  });
-  it('the gap config only names specs in the data', () => {
-    for (const id of Object.keys(SKIPPED_STAT_TALENTS)) expect(real.specs.some((s) => s.id === Number(id))).toBe(true);
+    expect(accuracyNotes(inp({ specId: null, raceId: 'night_elf' }), real)).toEqual({ noTalents: false });
   });
 });
 
@@ -48,10 +38,10 @@ describe('accuracy notes on the page', () => {
     rerender(<TargetsForm inputs={inp({ loadout: method })} data={real} lang="en" onChange={() => {}} />);
     expect(screen.queryByText(/may differ from the game/)).toBeNull();
   });
-  it('Targets panel: known gaps for the spec and race', () => {
+  it('Targets panel: no "not counted" notes for choice / tiered talents or Touch of Elune (both are counted now)', () => {
     render(<TargetsForm inputs={inp({ specId: 254, raceId: 'night_elf', loadout: method })} data={real} lang="uk" onChange={() => {}} />);
-    expect(screen.getByText(/On Target/)).toBeTruthy();
-    expect(screen.getByText(/Touch of Elune/)).toBeTruthy();
+    expect(screen.queryByText(/On Target/)).toBeNull();
+    expect(screen.queryByText(/Touch of Elune/)).toBeNull();
   });
   it('Character panel: one general "not yet supported" line for Mistweaver', () => {
     render(<CharacterForm inputs={inp()} data={real} lang="en" onChange={() => {}} />);

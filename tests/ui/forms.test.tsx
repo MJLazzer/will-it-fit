@@ -282,3 +282,17 @@ describe('CharacterForm: loadout of another class', () => {
     expect(screen.queryByText(/different specialization/)).toBeNull();
   });
 });
+
+describe('CharacterForm: Touch of Elune', () => {
+  it('shows the time-of-day choice only for a race with one; changing it sets inputs.timeOfDay', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<CharacterForm inputs={inp({ raceId: 'human' })} data={real} lang="en" onChange={onChange} />);
+    expect(screen.queryByLabelText(/Touch of Elune/)).toBeNull();
+    rerender(<CharacterForm inputs={inp({ raceId: 'night_elf' })} data={real} lang="en" onChange={onChange} />);
+    const sel = screen.getByLabelText(/Touch of Elune/) as HTMLSelectElement;
+    expect(sel.value).toBe('night');
+    expect(screen.getByRole('option', { name: /night.*\+1% haste/i })).toBeTruthy();
+    fireEvent.change(sel, { target: { value: 'day' } });
+    expect(onChange.mock.calls.at(-1)![0].timeOfDay).toBe('day');
+  });
+});

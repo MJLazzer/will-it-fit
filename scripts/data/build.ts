@@ -85,7 +85,7 @@ async function main() {
   console.log(`  spec-restricted items (specIds set): ${itemReport.specRestricted}`);
   console.log(`  class-restricted non-tier items (specIds set): ${itemReport.classRestricted}`);
   for (const n of [...charReport.excludedSpecs, ...charReport.unrepresentable, ...buffNotes]) console.log(`  ${n}`);
-  for (const n of charReport.choiceNodeStatTalents) console.log(`  stat talent skipped: ${n}`);
+  for (const n of charReport.choiceNodeStatTalents) console.log(`  stat talent on a choice / tiered node: ${n}`);
 }
 
 function printSummary(d: SeasonData, bytes: number) {

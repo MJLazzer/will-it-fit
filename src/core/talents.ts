@@ -19,7 +19,11 @@ import type { SpecDef } from './types';
  *       isPurchased (1)            0 -> granted for free, rank 1
  *       if purchased:
  *         isPartiallyRanked (1)    1 -> ranksPurchased (6 bits); 0 -> max rank
- *         isChoiceNode (1)         1 -> choice index (2 bits), not needed for stat talents
+ *         isChoiceNode (1)         1 -> choice index (2 bits): 0-based entry of the node
+ *
+ * Choice and tiered nodes follow SimC `parse_traits_hash`: a choice index picks `node[index]` (entries in trait-data
+ * order; a granted node without index bits keeps entry 0); a tiered node's rank fills its entries in order, each up to
+ * its own max rank.
  */
 
 export class LoadoutError extends Error {
@@ -41,7 +45,7 @@ export function decodeLoadout(
   str: string,
   nodeOrder: number[],
   maxRanks: Record<number, number>,
-): { specId: number; ranks: Record<number, number> } {
+): { specId: number; ranks: Record<number, number>; choices: Record<number, number> } {
   const s = str.trim();
   for (const ch of s) {
     if (!ALPHABET.includes(ch)) throw new LoadoutError(`Invalid character '${ch}' in loadout string`);
@@ -68,6 +72,7 @@ export function decodeLoadout(
   read(TREE_HASH_BITS);
 
   const ranks: Record<number, number> = {};
+  const choices: Record<number, number> = {};
   for (const nodeId of nodeOrder) {
     if (!read(1)) continue; // not selected
     const max = maxRanks[nodeId];
@@ -80,18 +85,23 @@ export function decodeLoadout(
         rank = read(RANK_BITS);
         if (rank > max) throw new LoadoutError(`Node ${nodeId}: rank ${rank} exceeds max ${max}`);
       }
-      if (read(1)) read(CHOICE_BITS);
+      if (read(1)) choices[nodeId] = read(CHOICE_BITS);
     }
     ranks[nodeId] = rank;
   }
-  return { specId, ranks };
+  return { specId, ranks, choices };
 }
 
-/** Ranks restricted to the spec's stat talent nodes (unselected nodes are absent). */
-export function statTalentRanks(ranks: Record<number, number>, spec: SpecDef): Record<number, number> {
+/**
+ * Effective ranks of the spec's stat talents, keyed by node id (the data has at most one stat entry per node).
+ * Choice nodes count only when their entry was chosen; tiered nodes give the entry its share of the node rank.
+ */
+export function statTalentRanks(ranks: Record<number, number>, spec: SpecDef, choices: Record<number, number> = {}): Record<number, number> {
   const out: Record<number, number> = {};
   for (const t of spec.statTalents) {
-    const r = ranks[t.nodeId];
+    let r = ranks[t.nodeId] ?? 0;
+    if (t.choiceIndex !== undefined && (choices[t.nodeId] ?? 0) !== t.choiceIndex) r = 0;
+    if (t.tier) r = Math.max(0, Math.min(t.tier.max, r - t.tier.offset));
     if (r) out[t.nodeId] = r;
   }
   return out;

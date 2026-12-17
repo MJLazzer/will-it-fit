@@ -6,7 +6,8 @@ import type { FormProps } from './TargetsForm';
 
 export function CharacterForm(props: FormProps) {
   const { inputs, data, lang, onChange } = props;
-  const specId = useId(), raceId = useId(), loadoutId = useId();
+  const specId = useId(), raceId = useId(), loadoutId = useId(), todId = useId();
+  const raceTod = data.races.find((r) => r.id === inputs.raceId)?.timeOfDay;
   const [loadoutText, setLoadoutText] = useState(inputs.loadout ?? '');
 
   // Follow outside changes (SimC paste, restored state); typed-but-invalid text is not in inputs, so it survives.
@@ -70,6 +71,16 @@ export function CharacterForm(props: FormProps) {
           {data.races.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       </div>
+      {raceTod && (
+        <div className="field">
+          <label htmlFor={todId}>{t('timeOfDay', lang)}</label>
+          <select id={todId} value={inputs.timeOfDay} onChange={(e) => onChange({ ...inputs, timeOfDay: e.target.value === 'day' ? 'day' : 'night' })}>
+            <option value="night">{tf('timeOfDayNight', lang, { value: String(raceTod.night.haste ?? 0) })}</option>
+            <option value="day">{tf('timeOfDayDay', lang, { value: String(raceTod.day.crit ?? 0) })}</option>
+          </select>
+          <small className="field-hint">{t('timeOfDayHint', lang)}</small>
+        </div>
+      )}
       <div className="field">
         <label htmlFor={loadoutId}>{t('loadout', lang)}</label>
         <input id={loadoutId} type="text" autoComplete="off" spellCheck={false} value={loadoutText} aria-invalid={loadoutError ? true : undefined}
