@@ -35,6 +35,12 @@ export interface SimcItem {
   enchantId: number | null;
   /** The two secondary stats a crafter chose (`crafted_stats=a/b`); undefined when the line has none. */
   craftedStats?: [Stat, Stat];
+  /**
+   * `redirected_base_stats=<itemId>`: since patch 12.1 a catalysed item keeps the stats of the item put in; the addon
+   * names that item here. Stat types and allocations come from it, everything else (slot, set, name) from `itemId`
+   * (SimC `parsed_item_data_t::init`, engine/item/item.cpp).
+   */
+  statsFrom?: number;
 }
 
 export interface SimcProfile {
@@ -119,6 +125,7 @@ function parseItemLine(
   }
   if (comment.ilvl === null) warnings.push(`No item level found for item ${itemId} (${key}); using 0`);
   const enchant = Number(opts.enchant_id);
+  const statsFrom = Number(opts.redirected_base_stats);
   return {
     position: mode === 'bag' ? 'bag' : pos.position,
     slot: pos.slot,
@@ -129,6 +136,7 @@ function parseItemLine(
     gemIds: nums(opts.gem_id),
     enchantId: Number.isInteger(enchant) && enchant > 0 ? enchant : null,
     ...(craftedPair(opts.crafted_stats) ? { craftedStats: craftedPair(opts.crafted_stats) } : {}),
+    ...(Number.isInteger(statsFrom) && statsFrom > 0 ? { statsFrom } : {}),
   };
 }
 

@@ -183,3 +183,24 @@ describe('parseSimc crafted_stats', () => {
     expect(p.equipped.map((i) => i.craftedStats)).toEqual([undefined, undefined]);
   });
 });
+
+describe('parseSimc redirected_base_stats (patch 12.1 catalyst)', () => {
+  const text = [
+    'paladin="X"', 'spec=holy', 'race=blood_elf', 'level=90',
+    '# Warhelm of the Consecrated Flame (334)',
+    'head=,id=271465,enchant_id=7961,bonus_id=13334/6652,redirected_base_stats=268229',
+    '# Pauldrons of the Consecrated Flame (321)',
+    'shoulder=,id=271463,bonus_id=13334/43,redirected_base_stats=271444,crafted_stats=32/36',
+    '# Plain Ring (300)',
+    'finger1=,id=159459',
+    '### Gear from Bags', '#', '# Greaves of the Consecrated Flame (334)', '# legs=,id=271464,redirected_base_stats=271878',
+  ].join('\n');
+  const p = parseSimc(text);
+
+  it('reads the redirect item id as statsFrom; absent when the line has none', () => {
+    expect(p.equipped[0]).toMatchObject({ itemId: 271465, statsFrom: 268229, enchantId: 7961 });
+    expect(p.equipped[1]).toMatchObject({ itemId: 271463, statsFrom: 271444, craftedStats: ['crit', 'haste'] });
+    expect('statsFrom' in p.equipped[2]).toBe(false);
+    expect(p.bags[0]).toMatchObject({ itemId: 271464, statsFrom: 271878 });
+  });
+});
