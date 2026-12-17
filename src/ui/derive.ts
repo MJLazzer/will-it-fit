@@ -2,7 +2,7 @@ import { parseSimc, type SimcProfile } from '../core/simc';
 import { equippedRating } from '../core/candidates';
 import { decodeLoadout, statTalentRanks } from '../core/talents';
 import { computePercents } from '../core/stats';
-import type { BuffDef, SeasonData, SpecDef, StatVector } from '../core/types';
+import type { BuffDef, Position, SeasonData, SpecDef, StatVector } from '../core/types';
 import type { Inputs } from './state';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -26,6 +26,19 @@ export function talentRanksFor(loadout: string | null, spec: SpecDef, data: Seas
   const order = data.talentNodeOrder[spec.classId];
   if (!loadout || !order) return {};
   try { return statTalentRanks(decodeLoadout(loadout, order, data.talentMaxRanks).ranks, spec); } catch { return {}; }
+}
+
+/** What a bag lock id (`b:<export index>`) points at: the export's item list in order. */
+const bagItemsKey = (p: SimcProfile | null) =>
+  p ? JSON.stringify([...p.equipped, ...p.bags].map((i) => [i.itemId, i.ilvl, i.slot, i.craftedStats ?? null, i.gemIds])) : '';
+
+/**
+ * Locks after the SimC text changes from `before` to `after`: bag locks (`b:` = a position in the export) are dropped
+ * unless both texts list the same items in the same order, since the same index would now name another item.
+ */
+export function locksAfterSimcChange(locked: Partial<Record<Position, string>>, before: string | null, after: string | null): Partial<Record<Position, string>> {
+  if (bagItemsKey(tryParseSimc(before)) === bagItemsKey(tryParseSimc(after)) && tryParseSimc(after)) return locked;
+  return Object.fromEntries(Object.entries(locked).filter(([, id]) => !id!.startsWith('b:')));
 }
 
 export interface CurrentPct { pct: StatVector; ignored: string[]; }

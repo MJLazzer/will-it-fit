@@ -246,3 +246,30 @@ describe('OptionsForm', () => {
     expect(onChange.mock.calls[0][0].lockedFlask).toBeNull();
   });
 });
+
+describe('BagImport: bag locks follow the export', () => {
+  const bank = readFileSync('tests/fixtures/simc/bank.txt', 'utf8');
+  const locked = { head: 'b:0', finger1: 'b:12~cat', neck: 'w:1002' };
+  it('pasting a different export clears every bag lock and keeps wishlist locks', () => {
+    const onChange = vi.fn();
+    render(<CharacterForm inputs={inp({ mode: 'bag', simcText: normal, locked })} data={data} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('SimC export'), { target: { value: bank } });
+    expect(onChange.mock.calls[0][0].locked).toEqual({ neck: 'w:1002' });
+  });
+  it('re-pasting the same export (other whitespace) keeps bag locks', () => {
+    const onChange = vi.fn();
+    render(<CharacterForm inputs={inp({ mode: 'bag', simcText: normal, locked })} data={data} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('SimC export'), { target: { value: `${normal}\n\n` } });
+    expect(onChange.mock.calls[0][0].locked).toEqual(locked);
+  });
+  it('clearing the export clears bag locks', () => {
+    const onChange = vi.fn();
+    render(<CharacterForm inputs={inp({ mode: 'bag', simcText: normal, locked })} data={data} lang="en" onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(onChange.mock.calls[0][0].locked).toEqual({ neck: 'w:1002' });
+  });
+  it('SimC hint tells to open the bank first', () => {
+    render(<CharacterForm inputs={inp()} data={data} lang="en" onChange={() => {}} />);
+    expect(screen.getByText(/open your bank/i)).toBeTruthy();
+  });
+});

@@ -32,7 +32,7 @@ export const uk: Record<keyof typeof en, string> = {
   simcTitleOptional: 'Експорт SimC (необов’язково)',
   simcTitleBag: 'Експорт SimC (потрібен для режиму «Зі сумок»)',
   simcLabel: 'Експорт SimC',
-  simcHint: 'Вставте вивід аддона SimulationCraft (/simc). Він заповнить спеціалізацію, расу й таланти та покаже предмети у сумках.',
+  simcHint: 'Вставте вивід аддона SimulationCraft (/simc). Він заповнить спеціалізацію, расу й таланти та покаже предмети у сумках. Перед /simc відкрийте банк, щоб до списку потрапили й речі з банку.',
   simcClear: 'Очистити',
   simcInvalid: 'Не вдалося прочитати експорт SimC: {msg}',
   simcUnknownSpec: 'Експорт для {class} {spec}, а цієї спеціалізації немає в даних сезону.',

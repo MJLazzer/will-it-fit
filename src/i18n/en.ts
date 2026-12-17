@@ -30,7 +30,7 @@ export const en = {
   simcTitleOptional: 'SimC export (optional)',
   simcTitleBag: 'SimC export (needed for bag mode)',
   simcLabel: 'SimC export',
-  simcHint: 'Paste the output of the SimulationCraft addon (/simc). It fills spec, race and talents, and lists your bag items.',
+  simcHint: 'Paste the output of the SimulationCraft addon (/simc). It fills spec, race and talents, and lists your bag items. Open your bank before running /simc so bank items are included.',
   simcClear: 'Clear',
   simcInvalid: 'Could not read the SimC export: {msg}',
   simcUnknownSpec: 'The export is for {class} {spec}, which is not in this season data.',

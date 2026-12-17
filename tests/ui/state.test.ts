@@ -63,3 +63,21 @@ describe('tryDecodeInputs / sanitizeInputs', () => {
     expect(sanitizeInputs({ mode: 'bag', legacy: true }).mode).toBe('bag');
   });
 });
+
+describe('sanitizeInputs: clamps hash / storage values', () => {
+  it('clamps targets to 0–100 and weights to ≥ 0', () => {
+    const r = sanitizeInputs({ targets: { crit: -5, haste: 250, mastery: 30 }, weights: { crit: -2, vers: 3 } });
+    expect(r.targets).toEqual({ crit: 0, haste: 100, mastery: 30 });
+    expect(r.weights).toEqual({ crit: 0, vers: 3 });
+  });
+  it('catalyst charges become a whole number ≥ 0', () => {
+    expect(sanitizeInputs({ catalystCharges: -3 }).catalystCharges).toBe(0);
+    expect(sanitizeInputs({ catalystCharges: 2.7 }).catalystCharges).toBe(2);
+    expect(sanitizeInputs({ catalystCharges: 4 }).catalystCharges).toBe(4);
+  });
+  it('drops unknown lock positions and a second lock of the same item (pooled rings / trinkets)', () => {
+    expect(sanitizeInputs({ locked: { finger1: 'w:5', finger2: 'w:5', trinket1: 'w:7', trinket2: 'w:7~cat', bogus: 'w:1' } }).locked)
+      .toEqual({ finger1: 'w:5', trinket1: 'w:7' });
+    expect(sanitizeInputs({ locked: { finger1: 'w:5', finger2: 'w:6' } }).locked).toEqual({ finger1: 'w:5', finger2: 'w:6' });
+  });
+});

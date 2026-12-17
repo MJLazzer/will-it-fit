@@ -139,3 +139,31 @@ describe('sameInputs', () => {
     expect(sameInputs(inp(), inp({ targets: { crit: 21 } }))).toBe(false);
   });
 });
+
+describe('buildProblem: lock checks and level snap', () => {
+  it('drops a lock whose item cannot fill the locked position', () => {
+    // A helm locked on the neck, a ring in the main hand: the ids exist but the groups do not fit.
+    const r = ok(buildProblem(inp({ locked: { head: 'w:1001', neck: 'w:1001', main_hand: 'w:1002' } }), data, null));
+    expect(r.problem.locked).toEqual({ head: 'w:1001' });
+    expect(r.droppedLocks.sort()).toEqual(['main_hand', 'neck']);
+  });
+  it('the same item locked on both ring positions keeps one lock', () => {
+    const r = ok(buildProblem(inp({ locked: { finger1: 'w:1002', finger2: 'w:1002' } }), data, null));
+    expect(r.problem.locked).toEqual({ finger1: 'w:1002' });
+    expect(r.droppedLocks).toEqual(['finger2']);
+  });
+  it('a level that is not a track item level snaps to the nearest one', () => {
+    const { problem } = ok(buildProblem(inp({ level: 284 }), data, null));
+    expect(problem.candidates.find((c) => c.itemId === 1001)!.ilvl).toBe(283);
+    const high = ok(buildProblem(inp({ level: 9999 }), data, null)).problem;
+    expect(high.candidates.find((c) => c.itemId === 1001)!.ilvl).toBe(296);
+  });
+  it('bag mode: a lock on an export position that now holds an item for another slot is dropped', () => {
+    const all = ok(buildProblem(inp({ mode: 'bag' }), real, normalAt302)).problem.candidates;
+    const head = all.find((c) => c.slot === 'head')!;
+    expect(head).toBeDefined();
+    const r = ok(buildProblem(inp({ mode: 'bag', locked: { finger1: head.id } }), real, normalAt302));
+    expect(r.problem.locked).toEqual({});
+    expect(r.droppedLocks).toEqual(['finger1']);
+  });
+});

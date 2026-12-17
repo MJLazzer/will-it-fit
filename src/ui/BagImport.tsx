@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { parseSimc, SimcError } from '../core/simc';
 import { catalystChargesFrom } from '../core/candidates';
 import { t, tf } from '../i18n';
-import { findRaceFor, findSpecFor } from './derive';
+import { findRaceFor, findSpecFor, locksAfterSimcChange } from './derive';
 import type { FormProps } from './TargetsForm';
 
 /** SimC paste box: fills spec, race, loadout (and catalyst charges in bag mode). Errors keep the pasted text. */
@@ -25,7 +25,7 @@ export function BagImport({ inputs, data, lang, onChange }: FormProps) {
     setSummary(null);
     if (value.trim() === '') {
       setError(null);
-      onChange({ ...inputs, simcText: null });
+      onChange({ ...inputs, simcText: null, locked: locksAfterSimcChange(inputs.locked, inputs.simcText, null) });
       return;
     }
     let profile;
@@ -44,6 +44,7 @@ export function BagImport({ inputs, data, lang, onChange }: FormProps) {
     onChange({
       ...inputs,
       simcText: value,
+      locked: locksAfterSimcChange(inputs.locked, inputs.simcText, value),
       specId: spec.id,
       raceId: race ? race.id : inputs.raceId,
       loadout: profile.talents,

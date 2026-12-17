@@ -1,4 +1,5 @@
 import type { Position, StatVector } from '../core/types';
+import { POSITIONS } from '../solver/model';
 
 export interface Inputs {
   mode: 'wishlist' | 'bag';
@@ -32,36 +33,60 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);
-function statPart(v: unknown): Partial<StatVector> {
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+function statPart(v: unknown, lo: number, hi: number): Partial<StatVector> {
   const out: Partial<StatVector> = {};
   if (!isObj(v)) return out;
   for (const k of ['crit', 'haste', 'mastery', 'vers'] as const) {
     const n = numOrNull(v[k]);
-    if (n !== null) out[k] = n;
+    if (n !== null) out[k] = clamp(n, lo, hi);
   }
   return out;
 }
 
-/** Lenient: anything unusable falls back to the default for that field. */
+/**
+ * One lock per physical item: a later position (display order) that locks the same item as an earlier one, or its
+ * catalysed twin (`~cat`), is dropped. Rings and trinkets are pooled in the model, so two positions cannot share an item.
+ */
+export function dedupeLocks(locked: Partial<Record<Position, string>>, itemKey = (id: string) => id.replace(/~cat$/, '')): Partial<Record<Position, string>> {
+  const seen = new Set<string>();
+  const out: Partial<Record<Position, string>> = {};
+  for (const pos of POSITIONS) {
+    const id = locked[pos];
+    if (id === undefined || seen.has(itemKey(id))) continue;
+    seen.add(itemKey(id));
+    out[pos] = id;
+  }
+  return out;
+}
+
+/**
+ * Lenient: anything unusable falls back to the default for that field. Targets are clamped to 0–100, weights to ≥ 0,
+ * catalyst charges to a whole number ≥ 0; locks keep known positions, one per item. The level is snapped to a track
+ * item level in buildProblem (it needs the season data).
+ */
 export function sanitizeInputs(raw: unknown): Inputs {
   const d = defaultInputs();
   if (!isObj(raw)) return d;
   const locked: Partial<Record<Position, string>> = {};
-  if (isObj(raw.locked)) for (const [k, v] of Object.entries(raw.locked)) if (typeof v === 'string') locked[k as Position] = v;
+  if (isObj(raw.locked)) {
+    for (const [k, v] of Object.entries(raw.locked)) if (typeof v === 'string' && (POSITIONS as string[]).includes(k)) locked[k as Position] = v;
+  }
+  const charges = numOrNull(raw.catalystCharges);
   return {
     mode: raw.mode === 'bag' ? 'bag' : 'wishlist',
     specId: numOrNull(raw.specId),
     raceId: strOrNull(raw.raceId),
     loadout: strOrNull(raw.loadout),
     simcText: strOrNull(raw.simcText),
-    targets: statPart(raw.targets),
-    weights: statPart(raw.weights),
+    targets: statPart(raw.targets, 0, 100),
+    weights: statPart(raw.weights, 0, Infinity),
     column: raw.column === 'noBuffs' ? 'noBuffs' : d.column,
     requireSet: bool(raw.requireSet, d.requireSet),
     level: numOrNull(raw.level),
     countVault: bool(raw.countVault, d.countVault),
-    catalystCharges: numOrNull(raw.catalystCharges),
-    locked,
+    catalystCharges: charges === null ? null : Math.max(0, Math.floor(charges)),
+    locked: dedupeLocks(locked),
     lockedFlask: numOrNull(raw.lockedFlask),
     lockedFood: numOrNull(raw.lockedFood),
   };

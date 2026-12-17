@@ -3,10 +3,11 @@ import type { RatingIgnoredReason } from '../core/candidates';
 import type { SimcProfile } from '../core/simc';
 import { STATS } from '../core/types';
 import type { Position, SeasonData } from '../core/types';
+import { candidateGroups, groupOf, POSITIONS } from '../solver/model';
 import type { SolveProblem } from '../solver/model';
 import type { Key } from '../i18n';
 import { talentRanksFor } from './derive';
-import type { Inputs } from './state';
+import { dedupeLocks, type Inputs } from './state';
 
 export interface IgnoredEntry { name: string; itemId: number; reason: RatingIgnoredReason; }
 export interface BuiltProblem {
@@ -40,6 +41,16 @@ export function equippedAvgIlvl(profile: SimcProfile): number | null {
   return ilvls.length ? ilvls.reduce((a, b) => a + b, 0) / ilvls.length : null;
 }
 
+/**
+ * The wishlist level as a track item level: the nearest one (ties go down), or null ("highest available") for null or
+ * when the data has no tracks. Hash / storage input can hold any number; only track levels have scaling data.
+ */
+export function snapLevel(level: number | null, data: SeasonData): number | null {
+  const all = [...new Set(data.tracks.flatMap((t) => t.ilvls))].sort((a, b) => a - b);
+  if (level === null || all.length === 0) return null;
+  return all.reduce((best, x) => (Math.abs(x - level) < Math.abs(best - level) ? x : best), all[0]);
+}
+
 export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProfile | null): BuildResult {
   const err = problemError(inputs, data, profile);
   if (err) return { error: err };
@@ -58,18 +69,23 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
     ignored = [...bag.ignored, ...extra];
     catalystCharges = inputs.catalystCharges ?? catalystChargesFrom(profile!, data);
   } else {
-    const w = wishlistCandidates(data, spec, { level: inputs.level ?? maxTrackIlvl(data), countVault: inputs.countVault });
+    const w = wishlistCandidates(data, spec, { level: snapLevel(inputs.level, data) ?? maxTrackIlvl(data), countVault: inputs.countVault });
     candidates = w.candidates;
     skipped = w.skipped;
   }
 
-  // Locks from another mode or older data would make the model infeasible: keep only ids that exist.
-  const ids = new Set(candidates.map((c) => c.id));
-  const locked: Partial<Record<Position, string>> = {};
-  const droppedLocks: Position[] = [];
-  for (const [pos, id] of Object.entries(inputs.locked) as [Position, string][]) {
-    if (ids.has(id)) locked[pos] = id; else droppedLocks.push(pos);
+  // Locks from another mode, another export or older data would make the model infeasible: keep only ids that exist,
+  // whose item can fill the locked position, and one lock per physical item (rings / trinkets are pooled).
+  const byId = new Map(candidates.map((c) => [c.id, c]));
+  const fits: Partial<Record<Position, string>> = {};
+  for (const pos of POSITIONS) {
+    const id = inputs.locked[pos];
+    if (id === undefined) continue;
+    const c = byId.get(id);
+    if (c && candidateGroups(c, spec).includes(groupOf(pos).name)) fits[pos] = id;
   }
+  const locked = dedupeLocks(fits, (id) => byId.get(id)!.baseId);
+  const droppedLocks = POSITIONS.filter((pos) => inputs.locked[pos] !== undefined && locked[pos] === undefined);
 
   const flasks = data.buffs.filter((b) => b.kind === 'flask');
   const foods = data.buffs.filter((b) => b.kind === 'food');

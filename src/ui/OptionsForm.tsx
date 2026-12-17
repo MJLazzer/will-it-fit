@@ -3,6 +3,7 @@ import type { BuffDef, SeasonData } from '../core/types';
 import { t, tf, type Lang } from '../i18n';
 import { NumField, numberParser } from './NumField';
 import type { FormProps } from './TargetsForm';
+import { snapLevel } from './problem';
 
 const chargesParse = numberParser({ min: 0, integer: true });
 
@@ -39,7 +40,7 @@ export function OptionsForm({ inputs, data, lang, onChange }: FormProps) {
         <>
           <div className="field">
             <label htmlFor={levelId}>{t('levelLabel', lang)}</label>
-            <select id={levelId} value={inputs.level ?? ''} onChange={(e) => onChange({ ...inputs, level: e.target.value === '' ? null : Number(e.target.value) })}>
+            <select id={levelId} value={snapLevel(inputs.level, data) ?? ''} onChange={(e) => onChange({ ...inputs, level: e.target.value === '' ? null : Number(e.target.value) })}>
               <option value="">{t('levelHighest', lang)}</option>
               {levelOptions(data, lang).map((o) => <option key={o.ilvl} value={o.ilvl}>{o.label}</option>)}
             </select>
