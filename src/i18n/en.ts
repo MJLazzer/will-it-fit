@@ -1,5 +1,5 @@
 export const en = {
-  appTitle: 'WoW Stat Planner',
+  appTitle: 'Will it fit?',
   appSubtitle: 'Pick the gear that lands closest to your target secondary stats.',
   loading: 'Loading season data…',
   loadError: 'Could not load season data',

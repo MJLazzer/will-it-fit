@@ -1,4 +1,4 @@
-# WoW Stat Planner
+# Will it fit?
 
 A static website for World of Warcraft (retail, PvE). Enter target secondary-stat percentages (crit, haste, mastery, versatility) and it finds the gear set, from season loot or from your own bags (SimC export), whose percentages are closest to the targets. It solves a mixed-integer program in the browser with HiGHS (WASM); there is no server.
 

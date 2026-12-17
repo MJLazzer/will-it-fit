@@ -1,7 +1,7 @@
 import type { en } from './en';
 
 export const uk: Record<keyof typeof en, string> = {
-  appTitle: 'WoW Stat Planner',
+  appTitle: 'Will it fit?',
   appSubtitle: 'Підбирає спорядження, яке найближче підходить до ваших цільових вторинних характеристик.',
   loading: 'Завантажуємо дані сезону…',
   loadError: 'Не вдалося завантажити дані сезону',
