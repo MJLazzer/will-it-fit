@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseSimc, type SimcProfile } from '../../src/core/simc';
 import { bagCandidates, equippedRating } from '../../src/core/candidates';
-import { computePercents } from '../../src/core/stats';
+import { computePercents, raceAt } from '../../src/core/stats';
 import { itemRating } from '../../src/core/itemRating';
-import { STATS, type SeasonData, type StatVector } from '../../src/core/types';
+import { STATS, type SeasonData, type StatVector, type TimeOfDay } from '../../src/core/types';
 import { findRaceFor, findSpecFor, talentRanksFor } from '../../src/ui/derive';
 
 /**
@@ -12,12 +12,12 @@ import { findRaceFor, findSpecFor, talentRanksFor } from '../../src/ui/derive';
  * percentages of the in-game character sheet, no buffs. The sheet shows two decimals, so ±0.01 is the strictest fair check.
  */
 const data = JSON.parse(readFileSync('public/data/midnight-s2/season.json', 'utf8')) as SeasonData;
-const expected = JSON.parse(readFileSync('tests/golden/expected.json', 'utf8')) as Record<string, { noBuffs: StatVector }>;
+const expected = JSON.parse(readFileSync('tests/golden/expected.json', 'utf8')) as Record<string, { noBuffs: StatVector; timeOfDay?: TimeOfDay }>;
 const load = (name: string) => parseSimc(readFileSync(`tests/golden/${name}.simc.txt`, 'utf8'));
 
-function noBuffs(p: SimcProfile): StatVector {
+function noBuffs(p: SimcProfile, timeOfDay: TimeOfDay = 'night'): StatVector {
   const spec = findSpecFor(data, p)!;
-  const race = findRaceFor(data, p.race)!;
+  const race = raceAt(findRaceFor(data, p.race)!, timeOfDay);
   const { rating } = equippedRating(p, data);
   return computePercents(rating, { spec, race, talentRanks: talentRanksFor(p.talents, spec, data), buffs: [] }, data).noBuffs;
 }
@@ -25,7 +25,8 @@ function noBuffs(p: SimcProfile): StatVector {
 describe.each(Object.keys(expected))('golden: %s', (name) => {
   const p = load(name);
   it('matches the character sheet (no buffs) within 0.01', () => {
-    const got = noBuffs(p);
+    expect(equippedRating(p, data).ignored).toEqual([]);
+    const got = noBuffs(p, expected[name].timeOfDay);
     for (const s of STATS) expect(Math.abs(got[s] - expected[name].noBuffs[s]), `${s}: got ${got[s]}, sheet ${expected[name].noBuffs[s]}`).toBeLessThanOrEqual(0.01);
   });
 });
@@ -70,5 +71,19 @@ describe('golden holy-paladin export: every equipped piece is understood', () =>
     const tier = candidates.filter((c) => c.isTier && !c.catalyzed).map((c) => c.slot).sort();
     expect(tier).toEqual(['chest', 'hands', 'head', 'legs', 'shoulder']);
     expect(candidates.find((c) => c.slot === 'head' && !c.catalyzed)!.rating).toEqual(one('head'));
+  });
+});
+
+describe('golden guardian-druid: talents and race', () => {
+  const p = load('guardian-druid');
+  const spec = findSpecFor(data, p)!;
+  it('Wild Guardian (tiered node 110431, rank 4) gives its mastery entry 2 ranks = 6 mastery points', () => {
+    expect(talentRanksFor(p.talents, spec, data)).toEqual({ 110431: 2 });
+    expect(spec.statTalents.find((t) => t.nodeId === 110431)!.perRankPct).toEqual({ mastery: 3 });
+  });
+  it('Touch of Elune: night adds 1% haste (multiplicative), day 1% crit', () => {
+    const night = noBuffs(p, 'night'), day = noBuffs(p, 'day');
+    expect(day.crit - night.crit).toBeCloseTo(1, 10);
+    expect((1 + night.haste / 100) / (1 + day.haste / 100)).toBeCloseTo(1.01, 10);
   });
 });

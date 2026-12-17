@@ -2,5 +2,10 @@
   "holy-paladin": {
     "source": "in-game character sheet, no buffs / flask / food (user confirmed), two decimals shown",
     "noBuffs": { "crit": 25.70, "haste": 25.93, "mastery": 35.84, "vers": 13.98 }
+  },
+  "guardian-druid": {
+    "source": "two in-game sheets, no buffs / flask / food (user confirmed), Night Elf at night. Each sheet carried one temporary +6% effect (sheet 1, Bear Form: vers 14.15; sheet 2: haste 31.83, i.e. x1.06) that no static data source explains; the values here are the stats without it: crit, mastery, vers from sheet 2, haste from sheet 1. See docs/data-sources.md, Golden check.",
+    "timeOfDay": "night",
+    "noBuffs": { "crit": 31.04, "haste": 24.37, "mastery": 15.64, "vers": 8.15 }
   }
 }

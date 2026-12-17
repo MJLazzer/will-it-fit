@@ -1,0 +1,42 @@
+druid="Golden"
+level=90
+race=night_elf
+role=tank
+spec=guardian
+
+talents=CgGADBD3hSPCL9Y9gz68WcKvMAAAAAAAAAAAAgZmxsYmZMziZxMmZZZgZzMGNRzMzyMzMzsMmxMAAAAAgZsZALbzMYMLDgpAAAAbYGALGYALWAYmBwA
+
+# Enigmatic Dreamwatcher's Somnolent Stare (334)
+head=,id=271528,enchant_id=7959,bonus_id=13334/6652/12854/13696/13847/13692/13698/1587,redirected_base_stats=271875
+# Aqirbane Reliquary (328)
+neck=,id=268265,gem_id=240910/240983,bonus_id=6652/13668/13334/13987/12852
+# Enigmatic Dreamwatcher's Plumage (321)
+shoulder=,id=271526,enchant_id=8031,bonus_id=6652/13440/13694/13697/12846,redirected_base_stats=251223
+# Silken Voodoo Drape (334)
+back=,id=268253,bonus_id=6652/13662/13334/12854
+# Chestwrap of Palpable Terror (321)
+chest=,id=281236,enchant_id=7987,bonus_id=6652/13662/13334/14049/12846
+# Silvermoon Agent's Deflectors (331)
+wrist=,id=244576,bonus_id=12214/13667/12497/13751/14001/8790/13836/13696,content_tuning=3615,crafted_stats=32/40,crafting_quality=5
+# Enigmatic Dreamwatcher's Gauntlets (321)
+hands=,id=271529,bonus_id=6652/13440/13691/13697/12846,redirected_base_stats=251124
+# Whirling Dervish Sash (311)
+waist=,id=159317,gem_id=240910,bonus_id=12843/13440/6652/13695/13662/12699,content_tuning=1279
+# Enigmatic Dreamwatcher's Leggings (311)
+legs=,id=271527,enchant_id=8159,bonus_id=6652/12843/13440/13693/13698/1564,redirected_base_stats=251198
+# Sand-Shined Snakeskin Sandals (305)
+feet=,id=159327,enchant_id=7993,bonus_id=12841/13440/40/13662/12699,content_tuning=1279
+# Masterwork Sin'dorei Band (331)
+finger1=,id=240949,enchant_id=7967,gem_id=240910,bonus_id=12214/13667/12497/13751/14001/8795/13836,content_tuning=3615,crafted_stats=32/49,crafting_quality=5
+# Band of the Amani Warlord (321)
+finger2=,id=273792,enchant_id=7967,gem_id=240910,bonus_id=13440/6652/13668/12699/12846,content_tuning=1279
+# Lightbearer's Shield Fragment (321)
+trinket1=,id=280617,bonus_id=6652/13334/12850
+# Resonant Bellowstone (305)
+trinket2=,id=250228,bonus_id=12841/13440/6652/12699
+# Aln'hara Pikestaff (331)
+main_hand=,id=245771,enchant_id=8689,bonus_id=12214/13667/12497/13751/14004/12693/8960/8790/13836,content_tuning=3615,crafted_stats=40/32,crafting_quality=5
+
+### Additional Character Info
+#
+# catalyst_currencies=2813:8/3269:8/3116:8/3378:8/3465:7
