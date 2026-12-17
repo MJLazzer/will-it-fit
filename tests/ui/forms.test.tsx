@@ -273,3 +273,12 @@ describe('BagImport: bag locks follow the export', () => {
     expect(screen.getByText(/open your bank/i)).toBeTruthy();
   });
 });
+
+describe('CharacterForm: loadout of another class', () => {
+  it('notes that the talents are ignored', () => {
+    const method = readFileSync('tests/fixtures/talents/fury-slayer-method.txt', 'utf8').trim();
+    render(<CharacterForm inputs={inp({ specId: 63, loadout: method })} data={real} lang="en" onChange={() => {}} />);
+    expect(screen.getByText(/another class/)).toBeTruthy();
+    expect(screen.queryByText(/different specialization/)).toBeNull();
+  });
+});

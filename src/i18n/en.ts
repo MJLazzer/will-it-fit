@@ -27,6 +27,7 @@ export const en = {
   loadoutInvalid: 'Not a valid talent loadout string: {msg}',
   loadoutUnknownSpec: 'its specialization is not in this season data',
   loadoutOtherSpec: 'This loadout is for a different specialization than the one chosen.',
+  loadoutOtherClass: 'This loadout is for another class, so its talents are not counted. Paste a loadout for the chosen class.',
   simcTitleOptional: 'SimC export (optional)',
   simcTitleBag: 'SimC export (needed for bag mode)',
   simcLabel: 'SimC export',

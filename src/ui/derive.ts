@@ -21,10 +21,25 @@ export function tryParseSimc(text: string | null): SimcProfile | null {
   try { return parseSimc(text); } catch { return null; }
 }
 
-/** Stat-talent ranks for the loadout (the field, else the SimC profile's); {} when absent or undecodable. */
+/**
+ * The class of the spec in a loadout's header: 'same' when it is the chosen spec's class (the class tree is shared, so
+ * any spec of the class decodes with its node order), 'other' when it is another class or a spec not in the data.
+ * Null when the string is empty or has no readable header.
+ */
+export function loadoutClass(loadout: string | null, spec: SpecDef, data: SeasonData): 'same' | 'other' | null {
+  if (!loadout) return null;
+  let head: number;
+  try { head = decodeLoadout(loadout, [], data.talentMaxRanks).specId; } catch { return null; }
+  return data.specs.find((s) => s.id === head)?.classId === spec.classId ? 'same' : 'other';
+}
+
+/**
+ * Stat-talent ranks for the loadout (the field, else the SimC profile's); {} when absent, undecodable, or for another
+ * class (its bits would be read with the wrong node order).
+ */
 export function talentRanksFor(loadout: string | null, spec: SpecDef, data: SeasonData): Record<number, number> {
   const order = data.talentNodeOrder[spec.classId];
-  if (!loadout || !order) return {};
+  if (!loadout || !order || loadoutClass(loadout, spec, data) !== 'same') return {};
   try { return statTalentRanks(decodeLoadout(loadout, order, data.talentMaxRanks).ranks, spec); } catch { return {}; }
 }
 

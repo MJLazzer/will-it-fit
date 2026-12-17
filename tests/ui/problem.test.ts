@@ -167,3 +167,13 @@ describe('buildProblem: lock checks and level snap', () => {
     expect(r.droppedLocks).toEqual(['finger1']);
   });
 });
+
+describe('talentRanksFor: loadout of another class', () => {
+  const warrior = readFileSync('tests/fixtures/talents/fury-slayer-method.txt', 'utf8').trim();
+  it('a Warrior string with a Mage spec selected gives no stat-talent ranks', () => {
+    for (const id of [62, 63, 64]) expect(talentRanksFor(warrior, real.specs.find((s) => s.id === id)!, real)).toEqual({});
+  });
+  it('another spec of the same class still counts (shared class tree)', () => {
+    expect(talentRanksFor(warrior, real.specs.find((s) => s.id === 71)!, real)).not.toEqual({});
+  });
+});

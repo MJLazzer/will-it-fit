@@ -29,6 +29,7 @@ export const uk: Record<keyof typeof en, string> = {
   loadoutInvalid: 'Некоректний рядок талантів: {msg}',
   loadoutUnknownSpec: 'її спеціалізації немає в даних сезону',
   loadoutOtherSpec: 'Цей рядок талантів для іншої спеціалізації, ніж обрана.',
+  loadoutOtherClass: 'Цей рядок талантів для іншого класу, тож таланти не враховано. Вставте рядок для обраного класу.',
   simcTitleOptional: 'Експорт SimC (необов’язково)',
   simcTitleBag: 'Експорт SimC (потрібен для режиму «Зі сумок»)',
   simcLabel: 'Експорт SimC',

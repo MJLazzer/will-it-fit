@@ -29,6 +29,8 @@ export function CharacterForm(props: FormProps) {
       const head = decodeLoadout(s, [], data.talentMaxRanks).specId;
       const spec = data.specs.find((x) => x.id === (inputs.specId ?? head));
       if (!spec) return { ...none, error: tf('loadoutInvalid', lang, { msg: t('loadoutUnknownSpec', lang) }) };
+      // Another class: its bits follow another tree, so the string is kept but its talents are not counted.
+      if (data.specs.find((x) => x.id === head)?.classId !== spec.classId) return { error: null, note: t('loadoutOtherClass', lang), headerSpec: head };
       decodeLoadout(s, data.talentNodeOrder[spec.classId] ?? [], data.talentMaxRanks);
       return { error: null, note: head !== spec.id ? t('loadoutOtherSpec', lang) : null, headerSpec: head };
     } catch (e) {
