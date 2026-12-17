@@ -107,8 +107,16 @@ describe('buildProblem (bag)', () => {
 describe('equippedAvgIlvl', () => {
   it('averages equipped ilvls, ignoring 0', () => {
     const p = { ...normal, equipped: [{ ...normal.equipped[0], ilvl: 600 }, { ...normal.equipped[0], ilvl: 0 }, { ...normal.equipped[0], ilvl: 610 }] };
-    expect(equippedAvgIlvl(p)).toBe(605);
-    expect(equippedAvgIlvl({ ...normal, equipped: [] })).toBeNull();
+    expect(equippedAvgIlvl(p, real)).toBe(605);
+    expect(equippedAvgIlvl({ ...normal, equipped: [] }, real)).toBeNull();
+  });
+  it('a lone two-hander counts for both hands, as in the solver result', () => {
+    const twoH = real.items.find((i) => i.slot === 'two_hand')!;
+    const oneH = real.items.find((i) => i.slot === 'main_hand')!;
+    const head = { ...normal.equipped[0], position: 'head' as const, slot: 'head' as const, ilvl: 300 };
+    const mh = (id: number) => ({ ...normal.equipped[0], position: 'main_hand' as const, slot: 'main_hand' as const, itemId: id, ilvl: 330 });
+    expect(equippedAvgIlvl({ ...normal, equipped: [head, mh(twoH.id)] }, real)).toBe(320);
+    expect(equippedAvgIlvl({ ...normal, equipped: [head, mh(oneH.id)] }, real)).toBe(315);
   });
 });
 

@@ -47,8 +47,10 @@ function LockedItems({ inputs, data, lang, onChange }: Props) {
 export function SolvePanel(props: Props) {
   const { inputs, data, lang, onChange, createWorker = createSolverWorker } = props;
   const { run, running, result, resultInputs, ignored, droppedLocks, error, blocker } = useSolve(inputs, data, createWorker);
-  const equippedAvg = useMemo(() => { const p = tryParseSimc(inputs.simcText); return p ? equippedAvgIlvl(p) : null; }, [inputs.simcText]);
   const stale = result !== null && resultInputs !== null && !sameInputs(inputs, resultInputs);
+  // The result is shown with the inputs it was computed from, so a stale result does not mix old and new values.
+  const shown = resultInputs ?? inputs;
+  const equippedAvg = useMemo(() => { const p = tryParseSimc(shown.simcText); return p ? equippedAvgIlvl(p, data) : null; }, [shown.simcText, data]);
 
   const start = () => {
     const dropped = run();
@@ -84,7 +86,7 @@ export function SolvePanel(props: Props) {
         <LockedItems {...props} />
       </section>
       {stale && <p className="banner warn" role="status">{t('staleResult', lang)}</p>}
-      {result && <Results result={result} inputs={inputs} lang={lang} onChange={onChange} ignored={ignored} equippedAvgIlvl={equippedAvg} />}
+      {result && <Results result={result} inputs={shown} locked={inputs.locked} lang={lang} onChange={onChange} ignored={ignored} equippedAvgIlvl={equippedAvg} />}
     </>
   );
 }

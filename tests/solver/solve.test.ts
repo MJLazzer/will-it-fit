@@ -382,3 +382,20 @@ describe('solve: surplus catalyst charges (twins have the same rating)', () => {
     expect(r.catalystUsed).toBe(0);
   });
 });
+
+describe('solve: surplus catalyst revert order uses the source kind', () => {
+  const pk = (c: Candidate): Pick => ({ candidate: c, gems: [], addedSocket: false, enchant: null });
+  const twin = (c: Candidate) => ({ ...c, id: `${c.id}~cat`, catalyzed: true, isTier: true });
+  it('a crafted or vault item is reverted before a plain drop, whatever its label', () => {
+    for (const kind of ['crafted', 'vault'] as const) {
+      const head = cand('head', 'head', { crit: 10 }, { isTier: true }), sh = cand('sh', 'shoulder', { crit: 10 }, { isTier: true }), ch = cand('ch', 'chest', { crit: 10 }, { isTier: true });
+      const hands = cand('hands', 'hands', { crit: 10 });
+      const legs = cand('legs', 'legs', { crit: 10 }, { sourceKind: kind, sourceLabel: 'Some Name' });
+      const p = problem({ candidates: [head, sh, ch, hands, twin(hands), legs, twin(legs)], requireSet: true });
+      const picks: Partial<Record<Position, Pick>> = { head: pk(head), shoulder: pk(sh), chest: pk(ch), hands: pk(twin(hands)), legs: pk(twin(legs)) };
+      revertSurplusCatalyst(p, picks);
+      expect(picks.legs!.candidate.id).toBe('legs');
+      expect(picks.hands!.candidate.id).toBe('hands~cat');
+    }
+  });
+});

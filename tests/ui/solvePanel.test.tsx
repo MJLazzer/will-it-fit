@@ -75,3 +75,21 @@ describe('SolvePanel', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('SolvePanel: a stale result shows the inputs it was computed from', () => {
+  it('target column keeps the old target after an edit', () => {
+    const workers: FakeWorker[] = [];
+    render(<Harness initial={base()} workers={workers} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+    const head = { candidate: { id: 'w:1001', baseId: 'w:1001', itemId: 1001, name: 'Test Helm', slot: 'head', ilvl: 280, rating: { crit: 0, haste: 0, mastery: 0, vers: 0 },
+      catalyzed: false, isTier: false, uniqueGroup: null, embellished: false, sockets: 0, canAddSocket: false, sourceLabel: 'R', weaponType: null, mainHandOnly: false },
+      gems: [], addedSocket: false, enchant: null };
+    act(() => workers[0].onmessage!({ data: { type: 'result', result: { ...fakeResult, picks: { head }, deviation: { crit: -1 } } } } as MessageEvent));
+    expect(screen.getByRole('row', { name: /^Crit/ }).textContent).toMatch(/20\.00%/);
+    fireEvent.click(screen.getByText('edit'));
+    expect(screen.getByText(/Inputs changed/)).toBeTruthy();
+    const row = screen.getByRole('row', { name: /^Crit/ }).textContent!;
+    expect(row).toMatch(/20\.00%/);
+    expect(row).not.toMatch(/25\.00%/);
+  });
+});

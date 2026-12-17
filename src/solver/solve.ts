@@ -1,5 +1,4 @@
 import { computePercents } from '../core/stats';
-import { VAULT_LABEL } from '../core/candidates';
 import { STATS, zeroStats } from '../core/types';
 import type { BuffDef, EnchantDef, GemDef, Position, StatVector } from '../core/types';
 import { GROUPS, POSITIONS, buildModelInfo } from './model';
@@ -78,7 +77,7 @@ export function revertSurplusCatalyst(p: SolveProblem, picks: Partial<Record<Pos
   let keep = Math.max(0, (p.requireSet ? Math.max(0, 4 - nativeTier) : 0) - locked.length);
   const originalOf = (c: Candidate) => p.candidates.find((o) => o.baseId === c.baseId && !o.catalyzed && o.slot === c.slot
     && o.ilvl === c.ilvl && o.sockets === c.sockets && o.canAddSocket === c.canAddSocket && sameRating(o.rating, c.rating));
-  const revertFirst = (c: Candidate) => (c.craftedStats || c.sourceLabel === 'Crafting' || c.sourceLabel === VAULT_LABEL ? 0 : 1);
+  const revertFirst = (c: Candidate) => (c.craftedStats || c.sourceKind === 'crafted' || c.sourceKind === 'vault' ? 0 : 1);
   const free = cat.filter((pos) => !locked.includes(pos))
     .map((pos, i) => ({ pos, i, orig: originalOf(picks[pos]!.candidate) }))
     .filter((x) => x.orig)

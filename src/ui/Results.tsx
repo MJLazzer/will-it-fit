@@ -1,6 +1,6 @@
 import { STATS, type Position, type Stat } from '../core/types';
-import { VAULT_LABEL, type RatingIgnoredReason } from '../core/candidates';
-import { POSITIONS, type Pick, type SolveResult } from '../solver/model';
+import type { RatingIgnoredReason } from '../core/candidates';
+import { POSITIONS, type Candidate, type Pick, type SolveResult, type SourceKind } from '../solver/model';
 import { t, tf, type Key, type Lang } from '../i18n';
 import type { IgnoredEntry } from './problem';
 import type { Inputs } from './state';
@@ -15,10 +15,13 @@ const REASON_KEY: Record<RatingIgnoredReason, Key> = {
   unknown_item: 'reasonUnknownItem', not_usable: 'reasonNotUsable', unknown_ilvl: 'reasonUnknownIlvl',
   unknown_stats: 'reasonUnknownStats', unknown_gem: 'reasonUnknownGem', unknown_enchant: 'reasonUnknownEnchant',
 };
-/** Generic source labels (from the data's source kinds and the candidate builder); instance and boss names stay English. */
-const SOURCE_KEY: Record<string, Key> = {
-  Bags: 'sourceBags', [VAULT_LABEL]: 'sourceVault', Crafting: 'sourceCrafting', Delves: 'sourceDelves', Prey: 'sourcePrey',
-};
+/** Generic sources are translated by kind; the data's generic names (Delves, Prey) by name; instance and boss names stay English. */
+const KIND_KEY: Partial<Record<SourceKind, Key>> = { bag: 'sourceBags', vault: 'sourceVault', crafted: 'sourceCrafting' };
+const NAME_KEY: Record<string, Key> = { Delves: 'sourceDelves', Prey: 'sourcePrey' };
+function sourceText(c: Candidate, lang: Lang): string {
+  const key = (c.sourceKind && KIND_KEY[c.sourceKind]) ?? NAME_KEY[c.sourceLabel];
+  return key ? t(key, lang) : c.sourceLabel;
+}
 
 /** Colour class by |deviation| in percentage points. */
 export function devClass(dev: number): 'dev-good' | 'dev-warn' | 'dev-bad' {
@@ -30,21 +33,24 @@ const fmtPct = (v: number) => `${v.toFixed(2)}%`;
 
 export interface ResultsProps {
   result: SolveResult;
+  /** The inputs the result was computed from (targets, column shown next to it). */
   inputs: Inputs;
+  /** The current locks (lock buttons edit these). */
+  locked: Inputs['locked'];
   lang: Lang;
-  onChange: (i: Inputs) => void;
+  onChange: (patch: Partial<Inputs>) => void;
   ignored: IgnoredEntry[];
   /** Average equipped ilvl from the SimC profile; null without a profile. */
   equippedAvgIlvl: number | null;
 }
 
-function PickRow({ pos, pk, inputs, lang, onChange }: { pos: Position; pk: Pick; inputs: Inputs; lang: Lang; onChange: (i: Inputs) => void }) {
+function PickRow({ pos, pk, locks, lang, onChange }: { pos: Position; pk: Pick; locks: Inputs['locked']; lang: Lang; onChange: (patch: Partial<Inputs>) => void }) {
   const c = pk.candidate;
   const slot = t(POS_KEY[pos], lang);
-  const locked = inputs.locked[pos] === c.id;
+  const locked = locks[pos] === c.id;
   const toggle = () => {
-    const { [pos]: _drop, ...rest } = inputs.locked;
-    onChange({ ...inputs, locked: locked ? rest : { ...rest, [pos]: c.id } });
+    const { [pos]: _drop, ...rest } = locks;
+    onChange({ locked: locked ? rest : { ...rest, [pos]: c.id } });
   };
   return (
     <tr data-testid="pick-row" className={locked ? 'locked' : undefined}>
@@ -57,7 +63,7 @@ function PickRow({ pos, pk, inputs, lang, onChange }: { pos: Position; pk: Pick;
         )}
       </td>
       <td className="num" data-label={t('colIlvl', lang)}>{c.ilvl}</td>
-      <td data-label={t('colSource', lang)}>{SOURCE_KEY[c.sourceLabel] ? t(SOURCE_KEY[c.sourceLabel], lang) : c.sourceLabel}</td>
+      <td data-label={t('colSource', lang)}>{sourceText(c, lang)}</td>
       <td data-label={t('colGems', lang)} className={pk.gems.length ? undefined : 'empty'}>{pk.gems.length > 0 && <>{pk.gems.map((g) => g.name).join(', ')}{pk.addedSocket && ` (${t('addedSocket', lang)})`}</>}</td>
       <td data-label={t('colEnchant', lang)} className={pk.enchant ? undefined : 'empty'}>{pk.enchant?.name}</td>
       <td className="lock-cell">
@@ -70,7 +76,7 @@ function PickRow({ pos, pk, inputs, lang, onChange }: { pos: Position; pk: Pick;
   );
 }
 
-export function Results({ result, inputs, lang, onChange, ignored, equippedAvgIlvl }: ResultsProps) {
+export function Results({ result, inputs, locked, lang, onChange, ignored, equippedAvgIlvl }: ResultsProps) {
   const rows = POSITIONS.flatMap((pos) => { const pk = result.picks[pos]; return pk ? [{ pos, pk }] : []; });
   const hasSet = rows.length > 0;
   const weaker = hasSet && equippedAvgIlvl !== null && result.avgIlvl < equippedAvgIlvl - 1e-9;
@@ -98,7 +104,7 @@ export function Results({ result, inputs, lang, onChange, ignored, equippedAvgIl
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ pos, pk }) => <PickRow key={`${pos}:${pk.candidate.id}`} pos={pos} pk={pk} inputs={inputs} lang={lang} onChange={onChange} />)}
+                {rows.map(({ pos, pk }) => <PickRow key={`${pos}:${pk.candidate.id}`} pos={pos} pk={pk} locks={locked} lang={lang} onChange={onChange} />)}
               </tbody>
             </table>
           </div>

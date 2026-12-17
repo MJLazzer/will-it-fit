@@ -243,3 +243,15 @@ describe('real season data', () => {
     expect(new Set(candidates.map((c) => c.id)).size).toBe(candidates.length);
   });
 });
+
+describe('candidate source kind', () => {
+  it('wishlist: the source kind, or vault; bag: bag', () => {
+    const d = structuredClone(data);
+    d.items.find((x) => x.id === 1003)!.sources = [{ kind: 'crafted', name: 'Crafting', maxIlvl: 300 }];
+    expect(wishlistCandidates(d, fury, { level: 300, countVault: true }).candidates.find((c) => c.itemId === 1003)!.sourceKind).toBe('crafted');
+    expect(wishlistCandidates(d, mage, { level: 300, countVault: true }).candidates.find((c) => c.itemId === 1007)!.sourceKind).toBe('vault');
+    expect(wishlistCandidates(d, mage, { level: 300, countVault: false }).candidates.find((c) => c.itemId === 1007)!.sourceKind).toBe('dungeon');
+    const b = bagCandidates(d, fury, profile({ bags: [sItem({ itemId: 1003, slot: 'main_hand', ilvl: 295, craftedStats: ['haste', 'vers'] })] })).candidates;
+    expect(b[0].sourceKind).toBe('bag');
+  });
+});

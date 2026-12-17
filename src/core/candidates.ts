@@ -3,7 +3,7 @@ import type { ItemDef, SeasonData, Slot, SpecDef, Stat, StatVector } from './typ
 import { itemRating } from './itemRating';
 import type { SimcItem, SimcProfile } from './simc';
 import { candidateGroups } from '../solver/model';
-import type { Candidate } from '../solver/model';
+import type { Candidate, SourceKind } from '../solver/model';
 
 export interface WishlistSettings { level: number; countVault: boolean; }
 
@@ -41,7 +41,7 @@ const socketInfo = (data: SeasonData, slot: Slot, sockets: number) => ({
 });
 
 function build(
-  data: SeasonData, spec: SpecDef, item: ItemDef, baseId: string, ilvl: number, sourceLabel: string,
+  data: SeasonData, spec: SpecDef, item: ItemDef, baseId: string, ilvl: number, sourceLabel: string, sourceKind: SourceKind,
   sockets: number, pair: [Stat, Stat] | null,
 ): Candidate[] {
   const alloc: Partial<StatVector> = pair ? { [pair[0]]: item.alloc[pair[0]], [pair[1]]: item.alloc[pair[1]] } : item.alloc;
@@ -49,7 +49,7 @@ function build(
   const c: Candidate = {
     id: baseId, baseId, itemId: item.id, name: item.name, slot: item.slot, ilvl, rating,
     catalyzed: false, isTier: item.tierSetId !== null, uniqueGroup: item.uniqueGroup, embellished: item.embellished,
-    ...socketInfo(data, item.slot, sockets), sourceLabel, weaponType: item.weaponType, mainHandOnly: item.mainHandOnly,
+    ...socketInfo(data, item.slot, sockets), sourceLabel, sourceKind, weaponType: item.weaponType, mainHandOnly: item.mainHandOnly,
     ...(pair ? { craftedStats: pair } : {}),
   };
   if (candidateGroups(c, spec).length === 0) return [];
@@ -64,15 +64,15 @@ function build(
 }
 
 /** Item level and label from the sources: the source reaching the highest level wins, preferring one that needs no vault. */
-function wishlistSource(item: ItemDef, s: WishlistSettings): { ilvl: number; label: string } | null {
+function wishlistSource(item: ItemDef, s: WishlistSettings): { ilvl: number; label: string; kind: SourceKind } | null {
   const cap = (src: ItemDef['sources'][number]) => (s.countVault && src.vaultIlvl !== undefined ? Math.max(src.vaultIlvl, src.maxIlvl) : src.maxIlvl);
   if (item.sources.length === 0) return null;
   const best = Math.max(...item.sources.map(cap));
   const ilvl = Math.min(s.level, best);
   const reach = item.sources.filter((x) => cap(x) >= ilvl);
   const plain = reach.find((x) => x.maxIlvl >= ilvl);
-  if (plain) return { ilvl, label: plain.boss ? `${plain.name}: ${plain.boss}` : plain.name };
-  return { ilvl, label: VAULT_LABEL };
+  if (plain) return { ilvl, label: plain.boss ? `${plain.name}: ${plain.boss}` : plain.name, kind: plain.kind };
+  return { ilvl, label: VAULT_LABEL, kind: 'vault' };
 }
 
 export function wishlistCandidates(data: SeasonData, spec: SpecDef, s: WishlistSettings): { candidates: Candidate[]; skipped: number } {
@@ -85,7 +85,7 @@ export function wishlistCandidates(data: SeasonData, spec: SpecDef, s: WishlistS
     const pairs: ([Stat, Stat] | null)[] = isRandomCrafted(item) ? pairsOf(item) : [null];
     for (const pair of pairs) {
       const baseId = `w:${item.id}${pair ? `:${pair.join('-')}` : ''}`;
-      candidates.push(...build(data, spec, item, baseId, src.ilvl, src.label, item.sockets, pair));
+      candidates.push(...build(data, spec, item, baseId, src.ilvl, src.label, src.kind, item.sockets, pair));
     }
   }
   return { candidates, skipped };
@@ -105,7 +105,7 @@ export function bagCandidates(data: SeasonData, spec: SpecDef, profile: SimcProf
     // The pair a crafter chose comes from the line's crafted_stats; without it the stats are unknown.
     const pair = isRandomCrafted(item) ? (it.craftedStats ?? null) : null;
     if (isRandomCrafted(item) && !pair) return skip('unknown_stats');
-    const made = build(data, spec, item, `b:${index}`, it.ilvl, 'Bags', Math.max(item.sockets, it.gemIds.length), pair);
+    const made = build(data, spec, item, `b:${index}`, it.ilvl, 'Bags', 'bag', Math.max(item.sockets, it.gemIds.length), pair);
     if (made.length === 0) return skip('not_usable');
     candidates.push(...made);
   });

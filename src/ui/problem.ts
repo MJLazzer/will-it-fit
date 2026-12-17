@@ -35,9 +35,14 @@ export function maxTrackIlvl(data: SeasonData): number {
   return all.length ? Math.max(...all) : Infinity;
 }
 
-/** Average item level of what the profile wears; items with an unknown ilvl (0) are left out. Null when none. */
-export function equippedAvgIlvl(profile: SimcProfile): number | null {
-  const ilvls = profile.equipped.map((i) => i.ilvl).filter((l) => l > 0);
+/**
+ * Average item level of what the profile wears; items with an unknown ilvl (0) are left out. Null when none.
+ * A two-hander with nothing in the off hand counts for both hands, like the solver's avgIlvl (and the game).
+ */
+export function equippedAvgIlvl(profile: SimcProfile, data: SeasonData): number | null {
+  const main = profile.equipped.find((i) => i.position === 'main_hand');
+  const lone2h = main && !profile.equipped.some((i) => i.position === 'off_hand') && data.items.find((x) => x.id === main.itemId)?.slot === 'two_hand';
+  const ilvls = [...profile.equipped, ...(lone2h ? [main] : [])].map((i) => i.ilvl).filter((l) => l > 0);
   return ilvls.length ? ilvls.reduce((a, b) => a + b, 0) / ilvls.length : null;
 }
 

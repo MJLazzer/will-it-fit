@@ -1,5 +1,5 @@
 import { STATS } from '../core/types';
-import type { BuffDef, EnchantDef, GemDef, Position, SeasonData, Slot, SpecDef, Stat, StatVector } from '../core/types';
+import type { BuffDef, EnchantDef, GemDef, ItemSource, Position, SeasonData, Slot, SpecDef, Stat, StatVector } from '../core/types';
 import type { StatContext } from '../core/stats';
 
 export interface Candidate {
@@ -9,10 +9,14 @@ export interface Candidate {
   itemId: number; name: string; slot: Slot; ilvl: number; rating: StatVector;
   catalyzed: boolean; isTier: boolean; uniqueGroup: string | null; embellished: boolean;
   sockets: number; canAddSocket: boolean; sourceLabel: string; craftedStats?: [Stat, Stat];
+  /** Where it comes from: the data source's kind, 'vault' (Great Vault level) or 'bag' (SimC export). */
+  sourceKind?: SourceKind;
   weaponType: string | null;
   /** One-hander that only fits the main hand. */
   mainHandOnly: boolean;
 }
+
+export type SourceKind = ItemSource['kind'] | 'vault' | 'bag';
 
 export interface SolveProblem {
   candidates: Candidate[]; gems: GemDef[]; enchants: EnchantDef[]; flasks: BuffDef[]; foods: BuffDef[]; raidBuffs: BuffDef[];

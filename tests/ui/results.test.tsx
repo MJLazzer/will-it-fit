@@ -34,7 +34,7 @@ afterEach(cleanup);
 
 describe('Results', () => {
   it('renders one row per picked position', () => {
-    render(<Results result={result()} inputs={inp()} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText('Helm of Tests')).toBeTruthy();
     expect(screen.getByText('Robe of Tests')).toBeTruthy();
     expect(screen.getByText('Raid: Boss')).toBeTruthy();
@@ -47,7 +47,7 @@ describe('Results', () => {
     expect(screen.getByText(/Catalyst charges used: 1/)).toBeTruthy();
   });
   it('shows the Catalyst badge only for catalysed picks', () => {
-    render(<Results result={result()} inputs={inp()} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     const badges = screen.getAllByText('→ Catalyst');
     expect(badges).toHaveLength(1);
     expect(badges[0].closest('[data-testid="pick-row"]')!.textContent).toContain('Robe of Tests');
@@ -58,7 +58,7 @@ describe('Results', () => {
     expect(devClass(-1.5)).toBe('dev-warn');
     expect(devClass(2)).toBe('dev-warn');
     expect(devClass(2.01)).toBe('dev-bad');
-    render(<Results result={result()} inputs={inp()} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText('+0.20').className).toContain('dev-good');
     expect(screen.getByText('−1.50').className).toContain('dev-warn');
     expect(screen.getByText('+5.00').className).toContain('dev-bad');
@@ -66,64 +66,68 @@ describe('Results', () => {
     expect(screen.getByText('29.80%')).toBeTruthy();
   });
   it('shows chosen flask and food in the with-buffs column only', () => {
-    render(<Results result={result()} inputs={inp()} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText(/Flask A/)).toBeTruthy();
     expect(screen.getByText(/Food B/)).toBeTruthy();
     cleanup();
-    render(<Results result={result({ flask: null, food: null })} inputs={inp({ column: 'noBuffs' })} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    render(<Results result={result({ flask: null, food: null })} inputs={inp({ column: 'noBuffs' })} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.queryByText(/Flask A/)).toBeNull();
   });
   it('weaker-than-current banner when avgIlvl is below the equipped average', () => {
-    render(<Results result={result()} inputs={inp()} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={295} />);
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={295} />);
     expect(screen.getByText(/weaker than your current gear/)).toBeTruthy();
     cleanup();
-    render(<Results result={result()} inputs={inp()} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={285} />);
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={285} />);
     expect(screen.queryByText(/weaker than your current gear/)).toBeNull();
     cleanup();
-    render(<Results result={result()} inputs={inp()} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.queryByText(/weaker than your current gear/)).toBeNull();
   });
   it('time-limit and infeasible banners', () => {
-    render(<Results result={result({ status: 'time_limit' })} inputs={inp()} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    render(<Results result={result({ status: 'time_limit' })} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText(/may not be optimal/)).toBeTruthy();
     cleanup();
-    render(<Results result={result({ status: 'time_limit', picks: {} })} inputs={inp()} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    render(<Results result={result({ status: 'time_limit', picks: {} })} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText(/No set found in time/)).toBeTruthy();
     expect(screen.queryAllByTestId('pick-row')).toHaveLength(0);
     cleanup();
-    render(<Results result={result({ status: 'infeasible', picks: {} })} inputs={inp()} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    render(<Results result={result({ status: 'infeasible', picks: {} })} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText(/No valid set/)).toBeTruthy();
   });
   it('lists ignored items with a reason', () => {
-    render(<Results result={result()} inputs={inp({ mode: 'bag' })} lang="en" onChange={vi.fn()} equippedAvgIlvl={null}
+    render(<Results result={result()} inputs={inp({ mode: 'bag' })} locked={{}} lang="en" onChange={vi.fn()} equippedAvgIlvl={null}
       ignored={[{ name: 'Old Boots', itemId: 1, reason: 'unknown_item' }, { name: 'gem 7', itemId: 7, reason: 'unknown_gem' }]} />);
     const list = screen.getByRole('list', { name: /Ignored items/ });
     expect(within(list).getByText(/Old Boots/).textContent).toMatch(/not in this season/);
     expect(within(list).getByText(/gem 7/).textContent).toMatch(/unknown gem/i);
   });
-  it('lock button writes the position into inputs.locked; unlock removes it', () => {
+  it('lock button patches the current locks (not the result snapshot); unlock removes it', () => {
     const onChange = vi.fn();
-    const inputs = inp({ locked: { main_hand: 'w:4:crit-haste' } });
-    render(<Results result={result()} inputs={inputs} lang="en" onChange={onChange} ignored={[]} equippedAvgIlvl={null} />);
+    // The snapshot (inputs) has other locks than the page now: the buttons follow `locked`, and patch only locks.
+    const inputs = inp({ locked: { head: 'w:1' } });
+    render(<Results result={result()} inputs={inputs} locked={{ main_hand: 'w:4:crit-haste' }} lang="en" onChange={onChange} ignored={[]} equippedAvgIlvl={null} />);
+    expect(screen.getByRole('button', { name: 'Lock Head' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Lock Chest' }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...inputs, locked: { main_hand: 'w:4:crit-haste', chest: 'w:2~cat' } });
+    expect(onChange).toHaveBeenLastCalledWith({ locked: { main_hand: 'w:4:crit-haste', chest: 'w:2~cat' } });
     fireEvent.click(screen.getByRole('button', { name: 'Unlock Main hand' }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...inputs, locked: {} });
+    expect(onChange).toHaveBeenLastCalledWith({ locked: {} });
   });
   it('localises generic source labels, keeps instance names', () => {
     const r = result();
-    r.picks.head = pick(cand('w:9', 'head', {}, { name: 'Crafted Helm', sourceLabel: 'Crafting' }));
-    r.picks.chest = pick(cand('w:8', 'chest', {}, { name: 'Delve Chest', sourceLabel: 'Delves' }));
-    r.picks.finger1 = pick(cand('w:7', 'finger', {}, { name: 'Vault Ring', sourceLabel: 'Great Vault (M+ / Delves)' }));
+    r.picks.head = pick(cand('w:9', 'head', {}, { name: 'Crafted Helm', sourceLabel: 'Some Crafting Name', sourceKind: 'crafted' }));
+    r.picks.chest = pick(cand('w:8', 'chest', {}, { name: 'Delve Chest', sourceLabel: 'Delves', sourceKind: 'delve' }));
+    r.picks.finger1 = pick(cand('w:7', 'finger', {}, { name: 'Vault Ring', sourceLabel: 'x', sourceKind: 'vault' }));
+    r.picks.finger2 = pick(cand('b:1', 'finger', {}, { name: 'Bag Ring', sourceLabel: 'y', sourceKind: 'bag' }));
     r.picks.main_hand = pick(cand('w:6', 'main_hand', {}, { name: 'Raid Sword', sourceLabel: 'The Venomous Abyss: Boss' }));
-    render(<Results result={r} inputs={inp()} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    render(<Results result={r} inputs={inp()} locked={{}} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText('Крафт')).toBeTruthy();
     expect(screen.getByText('Підземелля')).toBeTruthy();
     expect(screen.getByText('Великий сейф (М+ / підземелля)')).toBeTruthy();
+    expect(screen.getByText('Сумки')).toBeTruthy();
     expect(screen.getByText('The Venomous Abyss: Boss')).toBeTruthy();
   });
   it('Ukrainian', () => {
-    render(<Results result={result()} inputs={inp()} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText('→ Каталізатор')).toBeTruthy();
   });
 });
