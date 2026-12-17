@@ -54,9 +54,9 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
 | `specs[].masteryCoef` | SimC | `mastery_spells.inc` → spell effect #1 `sp_coeff` (`player_t::mastery_coefficient`) |
 | `specs[].basePct` | SimC code | `player_t::init_base_stats`: crit 5 % (`dbc_t::all_crit_base`), mastery 8 points |
 | `specs[].passivePct/passiveRatingMult` | SimC | `specialization_spells.inc`: passive spells' aura effects (subtypes in "Units" below) |
-| `specs[].statTalents` | SimC | `trait_data.inc` → talent spell → aura effects, same subtypes; only passive, unlimited-duration, non-stacking, form-independent spells on normal (non-choice, non-tiered) nodes |
+| `specs[].statTalents` | SimC | `trait_data.inc` → talent spell → aura effects, same subtypes; only passive, unlimited-duration, non-stacking, form-independent spells. Choice nodes: `choiceIndex` = the entry's position among the node's entries in `trait_data.inc` order; tiered nodes: `tier.offset` = sum of the max ranks of the entries before it, `tier.max` = its own (SimC `parse_traits_hash`). The build fails if a node has two stat entries (ranks are keyed by node) |
 | `specs[].weapons`, `armorType`, `primaryStat` | config | class / spec rules (`SPECS`, `CLASSES` in `season-config.ts`) |
-| `races` | SimC | `racial_spells.inc` passive spells' aura effects (`ratingMult` from `A_MOD_RATING_MULTIPLIER`, Human 0.02); race bits from `util::race_id` (engine/util/util.cpp) |
+| `races` | SimC | `racial_spells.inc` passive spells' aura effects (`ratingMult` from `A_MOD_RATING_MULTIPLIER`, Human 0.02); race bits from `util::race_id` (engine/util/util.cpp). `timeOfDay` (Night Elf only): spells 154797 "Touch of Elune - Night" (A_HASTE_ALL 1) and 154796 "- Day" (A_MOD_ALL_CRIT_CHANCE 1), listed in `RACE_TIME_OF_DAY` (season-config.ts); the user picks night (default) or day |
 | `buffs` (flasks) | SimC | `item_data.inc` + `item_effect.inc` → spell → `A_MOD_RATING` effect: `round(coeff × budget(ilvl) × CR_trinket(ilvl))` |
 | `buffs` (food) | SimC | food items (class 0 / subclass 5) → use spell tooltip in `spelltext_data.inc`, e.g. `gain ${$1219179s4*.9} Haste`; the referenced effect is `round(coeff × spell_scaling[-7][90] × 1.5 × factor)`; Hearty copies skipped |
 | `buffs` (raid) | SimC | Mark of the Wild (1126) and Skyfury (462854) aura effects |
@@ -183,10 +183,10 @@ so nothing is counted twice; `spellStats` now ignores 57 when 290 is present, as
   fixed stats only. They are worth more than the fixed foods (58 / 22+22), so a later `BuffDef` kind for them would help.
 - **Food rounding**: the game shows `round(64.2 × 0.9)`; whether the server rounds before or after the factor is unknown
   (same result for every current food).
-- **Night Elf "Touch of Elune"**: +1 % haste at night (spell 154797) or +1 % crit by day (154796). It depends on the time of day, so a constant `RaceDef` cannot hold it; not included.
-- **Stat talents on choice or tiered nodes** are skipped, because a node rank does not tell which option was taken:
-  The Bell Tolls (BM, MM), On Target (MM), Canny Strikes (Assassination), Thief's Versatility (Outlaw), Cyclone's Drift (WW),
-  Wild Guardian (Guardian, tiered).
+- **Choice-node stat talents** (The Bell Tolls BM/MM, On Target MM, Canny Strikes Assassination, Thief's Versatility
+  Outlaw, Cyclone's Drift WW) are counted from the loadout's choice index, mapped to entries in `trait_data.inc` order as
+  SimC does. SimC notes that entry order may need manual fixes per build; none of these five is confirmed by a golden
+  character yet. Wild Guardian (tiered) is confirmed (golden #2).
 - **Conditional stat talents** are included at their base value: Seek Deliverance (only while Avenging Wrath is down),
   Ferociousness / Heart of the Ox / Shared Vessel (doubled while a summon is active). Alacrity uses value/10 per its tooltip.
 - **Mistweaver is not in `specs`.** Its mastery spell (Gust of Mists, 117907) has effect #1 sp_coeff 31.185, which is a heal
@@ -220,6 +220,7 @@ equipped rating (items, gems, enchants), decodes the talents and compares `compu
 | Character | Sheet (crit / haste / mastery / vers) | Computed | Max diff |
 |---|---|---|---|
 | Holy Paladin, Blood Elf, ilvl 321–341 | 25.70 / 25.93 / 35.84 / 13.98 | 25.6957 / 25.9318 / 35.8370 / 13.9815 | 0.0043 |
+| Guardian Druid, Night Elf (night), ilvl 305–334 | 31.04 / 24.37 / 15.64 / 8.15 (see below) | 31.0435 / 24.3677 / 15.6435 / 8.1481 | 0.0035 |
 
 What was wrong (the tool showed 26.13 / 18.82 / 41.71 / 11.35 before these fixes):
 1. `redirected_base_stats` was ignored: six catalysed pieces (head, chest, hands, legs; back and feet were unknown items)
@@ -232,3 +233,22 @@ What was wrong (the tool showed 26.13 / 18.82 / 41.71 / 11.35 before these fixes
    reported as unknown; they are now in the data with `rating: {}` and the solver ignores them.
 
 Talents, the Blood Elf racial (+1 % crit), base values and the Holy mastery coefficient (1.5) needed no change.
+
+Golden #2, Guardian Druid (tool before: 31.0435 / 23.1364 / 11.4435 / 8.1481):
+1. **Mastery −4.20** = 6 mastery points × 0.7: Wild Guardian (node 110431) is a tiered node with entries 1269614 (1 rank),
+   1269617 (2 ranks, `A_MOD_MASTERY_PCT` 3 per rank) and 1269619 (1 rank). The loadout has the node at rank 4, so the
+   mastery entry has 2 ranks = 6 points. The build used to skip tiered and choice nodes; now it maps them (above).
+2. **Haste ×1.01**: Night Elf Touch of Elune at night, now a user option (character form, default night).
+3. **A temporary +6 %** shows in both sheets, on a different stat each time: sheet 1 (Bear Form) vers 14.15 = 8.15 + 6.00;
+   sheet 2 haste 31.83 = 1.243677 × 1.06. It is not static, so `expected.json` leaves it out. What the data rules out:
+   - Bear Form (5487) has no secondary-stat aura (its effects are shapeshift, armor, damage and damage-taken mods), and
+     Cat Form (768) and Moonkin Form (24858) have none either.
+   - No druid class, spec or hero talent, and no spec spell, has a +6 % versatility or haste aura, including the spells
+     they trigger (searched three levels deep).
+   - The trinkets have no such effect: Lightbearer's Shield Fragment is an absorb and Resonant Bellowstone is a crit proc.
+   - Rotating random-stat procs exist on this gear: Rite of the Hash'ey (weapon enchant 8689: 15 s rating buffs Halazzi's /
+     Jan'alai's / Akil'zon's / Nalorakk's Rite) and Venomcursed Ascendance (neck bonus 13987). They are flat **rating**,
+     and their amount is not in the SimC data. A rating buff fits the vers sheet (324 rating = 6.00 %), but no whole
+     rating amount reproduces haste 31.83: 327 → 31.82 and 328 → 31.84. A ×1.06 haste % does reproduce it.
+
+   The source is still unidentified.
