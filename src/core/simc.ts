@@ -1,4 +1,4 @@
-import type { Position, Slot } from './types';
+import type { Position, Slot, Stat } from './types';
 
 /**
  * Parser for the text the SimulationCraft addon (`/simc`) produces.
@@ -33,6 +33,8 @@ export interface SimcItem {
   bonusIds: number[];
   gemIds: number[];
   enchantId: number | null;
+  /** The two secondary stats a crafter chose (`crafted_stats=a/b`); undefined when the line has none. */
+  craftedStats?: [Stat, Stat];
 }
 
 export interface SimcProfile {
@@ -78,6 +80,17 @@ const IGNORED_SLOTS = new Set(['shirt', 'tabard', 'ammo']);
 
 type Section = 'main' | 'bags' | 'skip';
 
+/**
+ * Blizzard ITEM_MOD ids (SimC engine/dbc/data_enums.hh, `translate_item_mod` in util.cpp) of the secondary stats.
+ * The addon writes `crafted_stats=` from item-link pairs of type 29 and 30 (core.lua), as these ids.
+ */
+const ITEM_MOD_STAT: Record<number, Stat> = { 32: 'crit', 36: 'haste', 40: 'vers', 49: 'mastery' };
+
+const craftedPair = (s: string | undefined): [Stat, Stat] | undefined => {
+  const stats = nums(s).map((n) => ITEM_MOD_STAT[n]);
+  return stats.length === 2 && stats.every(Boolean) && stats[0] !== stats[1] ? [stats[0], stats[1]] : undefined;
+};
+
 const nums = (s: string | undefined): number[] =>
   s ? s.split('/').map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
 
@@ -115,6 +128,7 @@ function parseItemLine(
     bonusIds: nums(opts.bonus_id),
     gemIds: nums(opts.gem_id),
     enchantId: Number.isInteger(enchant) && enchant > 0 ? enchant : null,
+    ...(craftedPair(opts.crafted_stats) ? { craftedStats: craftedPair(opts.crafted_stats) } : {}),
   };
 }
 

@@ -76,12 +76,15 @@ describe('wishlistCandidates', () => {
 
   it('chest gets a catalysed tier twin with identical rating, ring gets none', () => {
     const { candidates } = wishlistCandidates(data, mage, { level: 300, countVault: true });
-    const chest = candidates.filter((c) => c.name === 'Cloth Chest');
+    const chest = candidates.filter((c) => c.name === 'Cloth Chest' && !c.catalyzed);
     const twins = candidates.filter((c) => c.catalyzed && c.slot === 'chest');
     expect(chest).toHaveLength(1);
     expect(twins).toHaveLength(1);
     expect(twins[0].rating).toEqual(chest[0].rating);
     expect(twins[0].isTier).toBe(true);
+    expect(twins[0].itemId).toBe(chest[0].itemId);
+    expect(twins[0].name).toBe(chest[0].name);
+    expect(twins[0].sourceLabel).toBe(chest[0].sourceLabel);
     expect(twins[0].baseId).toBe(chest[0].baseId);
     expect(twins[0].id).not.toBe(chest[0].id);
     expect(chest[0].isTier).toBe(false);
@@ -186,13 +189,24 @@ describe('bagCandidates', () => {
     expect(r.candidates[0].mainHandOnly).toBe(true);
   });
 
-  it('bag items with unknown crafted stats are ignored', () => {
-    const r = bagCandidates(data, fury, profile({ bags: [sItem({ itemId: 1003, slot: 'main_hand', ilvl: 295 })] }));
-    expect(r.ignored.map((i) => i.reason)).toEqual(['unknown_stats']);
+  it('crafted bag item: ignored without crafted_stats, built from the pair with it', () => {
+    const bare = bagCandidates(data, fury, profile({ bags: [sItem({ itemId: 1003, slot: 'main_hand', ilvl: 295 })] }));
+    expect(bare.ignored.map((i) => i.reason)).toEqual(['unknown_stats']);
+    const r = bagCandidates(data, fury, profile({ bags: [sItem({ itemId: 1003, slot: 'main_hand', ilvl: 295, craftedStats: ['haste', 'vers'] })] }));
+    expect(r.ignored).toEqual([]);
+    expect(r.candidates).toHaveLength(1);
+    expect(r.candidates[0].craftedStats).toEqual(['haste', 'vers']);
+    expect(r.candidates[0].rating).toEqual(itemRating({ haste: 3500, vers: 3500 }, 'main_hand', 295, data.scaling));
   });
 });
 
 describe('equippedRating', () => {
+  it('counts a crafted item through its crafted_stats pair', () => {
+    const r = equippedRating(profile({ equipped: [sItem({ itemId: 1003, position: 'main_hand', slot: 'main_hand', ilvl: 295, craftedStats: ['crit', 'mastery'] })] }), data);
+    expect(r.rating).toEqual(itemRating({ crit: 3500, mastery: 3500 }, 'main_hand', 295, data.scaling));
+    expect(r.ignored).toEqual([]);
+  });
+
   it('sums items, gems and enchants and lists unknowns', () => {
     const p = profile({ equipped: [
       sItem({ itemId: 1004, position: 'chest', slot: 'chest', ilvl: 290, gemIds: [2001, 7777], enchantId: 3001 }),

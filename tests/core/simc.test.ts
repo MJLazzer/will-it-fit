@@ -171,3 +171,15 @@ describe('parseSimc errors', () => {
     expect(p).toMatchObject({ className: 'mage', specName: '', race: '', level: 0, talents: null, equipped: [], bags: [] });
   });
 });
+
+describe('parseSimc crafted_stats', () => {
+  it('maps the two ITEM_MOD ids (32 crit, 36 haste, 40 vers, 49 mastery) to stats', () => {
+    const p = parseSimc('mage="X"\n# Crafted Staff (330)\nmain_hand=,id=222222,bonus_id=1/2,crafted_stats=49/36\n# Plain (300)\nhead=,id=1\n');
+    expect(p.equipped[0].craftedStats).toEqual(['mastery', 'haste']);
+    expect(p.equipped[1].craftedStats).toBeUndefined();
+  });
+  it('leaves craftedStats unset for a malformed pair', () => {
+    const p = parseSimc('mage="X"\n# A (330)\nmain_hand=,id=222222,crafted_stats=49\n# B (330)\noff_hand=,id=222223,crafted_stats=32/32\n');
+    expect(p.equipped.map((i) => i.craftedStats)).toEqual([undefined, undefined]);
+  });
+});
