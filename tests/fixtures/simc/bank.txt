@@ -1,0 +1,47 @@
+# Testchar - Fury - 2026-12-17 20:15 - EU/Tarren-Mill
+
+warrior="Testchar"
+level=90
+race=human
+region=eu
+spec=fury
+talents=CgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgGDzMmZ2MzMzMDjZmZGzYmlZmxMzMbmZmBAAixy2ALgJYGmAzwGwMDjNAAYmhxYYMYM
+
+# Testchar's Helm of Dawn (684)
+head=,id=250012,bonus_id=12787/12699/1540/10222/10271
+# Greatsword of the Sunken Vale (684)
+main_hand=,id=250040,bonus_id=12787/12699/1540/10222/10271
+
+### Gear from Bags
+#
+# Helm of the Burning Vale (665)
+# head=,id=250112,bonus_id=12787/12699/1528/10222/10271
+#
+# Crown of the Warband (639)
+# head=,id=250113,bonus_id=12787/12699/1511
+#
+# Band of the Wilted Grove (671)
+# finger1=,id=251097,bonus_id=12787/12699/1534/10222/10271
+#
+# Band of the Wilted Grove (671)
+# finger2=,id=251097,bonus_id=12787/12699/1534/10222/10271
+#
+# Signet of the Dawnguard (652)
+# finger1=,id=251099,enchant_id=7340,bonus_id=12787/12699/1520,gem_id=240892
+#
+# Mystery Ring
+# finger1=,id=251100
+#
+# Sigil of the Eternal Dawn (684)
+# trinket2=,id=251091,bonus_id=12787/12699/1540/10222/10271
+#
+# Cloak of the Hollow King (658)
+# back=,id=239660,bonus_id=12787/12699/1524
+#
+# Strange Thing (600)
+# ranged=,id=251101
+#
+# Bulwark of Brimming Dawn (671)
+# off_hand=,id=250050,bonus_id=12787/12699/1534/10222/10271
+
+# Checksum: 0badc0de

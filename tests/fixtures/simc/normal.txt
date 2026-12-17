@@ -1,0 +1,80 @@
+# Testchar - Fury - 2026-12-17 20:15 - EU/Tarren-Mill
+# SimC Addon 12.1.7-01
+# WoW 12.1.7.71423, Interface: 120107
+# Requires SimulationCraft 1201-01 or newer
+
+warrior="Testchar"
+level=90
+race=human
+region=eu
+server=tarren_mill
+role=attack
+professions=blacksmithing=100/mining=100
+spec=fury
+# loot_spec=fury
+
+talents=CgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgGDzMmZ2MzMzMDjZmZGzYmlZmxMzMbmZmBAAixy2ALgJYGmAzwGwMDjNAAYmhxYYMYM
+
+# Saved Loadout: Raid
+# talents=CgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgGDjxMzmZmZmZMjZmZmZGzsMjxMjZzMzMAAQMW2GYBMBzwEYG2AmZYsBAAzMMmlhxgxA
+
+# Testchar's Helm of Dawn (684)
+head=,id=250012,bonus_id=12787/12699/1540/10222/10271/11300,gem_id=240892
+# Masterwork Sin'dorei Amulet (671)
+neck=,id=240950,bonus_id=12787/12699/1534/10222/10271,gem_id=240892/240892
+# Brood Cleanser's Pauldrons (684)
+shoulder=,id=250011,bonus_id=12787/12699/1540/10222/10271
+# Adherent's Silken Shroud (658)
+back=,id=239656,enchant_id=7403,bonus_id=12787/12699/1524/10222/10271
+# Chestplate of the Reborn Serpent (684)
+chest=,id=250009,enchant_id=7364,bonus_id=12787/12699/1540/10222/10271
+# Shirt of Plain Cotton (1)
+shirt=,id=6125
+# Tabard of the Silver Hand (1)
+tabard=,id=5976
+# Bindings of Quiet Resolve (671)
+wrist=,id=250015,bonus_id=12787/12699/1534/10222/10271
+# Gauntlets of Dawnlit Fury (684)
+hands=,id=250013,bonus_id=12787/12699/1540/10222/10271
+# Girdle of the Fallen Sun (671)
+waist=,id=250016,bonus_id=12787/12699/1534/10222/10271,gem_id=240892
+# Greaves of Dawnlit Fury (684)
+legs=,id=250010,enchant_id=7601,bonus_id=12787/12699/1540/10222/10271
+# Sabatons of the Long March (671)
+feet=,id=250014,enchant_id=7418,bonus_id=12787/12699/1534/10222/10271
+# Band of the Wilted Grove (678)
+finger1=,id=251097,enchant_id=7340,bonus_id=12787/12699/1537/10222/10271,gem_id=240892
+# Loop of Lingering Embers (671)
+finger2=,id=251098,enchant_id=7340,bonus_id=12787/12699/1534/10222/10271
+# Algeth'ar Puzzle Box (671)
+trinket1=,id=251089,bonus_id=12787/12699/1534/10222/10271
+# Sigil of the Eternal Dawn (684)
+trinket2=,id=251091,bonus_id=12787/12699/1540/10222/10271
+# Dawnbreaker's Edge (684)
+main_hand=,id=250020,enchant_id=7447,bonus_id=12787/12699/1540/10222/10271
+# Dawnbreaker's Edge (678)
+off_hand=,id=250021,enchant_id=7447,bonus_id=12787/12699/1537/10222/10271
+
+### Gear from Bags
+#
+# Helm of the Burning Vale (665)
+# head=,id=250112,bonus_id=12787/12699/1528/10222/10271
+#
+# Loop of Lingering Embers (658)
+# finger1=,id=251098,bonus_id=12787/12699/1524/10222/10271
+#
+# Sigil of the Eternal Dawn (671)
+# trinket1=,id=251091,bonus_id=12787/12699/1534/10222/10271
+#
+# Girdle of the Fallen Sun (684)
+# waist=,id=250016,bonus_id=12787/12699/1540/10222/10271,gem_id=240892
+
+### Additional Character Info
+#
+# catalyst_currencies=3465:5
+#
+# upgrade_currencies=c:3347:120/c:3345:80/i:244100:3
+#
+# slot_high_watermarks=0:671:684/1:671:671
+
+# Checksum: 8d3e7c1a

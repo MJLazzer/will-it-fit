@@ -1,0 +1,32 @@
+# Testchar - Fury - 2026-12-17 20:15 - EU/Tarren-Mill
+
+warrior="Testchar"
+level=90
+race=human
+region=eu
+spec=fury
+talents=CgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgGDzMmZ2MzMzMDjZmZGzYmlZmxMzMbmZmBAAixy2ALgJYGmAzwGwMDjNAAYmhxYYMYM
+
+# Testchar's Helm of Dawn (684)
+head=,id=250012,bonus_id=12787/12699/1540/10222/10271
+
+### Gear from Bags
+#
+# Helm of the Burning Vale (665)
+# head=,id=250112,bonus_id=12787/12699/1528/10222/10271
+
+### Weekly Reward Choices
+#
+# Helm of the Vault Keeper (694)
+# head=,id=250200,bonus_id=12787/12699/1550/10222/10271
+#
+# Ring of the Vault Keeper (694)
+# finger1=,id=251200,bonus_id=12787/12699/1550/10222/10271
+#
+### End of Weekly Reward Choices
+
+### Additional Character Info
+#
+# catalyst_currencies=3465:3
+
+# Checksum: 5eed5eed

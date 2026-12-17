@@ -1,0 +1,45 @@
+# Testchar - Arms - 2026-12-17 20:15 - EU/Tarren-Mill
+
+warrior="Testchar"
+level=90
+race=dwarf
+region=eu
+spec=arms
+talents=CgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgGDzMmZ2MzMzMDjZmZGzYmlZmxMzMbmZmBAAixy2ALgJYGmAzwGwMDjNAAYmhxYYMYM
+
+# Testchar's Helm of Dawn (684)
+head=,id=250012,bonus_id=12787/12699/1540/10222/10271
+# Masterwork Sin'dorei Amulet (671)
+neck=,id=240950,bonus_id=12787/12699/1534/10222/10271
+# Brood Cleanser's Pauldrons (684)
+shoulder=,id=250011,bonus_id=12787/12699/1540/10222/10271
+# Adherent's Silken Shroud (658)
+back=,id=239656,bonus_id=12787/12699/1524/10222/10271
+# Chestplate of the Reborn Serpent (684)
+chest=,id=250009,bonus_id=12787/12699/1540/10222/10271
+# Bindings of Quiet Resolve (671)
+wrist=,id=250015,bonus_id=12787/12699/1534/10222/10271
+# Gauntlets of Dawnlit Fury (684)
+hands=,id=250013,bonus_id=12787/12699/1540/10222/10271
+# Girdle of the Fallen Sun (671)
+waist=,id=250016,bonus_id=12787/12699/1534/10222/10271
+# Greaves of Dawnlit Fury (684)
+legs=,id=250010,bonus_id=12787/12699/1540/10222/10271
+# Sabatons of the Long March (671)
+feet=,id=250014,bonus_id=12787/12699/1534/10222/10271
+# Band of the Wilted Grove (678)
+finger1=,id=251097,bonus_id=12787/12699/1537/10222/10271
+# Loop of Lingering Embers (671)
+finger2=,id=251098,bonus_id=12787/12699/1534/10222/10271
+# Algeth'ar Puzzle Box (671)
+trinket1=,id=251089,bonus_id=12787/12699/1534/10222/10271
+# Sigil of the Eternal Dawn (684)
+trinket2=,id=251091,bonus_id=12787/12699/1540/10222/10271
+# Greatsword of the Sunken Vale (684)
+main_hand=,id=250040,enchant_id=7447,bonus_id=12787/12699/1540/10222/10271
+
+### Additional Character Info
+#
+# catalyst_currencies=3465:0
+
+# Checksum: 77aa01c3
