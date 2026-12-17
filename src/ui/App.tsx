@@ -1,31 +1,35 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SeasonData } from '../core/types';
 import { loadSeason } from '../data/load';
 import { t, useLang } from '../i18n';
 import { DataBanner } from './DataBanner';
 import { LangSwitch } from './LangSwitch';
-import { decodeInputs, defaultInputs, encodeInputs, loadInputs, saveInputs, type Inputs } from './state';
+import { tryDecodeInputs, defaultInputs, encodeInputs, loadInputs, saveInputs, type Inputs } from './state';
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: SeasonData };
 
-/** URL hash wins over localStorage (shared links); simcText only ever comes from localStorage. */
+/** URL hash wins over localStorage (shared links); a bad hash falls back to storage.
+ *  simcText only ever comes from localStorage. */
 function initialInputs(): Inputs {
   const stored = loadInputs();
   const hash = window.location.hash.replace(/^#/, '');
   if (!hash) return stored;
-  const fromHash = decodeInputs(hash);
-  return { ...fromHash, simcText: stored.simcText };
+  const fromHash = tryDecodeInputs(hash);
+  return fromHash ? { ...fromHash, simcText: stored.simcText } : stored;
 }
 
+/** Inputs from a shared link are not persisted (storage or hash) until the user edits something. */
 export function useInputs(): [Inputs, (patch: Partial<Inputs>) => void] {
   const [inputs, setInputs] = useState<Inputs>(initialInputs);
+  const dirty = useRef(false);
   useEffect(() => {
+    if (!dirty.current) return;
     saveInputs(inputs);
     const enc = encodeInputs(inputs);
     const target = encodeInputs(defaultInputs()) === enc ? '' : `#${enc}`;
     if (window.location.hash !== target) history.replaceState(null, '', `${window.location.pathname}${window.location.search}${target}`);
   }, [inputs]);
-  return [inputs, (patch) => setInputs((prev) => ({ ...prev, ...patch }))];
+  return [inputs, (patch) => { dirty.current = true; setInputs((prev) => ({ ...prev, ...patch })); }];
 }
 
 export function App() {

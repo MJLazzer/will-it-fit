@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { render, screen, cleanup, renderHook, act, waitFor, fireEvent } from '@testing-library/react';
+
+vi.mock('../../src/data/load', () => ({ loadSeason: vi.fn() }));
+import { loadSeason } from '../../src/data/load';
+import { App, useInputs } from '../../src/ui/App';
+import { defaultInputs, encodeInputs, saveInputs, INPUTS_KEY } from '../../src/ui/state';
+
+const meta = { season: 's', patch: '1.0', generatedAt: new Date().toISOString(), maxLevel: 90 };
+const mocked = vi.mocked(loadSeason);
+
+beforeEach(() => { localStorage.clear(); history.replaceState(null, '', '/'); });
+afterEach(() => { cleanup(); mocked.mockReset(); });
+
+describe('useInputs', () => {
+  it('hash wins over storage; simcText comes from storage', () => {
+    saveInputs({ ...defaultInputs(), specId: 1, simcText: 'bags' });
+    window.location.hash = encodeInputs({ ...defaultInputs(), specId: 2 });
+    const { result } = renderHook(() => useInputs());
+    expect(result.current[0].specId).toBe(2);
+    expect(result.current[0].simcText).toBe('bags');
+  });
+  it('garbage hash keeps stored inputs and does not overwrite them', () => {
+    const stored = { ...defaultInputs(), specId: 1 };
+    saveInputs(stored);
+    window.location.hash = 'garbage!!';
+    const { result } = renderHook(() => useInputs());
+    expect(result.current[0]).toEqual(stored);
+    expect(JSON.parse(localStorage.getItem(INPUTS_KEY)!)).toEqual(stored);
+  });
+  it('hash inputs are not saved until the first edit', () => {
+    saveInputs({ ...defaultInputs(), specId: 1 });
+    const hash = encodeInputs({ ...defaultInputs(), specId: 2 });
+    window.location.hash = hash;
+    const { result } = renderHook(() => useInputs());
+    expect(JSON.parse(localStorage.getItem(INPUTS_KEY)!).specId).toBe(1);
+    expect(window.location.hash).toBe('#' + hash);
+    act(() => result.current[1]({ raceId: 'human' }));
+    const saved = JSON.parse(localStorage.getItem(INPUTS_KEY)!);
+    expect(saved.specId).toBe(2);
+    expect(saved.raceId).toBe('human');
+  });
+});
+
+describe('App', () => {
+  it('shows loading, then ready; lang switch updates document lang', async () => {
+    mocked.mockResolvedValue({ meta } as never);
+    render(<App />);
+    expect(screen.getByRole('status')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/Season wishlist/)).toBeTruthy());
+    expect(document.documentElement.lang).toBe('en');
+    fireEvent.click(screen.getByText('UA'));
+    expect(document.documentElement.lang).toBe('uk');
+    expect(localStorage.getItem('wsp.lang')).toBe('uk');
+    expect(screen.getByText(/Вішліст сезону/)).toBeTruthy();
+  });
+  it('shows validation errors and retries', async () => {
+    mocked.mockRejectedValueOnce(new Error('invalid season data:\nitems[0].id bad\nspecs missing'));
+    mocked.mockResolvedValueOnce({ meta } as never);
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    expect(screen.getByText('items[0].id bad')).toBeTruthy();
+    fireEvent.click(screen.getByText('Retry'));
+    await waitFor(() => expect(screen.getByText(/Season wishlist/)).toBeTruthy());
+    expect(mocked).toHaveBeenCalledTimes(2);
+  });
+});

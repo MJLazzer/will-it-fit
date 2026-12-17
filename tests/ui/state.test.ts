@@ -35,3 +35,31 @@ describe('inputs state', () => {
     expect(loadInputs()).toEqual(defaultInputs());
   });
 });
+
+import { tryDecodeInputs, sanitizeInputs } from '../../src/ui/state';
+
+describe('tryDecodeInputs / sanitizeInputs', () => {
+  it('tryDecodeInputs returns null on failure', () => {
+    expect(tryDecodeInputs('garbage')).toBeNull();
+    expect(tryDecodeInputs('')).toBeNull();
+    expect(tryDecodeInputs(btoa('[1]'))).toBeNull();
+    expect(tryDecodeInputs(encodeInputs(defaultInputs()))).toEqual(defaultInputs());
+  });
+  it('fills missing fields with defaults', () => {
+    expect(sanitizeInputs({ specId: 5 })).toEqual({ ...defaultInputs(), specId: 5 });
+    expect(sanitizeInputs(null)).toEqual(defaultInputs());
+    expect(sanitizeInputs('x')).toEqual(defaultInputs());
+  });
+  it('rejects wrong types per field', () => {
+    const r = sanitizeInputs({ mode: 'x', specId: '5', raceId: 3, targets: { crit: '30', haste: 12, foo: 1 }, weights: [1],
+      column: 7, requireSet: 'yes', level: NaN, countVault: null, catalystCharges: {}, lockedFlask: 'a' });
+    expect(r).toEqual({ ...defaultInputs(), targets: { haste: 12 } });
+  });
+  it('drops non-string locked values', () => {
+    expect(sanitizeInputs({ locked: { head: 'a', neck: 5, finger1: null, trinket1: 'b' } }).locked).toEqual({ head: 'a', trinket1: 'b' });
+    expect(sanitizeInputs({ locked: 'x' }).locked).toEqual({});
+  });
+  it('tolerates old shape with extra keys', () => {
+    expect(sanitizeInputs({ mode: 'bag', legacy: true }).mode).toBe('bag');
+  });
+});

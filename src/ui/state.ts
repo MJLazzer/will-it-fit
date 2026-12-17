@@ -85,12 +85,17 @@ export function encodeInputs(i: Inputs): string {
   return toBase64Url(JSON.stringify(rest));
 }
 
-export function decodeInputs(s: string): Inputs {
+/** Null when the string is not a decodable inputs object. */
+export function tryDecodeInputs(s: string): Inputs | null {
   try {
     const raw = JSON.parse(fromBase64Url(s.replace(/^#/, '')));
-    if (!isObj(raw)) return defaultInputs();
+    if (!isObj(raw)) return null;
     return { ...sanitizeInputs(raw), simcText: null };
-  } catch { return defaultInputs(); }
+  } catch { return null; }
+}
+
+export function decodeInputs(s: string): Inputs {
+  return tryDecodeInputs(s) ?? defaultInputs();
 }
 
 export function saveInputs(i: Inputs): void {
