@@ -1,0 +1,47 @@
+paladin="Golden"
+level=90
+race=blood_elf
+role=attack
+professions=engineering=44
+spec=holy
+
+talents=CEEAzbn3egSOtoSwvPw1U1vTLAAAALAwMAADWGwMzyMzsMjZMsY2MziZaixMmZGGzWGAGA2AbsYmBABAMzsssYZmhN24BGsxgZYwAYmBgZMGNA
+
+# Warhelm of the Consecrated Flame (334)
+head=,id=271465,enchant_id=7961,bonus_id=13334/6652/13696/13692/13698/12854,redirected_base_stats=268229
+# Aqirbane Reliquary (341)
+neck=,id=268265,gem_id=240983/240916,bonus_id=6652/13668/13334/13987/12856
+# Pauldrons of the Consecrated Flame (321)
+shoulder=,id=271463,enchant_id=8031,bonus_id=13334/43/13694/13697/12846,redirected_base_stats=271444,crafted_stats=32/36
+# Cloak of the Consecrated Flame (334)
+back=,id=271460,bonus_id=13334/6652/12854/1587,redirected_base_stats=268253
+# Bulwark of the Consecrated Flame (334)
+chest=,id=271468,enchant_id=7987,bonus_id=13334/6652/13690/13698/12854,redirected_base_stats=268222
+# Renowned Guild Tabard (1)
+tabard=,id=69210,content_tuning=866
+# Spellbreaker's Bracers (331)
+wrist=,id=237834,bonus_id=12214/13667/12497/13751/14001/8960/12384/8792/13836/13696,content_tuning=3615,crafted_stats=40/32,crafting_quality=5
+# Gauntlets of the Consecrated Flame (334)
+hands=,id=271466,bonus_id=6652/13440/13691/13697/12854,redirected_base_stats=251214
+# Spellbreaker's Girdle (331)
+waist=,id=237830,bonus_id=12214/13667/12497/13751/14001/8794/13836/13696,content_tuning=3615,crafted_stats=36/32,crafting_quality=5
+# Greaves of the Consecrated Flame (334)
+legs=,id=271464,enchant_id=7935,bonus_id=13334/6652/13708/13693/13698/12854,redirected_base_stats=271878
+# Greatboots of the Consecrated Flame (321)
+feet=,id=271467,enchant_id=7993,bonus_id=6652/13440/12846,redirected_base_stats=273777
+# Ritual Binder's Ring (331)
+finger1=,id=159459,enchant_id=8025,gem_id=240916,bonus_id=13440/6652/13668/12699/12853
+# Pilfered Precious Band (321)
+finger2=,id=251148,enchant_id=8025,gem_id=240916,bonus_id=13440/42/13668/12699/12846,content_tuning=1279
+# Gebbo's Bottomless Bag (341)
+trinket1=,id=270164,bonus_id=6652/13334/12856
+# Soulcoiler Ritual Vessel (341)
+trinket2=,id=270162,bonus_id=6652/13334/12856
+# Galvanized Stormcrusher (334)
+main_hand=,id=158369,enchant_id=8689,bonus_id=13440/6652/12701/12854
+# Spellbreaker's Rebuke (337)
+off_hand=,id=237831,bonus_id=12214/13667/13852/12497/13751/14001/8960/12384/8790/13836,content_tuning=3615,crafted_stats=49/36,crafting_quality=5
+
+### Additional Character Info
+#
+# catalyst_currencies=2813:8/3269:8/3116:8/3378:8/3465:5

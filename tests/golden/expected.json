@@ -1,0 +1,6 @@
+{
+  "holy-paladin": {
+    "source": "in-game character sheet, no buffs / flask / food (user confirmed), two decimals shown",
+    "noBuffs": { "crit": 25.70, "haste": 25.93, "mastery": 35.84, "vers": 13.98 }
+  }
+}
