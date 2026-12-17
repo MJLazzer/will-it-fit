@@ -9,7 +9,7 @@ import { hasIncArray, parseIncArray, type IncValue } from './incParser';
 const FILES = [
   'client_data_version', 'sc_scale_data', 'rand_prop_points', 'item_scaling', 'sc_spell_data',
   'specialization_spells', 'mastery_spells', 'racial_spells', 'trait_data', 'gem_data',
-  'spell_item_enchantment', 'permanent_enchant', 'item_data', 'item_effect', 'spelltext_data',
+  'spell_item_enchantment', 'permanent_enchant', 'item_data', 'item_effect', 'spelltext_data', 'item_bonus',
 ] as const;
 type FileName = (typeof FILES)[number];
 
@@ -168,6 +168,11 @@ export class SimcData {
       }
       return out;
     });
+  }
+  /** __item_bonus_data rows in file order: entry id, bonus id, type, value_1..value_4, index (item_bonus_entry_t). */
+  itemBonuses(): { id: number; bonusId: number; type: number; value1: number; value2: number; index: number }[] {
+    return this.once('bonus', () => (parseIncArray(this.files.item_bonus, '__item_bonus_data', true) as IncValue[][])
+      .map((r) => ({ id: num(r[0]), bonusId: num(r[1]), type: num(r[2]), value1: num(r[3]), value2: num(r[4]), index: num(r[7]) })));
   }
   /** item id → spell ids of its on-use/equip effects. */
   itemEffects(): Map<number, number[]> {

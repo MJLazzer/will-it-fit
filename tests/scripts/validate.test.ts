@@ -21,6 +21,32 @@ describe('validateSeasonData', () => {
     if (!r.ok) expect(r.errors.some((e) => e.includes('1002') && e.includes('slot'))).toBe(true);
   });
 
+  it('accepts randomAlloc as two positive integers and rejects anything else', () => {
+    const d = load();
+    d.items[0].randomAlloc = [4662, 2338];
+    expect(validateSeasonData(d).ok).toBe(false); // random-stat items are export-only: no sources
+    d.items[0].sources = [];
+    expect(validateSeasonData(d).ok).toBe(true);
+    for (const bad of [[4662], [1, -2], 'x', [1.5, 2]]) {
+      d.items[0].randomAlloc = bad;
+      const r = validateSeasonData(d);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.errors.some((e) => e.includes('randomAlloc'))).toBe(true);
+    }
+  });
+
+  it('rejects missing craftedStatBonuses or a non-stat entry', () => {
+    const d = load();
+    d.craftedStatBonuses.x = ['crit'];
+    d.craftedStatBonuses[8791] = ['speed'];
+    const r = validateSeasonData(d);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.filter((e) => e.includes('craftedStatBonuses'))).toHaveLength(2);
+    delete d.craftedStatBonuses;
+    const r2 = validateSeasonData(d);
+    expect(r2.ok).toBe(false);
+  });
+
   it('rejects dr brackets not sorted by fromPct', () => {
     const d = load();
     d.dr = [d.dr[0], d.dr[2], d.dr[1]];

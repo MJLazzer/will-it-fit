@@ -11,7 +11,7 @@ import { validateSeasonData } from './validate';
 import { SimcData } from './sources/simc';
 import { loadRaidbots } from './sources/raidbots';
 import { extractDr, extractRatingPerPct, extractScaling, maxLevelOf } from './extract-scaling';
-import { extractItems } from './extract-items';
+import { extractCraftedStatBonuses, extractItems } from './extract-items';
 import { extractRaces, extractSpecs, extractTalentLayout, type CharacterReport } from './extract-character';
 import { extractBuffs, extractEnchants, extractGems } from './extract-consumables';
 import { ILVL_RANGE, SEASON_ID, SIMC_BRANCH, SOCKET_ADDABLE_SLOTS, TRACKS, CATALYST_CURRENCY_ID } from './season-config';
@@ -49,6 +49,7 @@ async function main() {
     socketAddableSlots: SOCKET_ADDABLE_SLOTS,
     catalystCurrencyId: CATALYST_CURRENCY_ID,
     ...extractTalentLayout(simc),
+    craftedStatBonuses: extractCraftedStatBonuses(simc),
   };
 
   // Raidbots stat allocations are only a fallback; using them means SimC item data is missing items: fail.
@@ -77,6 +78,8 @@ async function main() {
   printSummary(data, json.length);
   console.log('\nNotes:');
   for (const [why, list] of Object.entries(itemReport.skipped)) console.log(`  skipped ${list.length} items: ${why}`);
+  const eo = itemReport.exportOnly;
+  console.log(`  export-only items (sources: []): ${eo.catalystOffpiece} catalyst off-pieces, ${eo.skippedEncounter} from skipped encounters, ${eo.randomStats} random-stat drops`);
   console.log(`  items with SimC alloc missing (Raidbots used): ${itemReport.allocFromRaidbots}`);
   console.log(`  items with a socket stat penalty: ${itemReport.socketPenaltyItems.length}`);
   console.log(`  spec-restricted items (specIds set): ${itemReport.specRestricted}`);

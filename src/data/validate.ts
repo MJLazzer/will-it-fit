@@ -79,8 +79,10 @@ export function validateSeasonData(d: unknown): ValidationResult {
     if (it.specIds !== null && !(Array.isArray(it.specIds) && it.specIds.length > 0 && it.specIds.every(isInt))) err(`${w}: specIds must be null or non-empty integers`);
     if (typeof it.mainHandOnly !== 'boolean') err(`${w}: mainHandOnly not boolean`);
     else if (it.mainHandOnly && it.slot !== 'main_hand') err(`${w}: mainHandOnly on a ${String(it.slot)} item`);
+    if (it.randomAlloc !== undefined && !(Array.isArray(it.randomAlloc) && it.randomAlloc.length === 2 && it.randomAlloc.every((a) => isInt(a) && a > 0))) err(`${w}: bad randomAlloc`);
+    // An empty list is allowed: export-only items (catalyst off-pieces, random-stat drops) are never wishlist candidates.
     const srcs = arr(it.sources, `${w}.sources`);
-    if (srcs.length === 0) err(`${w}: no sources`);
+    if (it.randomAlloc !== undefined && srcs.length > 0) err(`${w}: randomAlloc item must have no sources (its stats are not plannable)`);
     for (const s of srcs) {
       if (!isObj(s)) { err(`${w}: source not an object`); continue; }
       if (!SOURCE_KINDS.includes(s.kind as string)) err(`${w}: bad source kind "${String(s.kind)}"`);
@@ -204,6 +206,12 @@ export function validateSeasonData(d: unknown): ValidationResult {
   if (!isObj(d.talentNodeOrder)) err('talentNodeOrder: missing');
   else for (const [cls, nodes] of Object.entries(d.talentNodeOrder)) {
     if (!Array.isArray(nodes) || !nodes.every(isInt)) err(`talentNodeOrder[${cls}]: not an integer array`);
+  }
+  if (!isObj(d.craftedStatBonuses)) err('craftedStatBonuses: missing');
+  else for (const [bonus, stats] of Object.entries(d.craftedStatBonuses)) {
+    if (!isInt(Number(bonus)) || !Array.isArray(stats) || stats.length === 0 || !stats.every((s) => (STATS as unknown[]).includes(s))) {
+      err(`craftedStatBonuses[${bonus}]: bad entry`);
+    }
   }
   if (!isObj(d.talentMaxRanks)) err('talentMaxRanks: missing');
   else for (const [node, r] of Object.entries(d.talentMaxRanks)) {

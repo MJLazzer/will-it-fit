@@ -40,27 +40,76 @@ const socketInfo = (data: SeasonData, slot: Slot, sockets: number) => ({
   sockets, canAddSocket: data.socketAddableSlots.includes(slot) && sockets < 1,
 });
 
-function build(
-  data: SeasonData, spec: SpecDef, item: ItemDef, baseId: string, ilvl: number, sourceLabel: string, sourceKind: SourceKind,
-  sockets: number, pair: [Stat, Stat] | null,
-): Candidate[] {
-  const alloc: Partial<StatVector> = pair ? { [pair[0]]: item.alloc[pair[0]], [pair[1]]: item.alloc[pair[1]] } : item.alloc;
-  const rating = itemRating(alloc, item.slot, ilvl, data.scaling);
+/**
+ * The two stats in an item's random / crafted stat slots (ITEM_MOD 24, 25), as SimC resolves them: bonus ids of type
+ * ITEM_BONUS_MOD_ITEM_STAT (25) fill the slots first, in bonus and entry order (`apply_item_bonus`, at item load); the
+ * export's `crafted_stats` then fill only the slots still open (`item_t::init_stats`). Golden check: three crafted pieces
+ * whose crafted_stats disagree with their bonus 8790 / 8792 / 8794 match the character sheet only with the bonus stats.
+ */
+function rolledStats(it: SimcItem, statBonuses: SeasonData['craftedStatBonuses']): [Stat, Stat] | null {
+  const slots: (Stat | undefined)[] = [undefined, undefined];
+  for (const b of it.bonusIds) for (const s of statBonuses[b] ?? []) {
+    const free = slots.indexOf(undefined);
+    if (free >= 0) slots[free] = s;
+  }
+  slots.forEach((s, i) => { if (s === undefined) slots[i] = it.craftedStats?.[i]; });
+  return slots[0] && slots[1] ? [slots[0], slots[1]] : null;
+}
+
+interface Built {
+  /** Identity: set membership, uniqueness, usability. */
+  item: ItemDef; name: string; slot: Slot; alloc: Partial<StatVector>; pair: [Stat, Stat] | null; sockets: number; embellished: boolean;
+}
+
+function build(data: SeasonData, spec: SpecDef, b: Built, baseId: string, ilvl: number, sourceLabel: string, sourceKind: SourceKind): Candidate[] {
+  const { item, pair } = b;
+  const rating = itemRating(b.alloc, b.slot, ilvl, data.scaling);
   const c: Candidate = {
-    id: baseId, baseId, itemId: item.id, name: item.name, slot: item.slot, ilvl, rating,
-    catalyzed: false, isTier: item.tierSetId !== null, uniqueGroup: item.uniqueGroup, embellished: item.embellished,
-    ...socketInfo(data, item.slot, sockets), sourceLabel, sourceKind, weaponType: item.weaponType, mainHandOnly: item.mainHandOnly,
+    id: baseId, baseId, itemId: item.id, name: b.name, slot: b.slot, ilvl, rating,
+    catalyzed: false, isTier: item.tierSetId !== null, uniqueGroup: item.uniqueGroup, embellished: b.embellished,
+    ...socketInfo(data, b.slot, b.sockets), sourceLabel, sourceKind, weaponType: item.weaponType, mainHandOnly: item.mainHandOnly,
     ...(pair ? { craftedStats: pair } : {}),
   };
   if (candidateGroups(c, spec).length === 0) return [];
   const out = [c];
   // Patch 12.1: the catalyst keeps the item's stats, sockets and effects, so the twin is the same item (same itemId,
   // name, label, rating) and only differs in catalyzed / isTier.
-  const tier = data.catalyst.byClass[spec.classId]?.[item.slot];
-  if (item.tierSetId === null && tier && [...data.catalyst.tierSlots, ...data.catalyst.offpieceSlots].includes(item.slot)) {
+  const tier = data.catalyst.byClass[spec.classId]?.[b.slot];
+  if (item.tierSetId === null && tier && [...data.catalyst.tierSlots, ...data.catalyst.offpieceSlots].includes(b.slot)) {
     out.push({ ...c, id: `${baseId}~cat`, catalyzed: true, isTier: true });
   }
   return out;
+}
+
+const pairAlloc = (item: ItemDef, pair: [Stat, Stat]): Partial<StatVector> =>
+  ({ [pair[0]]: item.alloc[pair[0]], [pair[1]]: item.alloc[pair[1]] });
+
+/**
+ * What an exported item really carries. `statsFrom` (redirected_base_stats, patch 12.1 catalyst) replaces the stat
+ * allocation only, as SimC does (`parsed_item_data_t::init`); identity (tier set, uniqueness, slot, weapon type) stays with
+ * the worn item. A random-stat item takes its rolled stats from `crafted_stats` (first → ITEM_MOD 24, second → 25,
+ * SimC `item_t::init_stats` order). Unknown redirect → 'unknown_stats': the worn item's own allocation would be wrong.
+ */
+function resolve(it: SimcItem, byId: Map<number, ItemDef>, statBonuses: SeasonData['craftedStatBonuses']): Built | IgnoredReason {
+  const worn = byId.get(it.itemId);
+  const base = it.statsFrom !== undefined ? byId.get(it.statsFrom) : worn;
+  if (!worn && (!base || it.statsFrom === undefined)) return 'unknown_item';
+  if (!base) return 'unknown_stats';
+  const item = worn ?? base;
+  let alloc: Partial<StatVector> = base.alloc;
+  let pair: [Stat, Stat] | null = null;
+  const slotAlloc = base.randomAlloc ?? (isRandomCrafted(base) ? [base.alloc.crit!, base.alloc.crit!] : null);
+  if (slotAlloc) {
+    const stats = rolledStats(it, statBonuses);
+    if (!stats) return 'unknown_stats';
+    pair = stats;
+    alloc = base.randomAlloc ? { ...base.alloc } : {};
+    pair.forEach((s, i) => { alloc[s] = (alloc[s] ?? 0) + slotAlloc[i]; });
+  }
+  return {
+    item, name: it.name || item.name, slot: item.slot, alloc, pair,
+    sockets: Math.max(item.sockets, base.sockets, it.gemIds.length), embellished: item.embellished || base.embellished,
+  };
 }
 
 /** Item level and label from the sources: the source reaching the highest level wins, preferring one that needs no vault. */
@@ -79,13 +128,15 @@ export function wishlistCandidates(data: SeasonData, spec: SpecDef, s: WishlistS
   const candidates: Candidate[] = [];
   let skipped = 0;
   for (const item of data.items) {
-    if (!usable(item, spec, false)) continue;
+    // No plannable source (catalyst off-pieces, random-stat drops): only there to read exports.
+    if (item.sources.length === 0 || !usable(item, spec, false)) continue;
     const src = wishlistSource(item, s);
     if (!src || !hasScaling(data, src.ilvl)) { skipped++; continue; }
     const pairs: ([Stat, Stat] | null)[] = isRandomCrafted(item) ? pairsOf(item) : [null];
     for (const pair of pairs) {
       const baseId = `w:${item.id}${pair ? `:${pair.join('-')}` : ''}`;
-      candidates.push(...build(data, spec, item, baseId, src.ilvl, src.label, src.kind, item.sockets, pair));
+      const b: Built = { item, name: item.name, slot: item.slot, alloc: pair ? pairAlloc(item, pair) : item.alloc, pair, sockets: item.sockets, embellished: item.embellished };
+      candidates.push(...build(data, spec, b, baseId, src.ilvl, src.label, src.kind));
     }
   }
   return { candidates, skipped };
@@ -97,15 +148,12 @@ export function bagCandidates(data: SeasonData, spec: SpecDef, profile: SimcProf
   const ignored: IgnoredItem[] = [];
   [...profile.equipped, ...profile.bags].forEach((it: SimcItem, index) => {
     const skip = (reason: IgnoredReason) => ignored.push({ name: it.name, itemId: it.itemId, reason });
-    const item = byId.get(it.itemId);
-    if (!item) return skip('unknown_item');
+    const r = resolve(it, byId, data.craftedStatBonuses);
+    if (typeof r === 'string') return skip(r);
     // Trinkets are equippable by anyone; their specIds are loot-spec lists.
-    if (!usable(item, spec, item.slot === 'trinket')) return skip('not_usable');
+    if (!usable(r.item, spec, r.item.slot === 'trinket')) return skip('not_usable');
     if (it.ilvl <= 0 || !hasScaling(data, it.ilvl)) return skip('unknown_ilvl');
-    // The pair a crafter chose comes from the line's crafted_stats; without it the stats are unknown.
-    const pair = isRandomCrafted(item) ? (it.craftedStats ?? null) : null;
-    if (isRandomCrafted(item) && !pair) return skip('unknown_stats');
-    const made = build(data, spec, item, `b:${index}`, it.ilvl, 'Bags', 'bag', Math.max(item.sockets, it.gemIds.length), pair);
+    const made = build(data, spec, r, `b:${index}`, it.ilvl, 'Bags', 'bag');
     if (made.length === 0) return skip('not_usable');
     candidates.push(...made);
   });
@@ -123,14 +171,10 @@ export function equippedRating(profile: SimcProfile, data: SeasonData): { rating
   const gems = new Map(data.gems.map((g) => [g.id, g]));
   const enchants = new Map(data.enchants.map((e) => [e.id, e]));
   for (const it of profile.equipped) {
-    const item = byId.get(it.itemId);
-    if (!item) ignored.push({ name: it.name, itemId: it.itemId, reason: 'unknown_item' });
+    const r = resolve(it, byId, data.craftedStatBonuses);
+    if (typeof r === 'string') ignored.push({ name: it.name, itemId: it.itemId, reason: r });
     else if (it.ilvl <= 0 || !hasScaling(data, it.ilvl)) ignored.push({ name: it.name, itemId: it.itemId, reason: 'unknown_ilvl' });
-    else if (isRandomCrafted(item) && !it.craftedStats) ignored.push({ name: it.name, itemId: it.itemId, reason: 'unknown_stats' });
-    else {
-      const pair = isRandomCrafted(item) ? it.craftedStats! : null;
-      add(itemRating(pair ? { [pair[0]]: item.alloc[pair[0]], [pair[1]]: item.alloc[pair[1]] } : item.alloc, item.slot, it.ilvl, data.scaling));
-    }
+    else add(itemRating(r.alloc, r.slot, it.ilvl, data.scaling));
     for (const gid of it.gemIds) {
       const g = gems.get(gid);
       if (g) add(g.rating); else ignored.push({ name: `gem ${gid}`, itemId: gid, reason: 'unknown_gem' });

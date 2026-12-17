@@ -1,5 +1,5 @@
 /** Season items (Raidbots sources + SimC stat allocations) and the catalyst table. */
-import type { ArmorType, CatalystDef, ItemDef, ItemSource, PrimaryStat, Slot, StatVector } from '../../src/core/types';
+import type { ArmorType, CatalystDef, ItemDef, ItemSource, PrimaryStat, Slot, Stat, StatVector } from '../../src/core/types';
 import type { RbInstance, RbItem } from './sources/raidbots';
 import type { SimcData } from './sources/simc';
 import { ITEM_MOD_STAT } from './spell-stats';
@@ -23,7 +23,11 @@ const PRIMARY_MOD: Record<number, PrimaryStat[]> = {
 const RANDOM_STAT_1 = 24, RANDOM_STAT_2 = 25;
 const WAND = 19;
 
-export interface ItemReport { skipped: Record<string, string[]>; allocFromRaidbots: number; socketPenaltyItems: string[]; specRestricted: number; classRestricted: number; }
+export interface ItemReport {
+  skipped: Record<string, string[]>; allocFromRaidbots: number; socketPenaltyItems: string[]; specRestricted: number; classRestricted: number;
+  /** Items kept with `sources: []` (read from exports only): catalyst off-pieces and random-stat drops. */
+  exportOnly: { catalystOffpiece: number; randomStats: number; skippedEncounter: number };
+}
 
 const INVTYPE_WEAPONMAINHAND = 21;
 const ALL_SPECS = Object.keys(SPECS).map(Number).sort((a, b) => a - b);
@@ -45,7 +49,10 @@ export function slotOf(it: { inventoryType?: number; itemClass: number; itemSubC
 }
 
 export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbInstance[]) {
-  const report: ItemReport = { skipped: {}, allocFromRaidbots: 0, socketPenaltyItems: [], specRestricted: 0, classRestricted: 0 };
+  const report: ItemReport = {
+    skipped: {}, allocFromRaidbots: 0, socketPenaltyItems: [], specRestricted: 0, classRestricted: 0,
+    exportOnly: { catalystOffpiece: 0, randomStats: 0, skippedEncounter: 0 },
+  };
   const skip = (why: string, it: RbItem) => (report.skipped[why] ??= []).push(`${it.id} ${it.name}`);
   const inst = new Map(instances.map((i) => [i.id, i]));
   const encName = new Map<number, string>();
@@ -99,9 +106,17 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
   const items: ItemDef[] = [];
   for (const it of rbItems) {
     const isTier = !!it.itemSetId && tierSetIds.has(it.itemSetId);
-    const sources = isTier ? tokenSources.get(it.id) ?? [] : seasonSources(it);
-    if (!sources.length) continue;
+    let sources = isTier ? tokenSources.get(it.id) ?? [] : seasonSources(it);
     if (it.inventoryType === undefined) continue; // tokens
+    // Season items with no plannable source are still kept (sources: []) so a SimC export that wears them, or redirects
+    // its stats to them (redirected_base_stats), can be read: catalyst off-pieces (catalyst instance, no item set) and
+    // drops from skipped encounters (raid trash with random stats).
+    if (!sources.length) {
+      const offpiece = !isTier && !!it.sources?.some((s) => s.instanceId === CATALYST_INSTANCE);
+      const skippedEnc = !!it.sources?.some((s) => rules.has(s.instanceId));
+      if (!offpiece && !skippedEnc) continue;
+      if (offpiece) report.exportOnly.catalystOffpiece++; else report.exportOnly.skippedEncounter++;
+    }
     if (it.cosmetic) { skip('cosmetic', it); continue; }
     const slot = slotOf(it);
     if (!slot) { skip('not an equipment slot', it); continue; }
@@ -114,12 +129,21 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
 
     const crafted = sources.some((s) => s.kind === 'crafted');
     const alloc: Partial<StatVector> = {};
+    let randomAlloc: [number, number] | undefined;
     const r1 = stats.find((s) => s.id === RANDOM_STAT_1), r2 = stats.find((s) => s.id === RANDOM_STAT_2);
     if (r1 || r2) {
-      // Crafted items: the crafter picks two different secondaries, each with the same allocation.
-      if (!crafted) { skip('random secondary stats (not plannable)', it); continue; }
-      if (!r1 || !r2 || r1.alloc !== r2.alloc) { skip('crafted with an unusual random-stat layout', it); continue; }
-      for (const s of ['crit', 'haste', 'mastery', 'vers'] as const) alloc[s] = r1.alloc;
+      if (!r1 || !r2) { skip('only one random stat (unusual layout)', it); continue; }
+      if (crafted) {
+        // Crafted items: the crafter picks two different secondaries, each with the same allocation.
+        if (r1.alloc !== r2.alloc) { skip('crafted with an unusual random-stat layout', it); continue; }
+        for (const s of ['crit', 'haste', 'mastery', 'vers'] as const) alloc[s] = r1.alloc;
+      } else {
+        // Random-stat drop: not plannable (the roll is unknown), so no sources; an export names the roll in crafted_stats
+        // (first → ITEM_MOD 24, second → 25: SimC item_t::init_stats).
+        randomAlloc = [r1.alloc, r2.alloc];
+        sources = [];
+        report.exportOnly.randomStats++;
+      }
     }
     for (const s of stats) {
       const st = ITEM_MOD_STAT[s.id];
@@ -147,6 +171,7 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
       tierSetId: isTier ? it.itemSetId! : null,
       sources, crafted, specIds,
       mainHandOnly: it.inventoryType === INVTYPE_WEAPONMAINHAND,
+      ...(randomAlloc ? { randomAlloc } : {}),
     });
   }
   items.sort((a, b) => a.id - b.id);
@@ -162,4 +187,19 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
     (catalyst.byClass[cls] ??= {})[slot] = { itemId: it.id, name: it.name, alloc, isTier: true };
   }
   return { items, catalyst, report };
+}
+
+const ITEM_BONUS_MOD_ITEM_STAT = 25;
+/**
+ * Bonus ids that set the stats of an item's random / crafted stat slots (ITEM_MOD 24, 25): item_bonus.inc entries of
+ * type ITEM_BONUS_MOD_ITEM_STAT whose value_1 is a secondary stat, in file (entry id) order, as SimC applies them
+ * (`item_database::apply_item_bonus`). Crafted gear carries them (e.g. 8790 crit + haste); they win over `crafted_stats=`.
+ */
+export function extractCraftedStatBonuses(simc: SimcData): Record<number, Stat[]> {
+  const out: Record<number, Stat[]> = {};
+  for (const b of simc.itemBonuses()) {
+    const st = ITEM_MOD_STAT[b.value1];
+    if (b.type === ITEM_BONUS_MOD_ITEM_STAT && st) (out[b.bonusId] ??= []).push(st);
+  }
+  return out;
 }

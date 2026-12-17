@@ -26,6 +26,11 @@ function mkData(): SeasonData {
       sources: [{ kind: 'dungeon', name: 'D', maxIlvl: 290, vaultIlvl: 300 }] }),
     item({ id: 1009, name: 'Plain Sword', slot: 'main_hand', weaponType: 'sword_1h', primaryStats: ['str'], alloc: { crit: 3000, haste: 2000 }, mainHandOnly: true }),
     item({ id: 1008, name: 'Real Tier Chest', slot: 'chest', armorType: 'cloth', primaryStats: ['int'], alloc: { crit: 6000 }, tierSetId: 77 }),
+    // A random-stat drop (no plannable source): the two rolled stats get these allocations in crafted_stats order.
+    item({ id: 1010, name: 'Trash Mantle', slot: 'shoulder', armorType: 'cloth', primaryStats: ['int'], randomAlloc: [4662, 2338], sources: [] }),
+    item({ id: 1011, name: 'Tier Mantle', slot: 'shoulder', armorType: 'cloth', primaryStats: ['int'], alloc: { mastery: 7000 }, tierSetId: 77 }),
+    // Catalyst off-piece: in data so exports that wear it are understood, but no plannable source.
+    item({ id: 1012, name: 'Offpiece Cloak', slot: 'back', armorType: 'cloth', primaryStats: ['int'], alloc: { vers: 7000 }, sources: [] }),
   );
   d.specs.push({
     ...d.specs[0], id: 62, classId: 8, className: 'Mage', name: 'Arcane', armorType: 'cloth', primaryStat: 'int',
@@ -35,6 +40,8 @@ function mkData(): SeasonData {
     chest: { itemId: 5001, name: 'Mage Tier Chest', alloc: { crit: 1 }, isTier: true },
     head: { itemId: 5002, name: 'Mage Tier Helm', alloc: { crit: 1 }, isTier: true },
   };
+  // Bonus 8792 (ITEM_BONUS_MOD_ITEM_STAT entries 40, 36) and a one-stat bonus 8949 (32).
+  d.craftedStatBonuses = { 8792: ['vers', 'haste'], 8949: ['crit'] };
   d.items.find((i) => i.id === 1001)!.armorType = 'cloth';
   d.items.find((i) => i.id === 1001)!.primaryStats = ['int'];
   return d;
@@ -253,5 +260,81 @@ describe('candidate source kind', () => {
     expect(wishlistCandidates(d, mage, { level: 300, countVault: false }).candidates.find((c) => c.itemId === 1007)!.sourceKind).toBe('dungeon');
     const b = bagCandidates(d, fury, profile({ bags: [sItem({ itemId: 1003, slot: 'main_hand', ilvl: 295, craftedStats: ['haste', 'vers'] })] })).candidates;
     expect(b[0].sourceKind).toBe('bag');
+  });
+});
+
+describe('redirected_base_stats (patch 12.1 catalyst keeps the stats of the item put in)', () => {
+  const at = (alloc: Parameters<typeof itemRating>[0], slot: ItemDef['slot'], ilvl = 290) => itemRating(alloc, slot, ilvl, data.scaling);
+
+  it('equippedRating: stats from the redirect item at the exported level', () => {
+    const r = equippedRating(profile({ equipped: [
+      sItem({ itemId: 1008, position: 'chest', slot: 'chest', ilvl: 295, statsFrom: 1004 }),
+    ] }), data);
+    expect(r.ignored).toEqual([]);
+    expect(r.rating).toEqual(at({ crit: 6000, vers: 3000 }, 'chest', 295));
+  });
+
+  it('equippedRating: known redirect makes an unknown worn item usable; unknown redirect is unknown_stats', () => {
+    const r = equippedRating(profile({ equipped: [
+      sItem({ itemId: 888888, name: 'Unknown Catalysed', position: 'back', slot: 'back', statsFrom: 1007 }),
+      sItem({ itemId: 1008, name: 'Real Tier Chest', position: 'chest', slot: 'chest', statsFrom: 424242 }),
+    ] }), data);
+    expect(r.rating).toEqual(at({ mastery: 4000 }, 'back'));
+    expect(r.ignored).toEqual([{ name: 'Real Tier Chest', itemId: 1008, reason: 'unknown_stats' }]);
+  });
+
+  it('random-stat redirect: crafted_stats pick the stats in order; without them unknown_stats', () => {
+    const r = equippedRating(profile({ equipped: [
+      sItem({ itemId: 1011, position: 'shoulder', slot: 'shoulder', statsFrom: 1010, craftedStats: ['crit', 'haste'] }),
+    ] }), data);
+    expect(r.rating).toEqual(at({ crit: 4662, haste: 2338 }, 'shoulder'));
+    const bare = equippedRating(profile({ equipped: [sItem({ itemId: 1011, position: 'shoulder', slot: 'shoulder', statsFrom: 1010 })] }), data);
+    expect(bare.ignored.map((i) => i.reason)).toEqual(['unknown_stats']);
+    expect(bare.rating).toEqual({ crit: 0, haste: 0, mastery: 0, vers: 0 });
+  });
+
+  it('bagCandidates: a tier piece in bags counts as tier with the redirect stats and the export name', () => {
+    const { candidates, ignored } = bagCandidates(data, mage, profile({ bags: [
+      sItem({ itemId: 1008, name: 'Real Tier Chest', slot: 'chest', ilvl: 295, statsFrom: 1004 }),
+      sItem({ itemId: 1011, name: 'Tier Mantle', slot: 'shoulder', statsFrom: 1010, craftedStats: ['vers', 'mastery'] }),
+    ] }));
+    expect(ignored).toEqual([]);
+    expect(candidates).toHaveLength(2);
+    expect(candidates[0]).toMatchObject({ itemId: 1008, name: 'Real Tier Chest', slot: 'chest', isTier: true, catalyzed: false });
+    expect(candidates[0].rating).toEqual(at({ crit: 6000, vers: 3000 }, 'chest', 295));
+    expect(candidates[1]).toMatchObject({ itemId: 1011, isTier: true, slot: 'shoulder' });
+    expect(candidates[1].rating).toEqual(at({ vers: 4662, mastery: 2338 }, 'shoulder'));
+  });
+
+  it('bagCandidates: unknown redirect is unknown_stats, not the worn item stats', () => {
+    const r = bagCandidates(data, mage, profile({ bags: [sItem({ itemId: 1008, statsFrom: 424242 })] }));
+    expect(r.candidates).toEqual([]);
+    expect(r.ignored.map((i) => i.reason)).toEqual(['unknown_stats']);
+  });
+
+  it('off-piece item in data is understood in bags but never a wishlist candidate (not counted as skipped)', () => {
+    expect(bagCandidates(data, mage, profile({ bags: [sItem({ itemId: 1012, slot: 'back' })] })).candidates).toHaveLength(1);
+    const w = wishlistCandidates(data, mage, { level: 300, countVault: true });
+    expect(w.candidates.some((c) => c.itemId === 1012 || c.itemId === 1010)).toBe(false);
+    expect(w.skipped).toBe(0);
+  });
+});
+
+describe('crafted stats from bonus ids (ITEM_BONUS_MOD_ITEM_STAT) win over crafted_stats', () => {
+  it('a two-stat bonus replaces both random stats; the export crafted_stats are not used', () => {
+    const r = equippedRating(profile({ equipped: [sItem({ itemId: 1003, position: 'main_hand', slot: 'main_hand', ilvl: 295, craftedStats: ['crit', 'mastery'], bonusIds: [1, 8792] })] }), data);
+    expect(r.rating).toEqual(itemRating({ vers: 3500, haste: 3500 }, 'main_hand', 295, data.scaling));
+  });
+
+  it('a one-stat bonus fills the first random stat, crafted_stats[1] the second; bonus alone without crafted_stats is unknown', () => {
+    const r = equippedRating(profile({ equipped: [sItem({ itemId: 1003, position: 'main_hand', slot: 'main_hand', ilvl: 295, craftedStats: ['vers', 'mastery'], bonusIds: [8949] })] }), data);
+    expect(r.rating).toEqual(itemRating({ crit: 3500, mastery: 3500 }, 'main_hand', 295, data.scaling));
+    const bare = equippedRating(profile({ equipped: [sItem({ itemId: 1003, position: 'main_hand', slot: 'main_hand', ilvl: 295, bonusIds: [8949] })] }), data);
+    expect(bare.ignored.map((i) => i.reason)).toEqual(['unknown_stats']);
+  });
+
+  it('bag candidates use the bonus pair too and report it as craftedStats', () => {
+    const { candidates } = bagCandidates(data, fury, profile({ bags: [sItem({ itemId: 1003, slot: 'main_hand', ilvl: 295, bonusIds: [8792] })] }));
+    expect(candidates[0].craftedStats).toEqual(['vers', 'haste']);
   });
 });
