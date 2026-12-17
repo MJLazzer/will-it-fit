@@ -4,7 +4,7 @@
  * Field layouts follow the struct definitions in engine/dbc/*.hpp of the same branch.
  */
 import { cachedText } from './cache';
-import { parseIncArray, type IncValue } from './incParser';
+import { hasIncArray, parseIncArray, type IncValue } from './incParser';
 
 const FILES = [
   'client_data_version', 'sc_scale_data', 'rand_prop_points', 'item_scaling', 'sc_spell_data',
@@ -152,9 +152,10 @@ export class SimcData {
       const t = this.files.item_data;
       const stats = parseIncArray(t, '__item_stats_data', false) as IncValue[][];
       const out = new Map<number, SimcItem>();
-      for (let c = 0; ; c++) {
-        let chunk: IncValue[][];
-        try { chunk = parseIncArray(t, `__item_data_chunk${c}`, true) as IncValue[][]; } catch { break; }
+      // Chunks __item_data_chunk0..N; parse errors propagate (a broken chunk must not silently drop the rest).
+      if (!hasIncArray(t, '__item_data_chunk0')) throw new Error('item_data.inc: no __item_data_chunk0');
+      for (let c = 0; hasIncArray(t, `__item_data_chunk${c}`); c++) {
+        const chunk = parseIncArray(t, `__item_data_chunk${c}`, true) as IncValue[][];
         for (const r of chunk) {
           const ref = /\[(\d+)\]/.exec(String(r[17]));
           const count = num(r[18]);

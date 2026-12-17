@@ -29,11 +29,15 @@ const E_APPLY_AURA = 6;
 /** Fixed (non-scaling) secondary-stat effects of one spell. `scale` corrects spells whose tooltip divides the value. */
 export function spellStats(sp: Spell, scale = 1): SpellStats {
   const out: SpellStats = { pct: {}, ratingMult: {}, ratingFlat: {} };
+  // Spell crit (57) is a subset of all crit (290): if a spell has both, count only the all-crit effect.
+  // (No spell in 12.1.7 has both; the only spell-crit talents are Fire mage ones, where all damage is spells.)
+  const hasAllCrit = sp.effects.some((e) => e.type === E_APPLY_AURA && e.subtype === A_MOD_ALL_CRIT_CHANCE && e.baseValue !== 0);
   for (const e of sp.effects) {
     if (e.type !== E_APPLY_AURA || e.baseValue === 0) continue;
     const base = e.baseValue * scale;
     switch (e.subtype) {
-      case A_MOD_ALL_CRIT_CHANCE: case A_MOD_SPELL_CRIT_CHANCE: add(out.pct, 'crit', base); break;
+      case A_MOD_ALL_CRIT_CHANCE: add(out.pct, 'crit', base); break;
+      case A_MOD_SPELL_CRIT_CHANCE: if (!hasAllCrit) add(out.pct, 'crit', base); break;
       case A_HASTE_ALL: add(out.pct, 'haste', base); break;
       case A_MOD_MASTERY_PCT: add(out.pct, 'mastery', base); break;
       case A_MOD_VERSATILITY_PCT: add(out.pct, 'vers', base); break;

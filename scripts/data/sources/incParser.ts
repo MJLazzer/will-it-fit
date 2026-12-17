@@ -21,10 +21,14 @@ export function parseIncArray(text: string, name: string, stdArray: boolean): In
   return v;
 }
 
+const declRe = (name: string) => new RegExp(`\\b${name}\\b\\s*(\\[|\\{|=)`);
+
+/** Whether `text` declares an array called `name`. */
+export const hasIncArray = (text: string, name: string): boolean => declRe(name).test(text);
+
 function findDecl(text: string, name: string): number {
   // Match the declaration, not a use: the name followed by `[`, ` {` or ` =`.
-  const re = new RegExp(`\\b${name}\\b\\s*(\\[|\\{|=)`, 'g');
-  const m = re.exec(text);
+  const m = declRe(name).exec(text);
   if (!m) throw new Error(`array ${name} not found`);
   return m.index;
 }

@@ -82,4 +82,12 @@ describe('validateSeasonData', () => {
     delete d.races[0].ratingMult;
     expect(validateSeasonData(d).ok).toBe(false);
   });
+
+  it.each(['items', 'tracks', 'specs', 'races', 'buffs', 'gems', 'enchants'])('rejects empty %s', (key) => {
+    const d = load();
+    d[key] = [];
+    const r = validateSeasonData(d);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.some((e) => e.includes(key) && e.includes('empty'))).toBe(true);
+  });
 });

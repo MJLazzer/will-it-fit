@@ -28,7 +28,7 @@ async function main() {
 
   const scaling = extractScaling(simc, ILVL_RANGE.min, ILVL_RANGE.max);
   const { items, catalyst, report: itemReport } = extractItems(simc, rb.items, rb.instances);
-  const charReport: CharacterReport = { unrepresentable: [], choiceNodeStatTalents: [] };
+  const charReport: CharacterReport = { unrepresentable: [], choiceNodeStatTalents: [], excludedSpecs: [] };
   const specs = extractSpecs(simc, charReport);
   const races = extractRaces(simc);
   const { buffs, notes: buffNotes } = extractBuffs(simc, maxLevel);
@@ -49,6 +49,12 @@ async function main() {
     socketAddableSlots: SOCKET_ADDABLE_SLOTS,
     ...extractTalentLayout(simc),
   };
+
+  // Raidbots stat allocations are only a fallback; using them means SimC item data is missing items: fail.
+  if (itemReport.allocFromRaidbots > 0) {
+    console.error(`${itemReport.allocFromRaidbots} items have no SimC stat allocation (Raidbots fallback used); refresh the SimC data`);
+    process.exit(1);
+  }
 
   const v = validateSeasonData(data);
   if (!v.ok) {
@@ -74,7 +80,7 @@ async function main() {
   console.log(`  items with a socket stat penalty: ${itemReport.socketPenaltyItems.length}`);
   console.log(`  spec-restricted items (specIds set): ${itemReport.specRestricted}`);
   console.log(`  class-restricted non-tier items (specIds set): ${itemReport.classRestricted}`);
-  for (const n of [...charReport.unrepresentable, ...buffNotes]) console.log(`  ${n}`);
+  for (const n of [...charReport.excludedSpecs, ...charReport.unrepresentable, ...buffNotes]) console.log(`  ${n}`);
   for (const n of charReport.choiceNodeStatTalents) console.log(`  stat talent skipped: ${n}`);
 }
 

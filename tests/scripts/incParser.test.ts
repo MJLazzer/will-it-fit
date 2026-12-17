@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseIncArray } from '../../scripts/data/sources/incParser';
+import { hasIncArray, parseIncArray } from '../../scripts/data/sources/incParser';
 
 const SRC = `
 // Curve points data
@@ -28,5 +28,14 @@ describe('parseIncArray', () => {
   });
   it('throws for an unknown array', () => {
     expect(() => parseIncArray(SRC, '__nope', false)).toThrow();
+  });
+  it('hasIncArray finds declarations only, not uses or longer names', () => {
+    const src = 'static item_t __chunk1[2] = { };\nconst auto* list[] = { __chunk1, __chunk10 };';
+    expect(hasIncArray(src, '__chunk1')).toBe(true);
+    expect(hasIncArray(src, '__chunk10')).toBe(false);
+    expect(hasIncArray(SRC, '__curve_point_data')).toBe(true);
+  });
+  it('propagates errors from a malformed array', () => {
+    expect(() => parseIncArray('static int __bad[] = { { 1, 2 ;', '__bad', false)).toThrow();
   });
 });

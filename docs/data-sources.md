@@ -141,6 +141,23 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
 | Wise Tails (food, 242290) | — | crit 22, vers 22 | "(32 * .7)" each = 22.4 |
 | Felberry Figs (food, 242294) | — | vers 45 | "(64 * .7)" = 44.8 |
 
+## Build guards
+
+`npm run data` fails if:
+- `validateSeasonData` fails. This includes an empty `items`, `tracks`, `specs`, `races`, `buffs`, `gems` or `enchants`.
+- Any item has to use the Raidbots stat fallback.
+- A mastery coefficient is out of range (see above).
+- A slot other than two_hand has no item for an armour type.
+- Any SimC parse error, including a broken `__item_data_chunkN`.
+
+## Confirmed: agility melee crit +5 %
+
+Enhancement, Brewmaster, Windwalker, Feral, Guardian, Havoc and Vengeance each have a spec spell "Critical Strikes"
+(157444 / 157445 / 157447 / 221351). It is passive and has one effect, `A_MOD_ALL_CRIT_CHANCE` 5. SimC applies it through
+`player_t::parse_passive_effects` for spec spells, and the shaman, monk and demon hunter modules look it up by name or id.
+Rogues have no such spell in the 12.1.7 data, so they get no +5. No 12.1.7 spell has both all-crit (290) and spell-crit (57),
+so nothing is counted twice; `spellStats` now ignores 57 when 290 is present, as a safeguard.
+
 ## Known gaps
 
 - **"Highest secondary stat" foods and feasts** (Champion's Bento, Blooming Feast, Quel'dorei Medley, Flora Frenzy,
@@ -154,8 +171,13 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
   Wild Guardian (Guardian, tiered).
 - **Conditional stat talents** are included at their base value: Seek Deliverance (only while Avenging Wrath is down),
   Ferociousness / Heart of the Ox / Shared Vessel (doubled while a summon is active). Alacrity uses value/10 per its tooltip.
-- **Mistweaver mastery coefficient** is 31.185 (effect #1 of Gust of Mists, as SimC uses); the character sheet may show a
-  different number. Task 11 must check MW, Holy Priest (0.908) and Augmentation (0.272).
+- **Mistweaver is not in `specs`.** Its mastery spell (Gust of Mists, 117907) has effect #1 sp_coeff 31.185, which is a heal
+  coefficient, not a stat-sheet value (8 base points would be 249 %). Its tooltip shows only a heal from spell 191894, and SimC
+  does not model MW mastery, so no source gives the real coefficient. The build checks every coefficient against 0.2–5 and fails
+  on any other out-of-range spec unless it is listed in `SPECS_WITHOUT_MASTERY_COEF` (season-config.ts).
+- Holy Priest (0.908) and Augmentation (0.272) are in range. Wowhead tooltips (2026-12-17) show the integer-rounded effect
+  values at the 8 base points: Echo of Light "7.0%" (8 × 0.908 = 7.3), Unshackled Fury "11.0%" (8 × 1.4 = 11.2).
+  For Augmentation, the tooltip only shows effect #2 ("4.0%" = 8 × 0.5), so the 0.272 of effect #1 is unconfirmed: Task 11 should check it in game.
 - **Kith'ix Mythic item level**: wiki says 324 (Myth 3/6), Icy Veins says 344; maxIlvl 334 used.
 - **Ascendant Venomstones** (Voidforge, raises items to 331 / 344) are not modelled.
 - **Random-stat drops**: Venomous Abyss trash drops (random secondaries) and 13 crafted "Aetherlume" pieces (one random stat)

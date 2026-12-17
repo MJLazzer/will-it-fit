@@ -52,6 +52,11 @@ export function validateSeasonData(d: unknown): ValidationResult {
     if (!isInt(meta.maxLevel) || meta.maxLevel <= 0) err('meta.maxLevel: not a positive integer');
   }
 
+  // Every list the planner needs must have entries: an empty one means a source or extractor broke.
+  for (const k of ['items', 'tracks', 'specs', 'races', 'buffs', 'gems', 'enchants'] as const) {
+    if (Array.isArray(d[k]) && (d[k] as unknown[]).length === 0) err(`${k}: empty`);
+  }
+
   // items
   const ids = new Set<number>();
   for (const [i, it] of arr(d.items, 'items').entries()) {

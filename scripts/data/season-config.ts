@@ -169,3 +169,19 @@ export const RACES: { id: string; name: string; bits: number[] }[] = [
  * Alacrity (193539): "Haste increased by ${$s1/10}.1%".
  */
 export const STAT_EFFECT_SCALE: Record<number, number> = { 193539: 0.1 };
+
+/**
+ * Plausible range for a mastery coefficient (% per mastery point, effect #1 sp_coeff of the mastery spell).
+ * All 39 shipped specs fall in 0.27–3. Values outside are not stat-sheet coefficients and fail the build
+ * unless listed below.
+ */
+export const MASTERY_COEF_RANGE = { min: 0.2, max: 5 };
+
+/**
+ * Specs left out of season.json because their mastery coefficient cannot be sourced (spec id → reason).
+ * Mistweaver: Gust of Mists (117907) effect #1 sp_coeff is 31.185 (8 base points would be 249 %); its tooltip
+ * shows only a heal amount from spell 191894, and SimC does not model MW mastery, so no source gives the sheet value.
+ */
+export const SPECS_WITHOUT_MASTERY_COEF: Record<number, string> = {
+  270: 'Gust of Mists effect #1 sp_coeff 31.185 is not a stat-sheet coefficient; no source for the real one',
+};
