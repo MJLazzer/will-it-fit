@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Unbounded:wght@700;800&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+body{margin:0;background:#050506;color:#fff;font:14px/1.5 Manrope,sans-serif;padding:24px}
+.intro{max-width:1200px;margin:0 auto 20px}
+.intro h1{font:800 22px Manrope;margin:0 0 4px}.intro p{color:#9a9aa6;margin:0}
+.variants{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px;max-width:1200px;margin:0 auto}
+.v{border:2px solid #1d1d22;border-radius:18px;padding:18px;background:#0b0b0d;cursor:pointer;transition:border-color .15s}
+.v:hover{border-color:#34343c}.v.selected{border-color:#fff}
+.tag{display:inline-block;font:700 12px Manrope;color:#9a9aa6;margin-bottom:10px}
+.tag b{color:#fff;font-size:16px;margin-right:6px}
+.hero{border-radius:14px;padding:18px 16px;background:radial-gradient(120% 140% at 0% 0%,var(--glow) 0%,transparent 55%),#111114;margin-bottom:12px}
+.h{font-family:var(--hf);text-transform:uppercase;letter-spacing:.5px;line-height:1.05;margin:0}
+.hero .h{font-size:26px}.hero small{color:#a6a6b0}
+.card{background:#111114;border:1px solid #1e1e24;border-radius:14px;padding:14px;margin-bottom:12px}
+.card .h{font-size:14px;margin-bottom:10px;text-align:center}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:end;height:120px}
+.bar{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.fill{width:6px;border-radius:3px;background:var(--c)}
+.tgt{position:absolute;left:-3px;width:12px;height:2px;background:#fff}
+.lbl{position:absolute;left:12px;bottom:0;font-size:12px;line-height:1.2}
+.lbl b{font-weight:800;color:var(--c)}
+.row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #1e1e24}
+.row:first-of-type{border-top:0}
+.ic{width:36px;height:36px;border-radius:8px;border:2px solid var(--q);flex:none;background:#222 center/cover}
+.nm{font-weight:700;color:var(--q)}.sub{color:#8d8d98;font-size:12px}
+.il{margin-left:auto;font-weight:800}
+.btn{display:block;text-align:center;font-family:var(--hf);text-transform:uppercase;padding:12px;border-radius:12px;background:var(--acc);color:#000;font-size:14px}
+.ua{margin-top:12px;color:#8d8d98;font-size:12px}
+.ua .h{font-size:18px;color:#fff;margin-top:4px}
+</style></head><body>
+<div class="intro"><h1>Який стиль ближчий? Клікни на варіант</h1><p>Однакові дані в трьох варіантах. Іконки предметів справжні, з Wowhead. Знизу кожного варіанта той самий заголовок українською.</p></div>
+<div class="variants">
+
+<div class="v" data-choice="a" onclick="toggleSelect(this)" style="--hf:'Archivo Black',sans-serif;--acc:#2fe39a;--glow:rgba(47,227,154,.18)">
+ <div class="tag"><b>A</b>Як у murlok: Archivo Black + зелений</div>
+ <div class="hero"><p class="h">Will it fit?</p><small>Guardian Druid · Midnight S2</small></div>
+ <div class="card"><p class="h">Result vs target</p>
+  <div class="bars">
+   <div class="bar" style="--c:#c34dff"><div class="tgt" style="bottom:62%"></div><div class="fill" style="height:60%"></div><div class="lbl"><b>30.12%</b><br>Crit</div></div>
+   <div class="bar" style="--c:#ff8a1f"><div class="tgt" style="bottom:45%"></div><div class="fill" style="height:46%"></div><div class="lbl"><b>22.40%</b><br>Haste</div></div>
+   <div class="bar" style="--c:#fff"><div class="tgt" style="bottom:70%"></div><div class="fill" style="height:70%"></div><div class="lbl"><b>35.00%</b><br>Mastery</div></div>
+   <div class="bar" style="--c:#3bd5ff"><div class="fill" style="height:20%"></div><div class="lbl"><b>9.85%</b><br>Vers</div></div>
+  </div></div>
+ <div class="card"><p class="h">Gear</p>
+  <div class="row" style="--q:#a335ee"><div class="ic" style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/inv_helm_leather_raidrogueulatek_d_01.jpg)"></div><div><div class="nm">Shadow Hunter's Warmask</div><div class="sub">Head · The Venomous Abyss</div></div><div class="il">289</div></div>
+  <div class="row" style="--q:#a335ee"><div class="ic" style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/inv_121_jewelry_neck02_green.jpg)"></div><div><div class="nm">Sentinel's Vitriolic Chain</div><div class="sub">Neck · The Venomous Abyss</div></div><div class="il">289</div></div>
+  <div class="row" style="--q:#a335ee"><div class="ic" style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/inv_sword_1h_domanaar_b_01.jpg)"></div><div><div class="nm">Abyss Sabre</div><div class="sub">Main hand · Delves</div></div><div class="il">285</div></div>
+ </div>
+ <span class="btn">Find gear</span>
+ <div class="ua">Українською:<p class="h">Чи влізе? Підібрати спорядження</p></div>
+</div>
+
+<div class="v" data-choice="b" onclick="toggleSelect(this)" style="--hf:'Unbounded',sans-serif;--acc:#2fe39a;--glow:rgba(47,227,154,.18)">
+ <div class="tag"><b>B</b>Unbounded (є кирилиця) + зелений</div>
+ <div class="hero"><p class="h">Will it fit?</p><small>Guardian Druid · Midnight S2</small></div>
+ <div class="card"><p class="h">Result vs target</p>
+  <div class="bars">
+   <div class="bar" style="--c:#c34dff"><div class="tgt" style="bottom:62%"></div><div class="fill" style="height:60%"></div><div class="lbl"><b>30.12%</b><br>Crit</div></div>
+   <div class="bar" style="--c:#ff8a1f"><div class="tgt" style="bottom:45%"></div><div class="fill" style="height:46%"></div><div class="lbl"><b>22.40%</b><br>Haste</div></div>
+   <div class="bar" style="--c:#fff"><div class="tgt" style="bottom:70%"></div><div class="fill" style="height:70%"></div><div class="lbl"><b>35.00%</b><br>Mastery</div></div>
+   <div class="bar" style="--c:#3bd5ff"><div class="fill" style="height:20%"></div><div class="lbl"><b>9.85%</b><br>Vers</div></div>
+  </div></div>
+ <div class="card"><p class="h">Gear</p>
+  <div class="row" style="--q:#a335ee"><div class="ic" style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/inv_helm_leather_raidrogueulatek_d_01.jpg)"></div><div><div class="nm">Shadow Hunter's Warmask</div><div class="sub">Head · The Venomous Abyss</div></div><div class="il">289</div></div>
+  <div class="row" style="--q:#a335ee"><div class="ic" style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/inv_121_jewelry_neck02_green.jpg)"></div><div><div class="nm">Sentinel's Vitriolic Chain</div><div class="sub">Neck · The Venomous Abyss</div></div><div class="il">289</div></div>
+  <div class="row" style="--q:#a335ee"><div class="ic" style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/inv_sword_1h_domanaar_b_01.jpg)"></div><div><div class="nm">Abyss Sabre</div><div class="sub">Main hand · Delves</div></div><div class="il">285</div></div>
+ </div>
+ <span class="btn">Find gear</span>
+ <div class="ua">Українською:<p class="h">Чи влізе? Підібрати спорядження</p></div>
+</div>
+
+<div class="v" data-choice="c" onclick="toggleSelect(this)" style="--hf:'Unbounded',sans-serif;--acc:#ff7c0a;--glow:rgba(255,124,10,.22)">
+ <div class="tag"><b>C</b>Unbounded + колір твого класу (тут друїд)</div>
+ <div class="hero"><p class="h">Will it fit?</p><small>Guardian Druid · Midnight S2</small></div>
+ <div class="card"><p class="h">Result vs target</p>
+  <div class="bars">
+   <div class="bar" style="--c:#c34dff"><div class="tgt" style="bottom:62%"></div><div class="fill" style="height:60%"></div><div class="lbl"><b>30.12%</b><br>Crit</div></div>
+   <div class="bar" style="--c:#ff8a1f"><div class="tgt" style="bottom:45%"></div><div class="fill" style="height:46%"></div><div class="lbl"><b>22.40%</b><br>Haste</div></div>
+   <div class="bar" style="--c:#fff"><div class="tgt" style="bottom:70%"></div><div class="fill" style="height:70%"></div><div class="lbl"><b>35.00%</b><br>Mastery</div></div>
+   <div class="bar" style="--c:#3bd5ff"><div class="fill" style="height:20%"></div><div class="lbl"><b>9.85%</b><br>Vers</div></div>
+  </div></div>
+ <div class="card"><p class="h">Gear</p>
+  <div class="row" style="--q:#a335ee"><div class="ic" style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/inv_helm_leather_raidrogueulatek_d_01.jpg)"></div><div><div class="nm">Shadow Hunter's Warmask</div><div class="sub">Head · The Venomous Abyss</div></div><div class="il">289</div></div>
+  <div class="row" style="--q:#a335ee"><div class="ic" style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/inv_121_jewelry_neck02_green.jpg)"></div><div><div class="nm">Sentinel's Vitriolic Chain</div><div class="sub">Neck · The Venomous Abyss</div></div><div class="il">289</div></div>
+  <div class="row" style="--q:#a335ee"><div class="ic" style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/inv_sword_1h_domanaar_b_01.jpg)"></div><div><div class="nm">Abyss Sabre</div><div class="sub">Main hand · Delves</div></div><div class="il">285</div></div>
+ </div>
+ <span class="btn">Find gear</span>
+ <div class="ua">Українською:<p class="h">Чи влізе? Підібрати спорядження</p></div>
+</div>
+
+</div></body></html>
