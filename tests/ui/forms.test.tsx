@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { useState } from 'react';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { CharacterForm } from '../../src/ui/CharacterForm';
@@ -24,6 +25,8 @@ const data: SeasonData = {
     { id: 11, kind: 'food', name: 'Food B', rating: {}, pct: {} },
   ],
 };
+real.catalystCurrencyId = 3465;
+data.catalystCurrencyId = 3465;
 const inp = (o: Partial<Inputs> = {}): Inputs => ({ ...defaultInputs(), ...o });
 
 afterEach(cleanup);
@@ -57,6 +60,16 @@ describe('TargetsForm', () => {
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.change(f, { target: { value: '12,5' } });
     expect(onChange.mock.calls[0][0].targets).toEqual({ haste: 12.5 });
+  });
+  it('trailing separator is still being typed: no error, no onChange', () => {
+    const onChange = vi.fn();
+    render(<TargetsForm inputs={inp()} data={data} lang="en" onChange={onChange} />);
+    const f = screen.getByLabelText('Crit target (%)');
+    fireEvent.change(f, { target: { value: '30.' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(f, { target: { value: '30.5' } });
+    expect(onChange.mock.calls[0][0].targets).toEqual({ crit: 30.5 });
   });
   it('weights: empty = unset, negative rejected', () => {
     const onChange = vi.fn();
@@ -97,6 +110,7 @@ describe('CharacterForm', () => {
     expect(next.raceId).toBe('human');
     expect(next.simcText).toBe(normal);
     expect(next.loadout).toMatch(/^CgEA/);
+    expect(next.catalystCharges).toBe(5);
   });
   it('wishlist mode leaves catalyst charges alone', () => {
     const onChange = vi.fn();
@@ -144,6 +158,50 @@ describe('CharacterForm', () => {
     render(<CharacterForm inputs={inp({ specId: 72 })} data={real} lang="en" onChange={onChange} />);
     fireEvent.change(screen.getByLabelText('Talent loadout string'), { target: { value: s } });
     expect(onChange.mock.calls[0][0].loadout).toBe(s);
+  });
+});
+
+describe('CharacterForm loadout sync and validation', () => {
+  const method = readFileSync('tests/fixtures/talents/fury-slayer-method.txt', 'utf8').trim();
+  it('loadout box follows inputs.loadout after a paste / external change', () => {
+    const { rerender } = render(<CharacterForm inputs={inp()} data={data} lang="en" onChange={() => {}} />);
+    const box = screen.getByLabelText('Talent loadout string') as HTMLInputElement;
+    expect(box.value).toBe('');
+    rerender(<CharacterForm inputs={inp({ loadout: 'CgEAabc' })} data={data} lang="en" onChange={() => {}} />);
+    expect(box.value).toBe('CgEAabc');
+  });
+  it('paste through BagImport updates the box when parent applies onChange', () => {
+    function Host() {
+      const [i, setI] = useState(inp());
+      return <CharacterForm inputs={i} data={data} lang="en" onChange={setI} />;
+    }
+    render(<Host />);
+    fireEvent.change(screen.getByLabelText('SimC export'), { target: { value: normal } });
+    expect((screen.getByLabelText('Talent loadout string') as HTMLInputElement).value).toMatch(/^CgEA/);
+  });
+  it('without a spec, garbage is rejected', () => {
+    const onChange = vi.fn();
+    render(<CharacterForm inputs={inp()} data={real} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Talent loadout string'), { target: { value: 'garbage!!' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toBeTruthy();
+  });
+  it('without a spec, a valid string is accepted and sets the spec from its header', () => {
+    const onChange = vi.fn();
+    render(<CharacterForm inputs={inp()} data={real} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Talent loadout string'), { target: { value: method } });
+    expect(onChange.mock.calls[0][0].loadout).toBe(method);
+    expect(onChange.mock.calls[0][0].specId).toBe(72);
+  });
+  it('revalidates when the spec changes (stale error clears / note appears)', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<CharacterForm inputs={inp({ specId: 72 })} data={real} lang="en" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Talent loadout string'), { target: { value: 'bad!' } });
+    expect(screen.getByRole('alert')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Talent loadout string'), { target: { value: method } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    rerender(<CharacterForm inputs={inp({ specId: 71, loadout: method })} data={real} lang="en" onChange={onChange} />);
+    expect(screen.getByText(/different specialization/)).toBeTruthy();
   });
 });
 

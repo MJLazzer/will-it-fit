@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { decodeLoadout, LoadoutError } from '../core/talents';
 import { t, tf } from '../i18n';
 import { BagImport } from './BagImport';
@@ -8,31 +8,44 @@ export function CharacterForm(props: FormProps) {
   const { inputs, data, lang, onChange } = props;
   const specId = useId(), raceId = useId(), loadoutId = useId();
   const [loadoutText, setLoadoutText] = useState(inputs.loadout ?? '');
-  const [loadoutError, setLoadoutError] = useState<string | null>(null);
-  const [loadoutNote, setLoadoutNote] = useState<string | null>(null);
+
+  // Follow outside changes (SimC paste, restored state); typed-but-invalid text is not in inputs, so it survives.
+  useEffect(() => {
+    if (inputs.loadout !== null && inputs.loadout !== loadoutText.trim()) setLoadoutText(inputs.loadout);
+    if (inputs.loadout === null && loadoutText.trim() !== '' && check(loadoutText).error === null) setLoadoutText('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inputs.loadout]);
 
   // Specs present in the data, grouped by class (nothing assumes a fixed list).
   const classes = new Map<string, typeof data.specs>();
   for (const s of data.specs) classes.set(s.className, [...(classes.get(s.className) ?? []), s]);
 
+  /** Validity of a loadout string against the chosen spec, or against its own header spec when none is chosen. */
+  function check(raw: string): { error: string | null; note: string | null; headerSpec: number | null } {
+    const s = raw.trim();
+    const none = { error: null, note: null, headerSpec: null };
+    if (s === '') return none;
+    try {
+      const head = decodeLoadout(s, [], data.talentMaxRanks).specId;
+      const spec = data.specs.find((x) => x.id === (inputs.specId ?? head));
+      if (!spec) return { ...none, error: tf('loadoutInvalid', lang, { msg: t('loadoutUnknownSpec', lang) }) };
+      decodeLoadout(s, data.talentNodeOrder[spec.classId] ?? [], data.talentMaxRanks);
+      return { error: null, note: head !== spec.id ? t('loadoutOtherSpec', lang) : null, headerSpec: head };
+    } catch (e) {
+      return { ...none, error: tf('loadoutInvalid', lang, { msg: e instanceof LoadoutError ? e.message : String(e) }) };
+    }
+  }
+  const { error: loadoutError, note: loadoutNote } = useMemo(() => check(loadoutText),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [loadoutText, inputs.specId, data, lang]);
+
   const setLoadout = (raw: string) => {
     setLoadoutText(raw);
-    setLoadoutNote(null);
     const s = raw.trim();
-    if (s === '') { setLoadoutError(null); onChange({ ...inputs, loadout: null }); return; }
-    const spec = data.specs.find((x) => x.id === inputs.specId);
-    const order = spec ? data.talentNodeOrder[spec.classId] : undefined;
-    if (spec && order) {
-      try {
-        const decoded = decodeLoadout(s, order, data.talentMaxRanks);
-        if (decoded.specId !== spec.id) setLoadoutNote(t('loadoutOtherSpec', lang));
-      } catch (e) {
-        setLoadoutError(tf('loadoutInvalid', lang, { msg: e instanceof LoadoutError ? e.message : String(e) }));
-        return;
-      }
-    }
-    setLoadoutError(null);
-    onChange({ ...inputs, loadout: s });
+    if (s === '') { onChange({ ...inputs, loadout: null }); return; }
+    const r = check(raw);
+    if (r.error) return;
+    onChange({ ...inputs, loadout: s, specId: inputs.specId ?? r.headerSpec });
   };
 
   return (

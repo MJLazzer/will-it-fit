@@ -48,6 +48,7 @@ export function NumField({ label, value, parse, error, onValue, hint, after }: P
           onChange={(e) => {
             const raw = e.target.value;
             setText(raw);
+            if (/^\s*\d+[.,]\s*$/.test(raw)) { setBad(false); return; } // "30." is still being typed
             const p = parse(raw);
             setBad(!p.ok);
             if (p.ok) onValue(p.value);

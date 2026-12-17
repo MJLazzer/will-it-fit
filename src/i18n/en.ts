@@ -25,6 +25,7 @@ export const en = {
   loadout: 'Talent loadout string',
   loadoutHint: 'Optional. Export it from the talent window. Used for talent-based stat bonuses.',
   loadoutInvalid: 'Not a valid talent loadout string: {msg}',
+  loadoutUnknownSpec: 'its specialization is not in this season data',
   loadoutOtherSpec: 'This loadout is for a different specialization than the one chosen.',
   simcTitleOptional: 'SimC export (optional)',
   simcTitleBag: 'SimC export (needed for bag mode)',

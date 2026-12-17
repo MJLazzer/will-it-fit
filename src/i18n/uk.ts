@@ -2,7 +2,7 @@ import type { en } from './en';
 
 export const uk: Record<keyof typeof en, string> = {
   appTitle: 'WoW Stat Planner',
-  appSubtitle: 'Підбирає спорядження, яка найближче підходить до ваших цільових вторинних характеристик.',
+  appSubtitle: 'Підбирає спорядження, яке найближче підходить до ваших цільових вторинних характеристик.',
   loading: 'Завантажуємо дані сезону…',
   loadError: 'Не вдалося завантажити дані сезону',
   loadErrorHint: 'Подробиці:',
@@ -11,7 +11,7 @@ export const uk: Record<keyof typeof en, string> = {
   modeLabel: 'Режим',
   modeWishlist: 'Вішліст сезону',
   modeBag: 'Зі сумок',
-  modeWishlistHint: 'Вибір серед усього спорядження, доступної в цьому сезоні.',
+  modeWishlistHint: 'Вибір серед усього спорядження, доступного в цьому сезоні.',
   modeBagHint: 'Вибір серед предметів у ваших сумках (експорт SimC).',
   dataVersion: 'Дані',
   dataSeason: 'Сезон',
@@ -27,6 +27,7 @@ export const uk: Record<keyof typeof en, string> = {
   loadout: 'Рядок талантів',
   loadoutHint: 'Необов’язково. Експортуйте його з вікна талантів. Потрібен для бонусів характеристик від талантів.',
   loadoutInvalid: 'Некоректний рядок талантів: {msg}',
+  loadoutUnknownSpec: 'її спеціалізації немає в даних сезону',
   loadoutOtherSpec: 'Цей рядок талантів для іншої спеціалізації, ніж обрана.',
   simcTitleOptional: 'Експорт SimC (необов’язково)',
   simcTitleBag: 'Експорт SimC (потрібен для режиму «Зі сумок»)',
