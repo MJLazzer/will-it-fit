@@ -14,7 +14,7 @@ import { extractDr, extractRatingPerPct, extractScaling, maxLevelOf } from './ex
 import { extractItems } from './extract-items';
 import { extractRaces, extractSpecs, extractTalentLayout, type CharacterReport } from './extract-character';
 import { extractBuffs, extractEnchants, extractGems } from './extract-consumables';
-import { ILVL_RANGE, SEASON_ID, SIMC_BRANCH, SOCKET_ADDABLE_SLOTS, TRACKS } from './season-config';
+import { ILVL_RANGE, SEASON_ID, SIMC_BRANCH, SOCKET_ADDABLE_SLOTS, TRACKS, CATALYST_CURRENCY_ID } from './season-config';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT_DIR = join(ROOT, 'public', 'data');
@@ -47,6 +47,7 @@ async function main() {
     enchants: extractEnchants(simc, maxLevel),
     catalyst,
     socketAddableSlots: SOCKET_ADDABLE_SLOTS,
+    catalystCurrencyId: CATALYST_CURRENCY_ID,
     ...extractTalentLayout(simc),
   };
 

@@ -27,6 +27,7 @@ export interface SimcItem {
   position: Position | 'bag';
   slot: Slot;
   itemId: number;
+  /** Item level; 0 means unknown (no "# Name (ilvl)" comment in the export). */
   ilvl: number;
   name: string;
   bonusIds: number[];
@@ -43,12 +44,9 @@ export interface SimcProfile {
   equipped: SimcItem[];
   bags: SimcItem[];
   warnings: string[];
-  /** Season 2 catalyst charges (currency 3465, Venomblight Manaflux); undefined if the export has no such entry. */
-  catalystCharges?: number;
+  /** Currency id -> quantity from `# catalyst_currencies=`; `{}` if the line is absent or empty. The season's id is in SeasonData.catalystCurrencyId. */
+  catalystCurrencies: Record<number, number>;
 }
-
-/** Catalyst currency of Midnight Season 2. Earlier seasons used other ids (e.g. 3378). */
-export const CATALYST_CURRENCY_ID = 3465;
 
 const CLASSES = new Set([
   'warrior', 'paladin', 'hunter', 'rogue', 'priest', 'deathknight', 'shaman',
@@ -125,7 +123,7 @@ export function parseSimc(text: string): SimcProfile {
 
   const p: SimcProfile = {
     className: '', specName: '', race: '', level: 0, talents: null,
-    equipped: [], bags: [], warnings: [],
+    equipped: [], bags: [], warnings: [], catalystCurrencies: {},
   };
   let classFound = false;
   let section: Section = 'main';
@@ -150,7 +148,7 @@ export function parseSimc(text: string): SimcProfile {
       if (cc) {
         for (const entry of cc[1].split('/')) {
           const [id, qty] = entry.split(':').map(Number);
-          if (id === CATALYST_CURRENCY_ID && Number.isFinite(qty)) p.catalystCharges = qty;
+          if (Number.isInteger(id) && id > 0 && Number.isFinite(qty)) p.catalystCurrencies[id] = qty;
         }
         continue;
       }

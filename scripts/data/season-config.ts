@@ -59,6 +59,13 @@ export const CATALYST_INSTANCE = -100;
 export const CATALYST_TIER_SLOTS: Slot[] = ['head', 'shoulder', 'chest', 'hands', 'legs'];
 export const CATALYST_OFFPIECE_SLOTS: Slot[] = [];
 /** Miasmic Jewelbinder (spell 1309820): "Can be used on Helms, Bracers, or Belts." */
+/**
+ * Currency id of the catalyst charge currency (Midnight S2: Venomblight Manaflux, 3465).
+ * Source: simulationcraft/simc-addon issue #68 and warcraft.wiki.gg/wiki/Venomblight_Manaflux.
+ * The previous season (Dawnlight Manaflux) was 3378. Update each season.
+ */
+export const CATALYST_CURRENCY_ID = 3465;
+
 export const SOCKET_ADDABLE_SLOTS: Slot[] = ['head', 'wrist', 'waist'];
 /** ItemLimitCategory shared by all embellished items (Embellished, max 2). */
 export const EMBELLISH_LIMIT_CATEGORY = 512;

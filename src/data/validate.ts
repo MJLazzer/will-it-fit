@@ -199,6 +199,7 @@ export function validateSeasonData(d: unknown): ValidationResult {
   }
 
   slotList(d.socketAddableSlots, 'socketAddableSlots');
+  if (!isInt(d.catalystCurrencyId) || d.catalystCurrencyId <= 0) err('catalystCurrencyId: not a positive integer');
 
   if (!isObj(d.talentNodeOrder)) err('talentNodeOrder: missing');
   else for (const [cls, nodes] of Object.entries(d.talentNodeOrder)) {

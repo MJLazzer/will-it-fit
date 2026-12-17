@@ -54,12 +54,13 @@ describe('parseSimc normal export', () => {
   });
 
   it('ignores saved loadouts and other info lines, no warnings', () => {
-    expect(p.talents).not.toContain('Saved');
+    // The commented saved-loadout string must not replace the active talents line.
+    expect(p.talents).toBe(readFileSync('tests/fixtures/talents/fury-slayer-icyveins.txt', 'utf8').trim());
     expect(p.warnings).toEqual([]);
   });
 
   it('reads the Season 2 catalyst charge count', () => {
-    expect(p.catalystCharges).toBe(5);
+    expect(p.catalystCurrencies).toEqual({ 3465: 5 });
   });
 });
 
@@ -70,7 +71,7 @@ describe('parseSimc other shapes', () => {
     expect(p.equipped.find((i) => i.position === 'main_hand')!.itemId).toBe(250030);
     expect(p.equipped.find((i) => i.position === 'off_hand')!.itemId).toBe(250031);
     expect(p.bags.map((i) => i.slot)).toEqual(['main_hand', 'off_hand', 'off_hand']);
-    expect(p.catalystCharges).toBe(2);
+    expect(p.catalystCurrencies).toEqual({ 3465: 2 });
   });
 
   it('two-hander with no bag section: 15 equipped, empty bags, charges 0', () => {
@@ -78,7 +79,7 @@ describe('parseSimc other shapes', () => {
     expect(p.equipped).toHaveLength(15);
     expect(p.equipped.some((i) => i.position === 'off_hand')).toBe(false);
     expect(p.bags).toEqual([]);
-    expect(p.catalystCharges).toBe(0);
+    expect(p.catalystCurrencies).toEqual({ 3465: 0 });
   });
 
   it('a Gear from Bags header with no items gives empty bags', () => {
@@ -86,16 +87,17 @@ describe('parseSimc other shapes', () => {
     expect(p.bags).toEqual([]);
   });
 
-  it('no catalyst line: catalystCharges is undefined', () => {
-    const p = parseSimc(fx('bank'));
-    expect(p.catalystCharges).toBeUndefined();
+  it('no catalyst line gives {}', () => {
+    expect(parseSimc(fx('bank')).catalystCurrencies).toEqual({});
   });
 
-  it('ignores other seasons\' catalyst currencies', () => {
+  it('empty catalyst line gives {}', () => {
+    expect(parseSimc('mage="X"\nlevel=90\n#\n# catalyst_currencies=\n').catalystCurrencies).toEqual({});
+  });
+
+  it('keeps every currency id (the parser knows no seasons)', () => {
     const p = parseSimc('mage="X"\nlevel=90\n# catalyst_currencies=3378:7/3465:4\n');
-    expect(p.catalystCharges).toBe(4);
-    const q = parseSimc('mage="X"\nlevel=90\n# catalyst_currencies=3378:7\n');
-    expect(q.catalystCharges).toBeUndefined();
+    expect(p.catalystCurrencies).toEqual({ 3378: 7, 3465: 4 });
   });
 });
 

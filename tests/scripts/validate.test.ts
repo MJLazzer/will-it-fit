@@ -37,6 +37,16 @@ describe('validateSeasonData', () => {
     if (!r.ok) expect(r.errors.some((e) => e.includes('catalyst') && e.includes('finger'))).toBe(true);
   });
 
+  it('rejects a missing or non-positive catalystCurrencyId', () => {
+    for (const v of [undefined, 0, -1, 1.5, '3465']) {
+      const d = load();
+      d.catalystCurrencyId = v;
+      const r = validateSeasonData(d);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.errors.some((e) => e.includes('catalystCurrencyId'))).toBe(true);
+    }
+  });
+
   it('rejects non-objects without throwing', () => {
     expect(validateSeasonData(null).ok).toBe(false);
     expect(validateSeasonData('x').ok).toBe(false);
