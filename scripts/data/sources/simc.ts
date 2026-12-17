@@ -9,7 +9,7 @@ import { parseIncArray, type IncValue } from './incParser';
 const FILES = [
   'client_data_version', 'sc_scale_data', 'rand_prop_points', 'item_scaling', 'sc_spell_data',
   'specialization_spells', 'mastery_spells', 'racial_spells', 'trait_data', 'gem_data',
-  'spell_item_enchantment', 'permanent_enchant', 'item_data', 'item_effect',
+  'spell_item_enchantment', 'permanent_enchant', 'item_data', 'item_effect', 'spelltext_data',
 ] as const;
 type FileName = (typeof FILES)[number];
 
@@ -110,6 +110,11 @@ export class SimcData {
   specSpells(): { classId: number; specId: number; spellId: number; name: string }[] {
     return this.once('specspells', () => (parseIncArray(this.files.specialization_spells, '__specialization_spell_data', true) as IncValue[][])
       .map((r) => ({ classId: num(r[0]), specId: num(r[1]), spellId: num(r[2]), name: r[4] as string })));
+  }
+  /** Spell description text (spelltext_data.inc), spell id → description. */
+  spellText(): Map<number, string> {
+    return this.once('spelltext', () => new Map((parseIncArray(this.files.spelltext_data, '__spelltext_data', true) as IncValue[][])
+      .map((r) => [num(r[0]), String(r[1] ?? '')])));
   }
   masterySpells(): Map<number, number> {
     return this.once('mastery', () => new Map((parseIncArray(this.files.mastery_spells, '__mastery_spell_data', true) as IncValue[][])

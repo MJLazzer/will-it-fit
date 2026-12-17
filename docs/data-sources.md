@@ -39,6 +39,8 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
 | `meta.maxLevel` | SimC | length of `__combat_ratings` rows in `sc_scale_data.inc` |
 | `items[].id/name/slot/sockets/uniqueGroup/embellished/tierSetId` | Raidbots | `equippable-items.json`: `inventoryType` → slot, `socketInfo` → sockets, `uniqueEquipped` → `item:<id>`, `itemLimit.category == 512` (the shared "Embellished, 2" limit) → embellished, `itemSetId` of catalyst tier pieces → tierSetId |
 | `items[].alloc`, `primaryStats` | SimC | `item_data.inc` `__item_stats_data` (stat allocations; Raidbots only as fallback, used 0 times). ITEM_MOD 32 crit, 36 haste, 49 mastery, 40 vers; 3/4/5/71–74 primary |
+| `items[].specIds` | Raidbots | `specs` (client ItemSpec / ItemSpecOverride) intersected with the specs of `allowableClasses` (tier pieces = their class); unknown spec ids dropped; `null` when every spec qualifies |
+| `items[].mainHandOnly` | Raidbots | `inventoryType == 21` (INVTYPE_WEAPONMAINHAND) |
 | `items[].weaponType`, `armorType` | Raidbots | `itemClass`/`itemSubClass` (weapon subclass table in `season-config.ts`; shields → `shield`, held-in-off-hand → `held_in_off_hand`) |
 | `items[].sources` | Raidbots + config | `sources[].instanceId/encounterId` mapped through `SOURCES` in `season-config.ts`; tier pieces get the raid boss of the token that contains them (`contains`) |
 | `tracks` | config | [warcraft.wiki.gg Midnight Season 2](https://warcraft.wiki.gg/wiki/Midnight_Season_2) |
@@ -52,8 +54,9 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
 | `specs[].passivePct/passiveRatingMult` | SimC | `specialization_spells.inc`: passive spells' aura effects (subtypes in "Units" below) |
 | `specs[].statTalents` | SimC | `trait_data.inc` → talent spell → aura effects, same subtypes; only passive, unlimited-duration, non-stacking, form-independent spells on normal (non-choice, non-tiered) nodes |
 | `specs[].weapons`, `armorType`, `primaryStat` | config | class / spec rules (`SPECS`, `CLASSES` in `season-config.ts`) |
-| `races` | SimC | `racial_spells.inc` passive spells' aura effects; race bits from `util::race_id` (engine/util/util.cpp) |
+| `races` | SimC | `racial_spells.inc` passive spells' aura effects (`ratingMult` from `A_MOD_RATING_MULTIPLIER`, Human 0.02); race bits from `util::race_id` (engine/util/util.cpp) |
 | `buffs` (flasks) | SimC | `item_data.inc` + `item_effect.inc` → spell → `A_MOD_RATING` effect: `round(coeff × budget(ilvl) × CR_trinket(ilvl))` |
+| `buffs` (food) | SimC | food items (class 0 / subclass 5) → use spell tooltip in `spelltext_data.inc`, e.g. `gain ${$1219179s4*.9} Haste`; the referenced effect is `round(coeff × spell_scaling[-7][90] × 1.5 × factor)`; Hearty copies skipped |
 | `buffs` (raid) | SimC | Mark of the Wild (1126) and Skyfury (462854) aura effects |
 | `gems` | SimC | gem items in `item_data.inc` → `gem_data.inc` → `spell_item_enchantment.inc`: `round(spell_scaling[col][min(90, max_scaling_level)] × coeff)` (`item_database::item_enchantment_effect_stats`) |
 | `enchants` | SimC | `permanent_enchant.inc` ring tokens → `spell_item_enchantment.inc` (same formula) |
@@ -95,7 +98,11 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
 - `weapons.mainHandTypes` lists every weapon type the spec may hold in the main hand *or* as its two-hander; `offHandTypes`
   every type for the off hand (one-handers for dual wielders, `shield` / `held_in_off_hand` for others).
   One-hand weapons have `slot: 'main_hand'` and may go in the off hand when their type is in `offHandTypes`.
-- A tier item's class = the class whose `catalyst.byClass` lists its id.
+- A tier item's class = the class whose `catalyst.byClass` lists its id; its `specIds` are that class's specs.
+- `specIds` for trinkets and some weapons comes from the client's loot-specialization tables (ItemSpec): the game drops them
+  only for those specs. Treat a spec not in the list as "cannot use" (the item is not meant for it).
+- `mainHandOnly: true` one-handers cannot go in the off hand (currently one item: Aman'muso, Warlord's Vengeance).
+- `race.ratingMult` works like `passiveRatingMult` (fraction of rating).
 - Gems, enchants and flasks exist in two crafting qualities; names end in "(Tier 1)" / "(Tier 2)".
   `GemDef.id` = gem item id (SimC `gem_id=`), `EnchantDef.id` = SpellItemEnchantment id (SimC `enchant_id=`), flask `BuffDef.id` = item id, raid buff id = spell id.
 
@@ -130,14 +137,18 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
 | Sentinel's Vitriolic Chain (neck, 268250) | 341 | haste 323, crit 99 | haste 323, crit 99 |
 | Flawless Deadly Garnet (gem, 240904 / 240903) | — | crit 17 / 15 | 17 / 15 |
 | Flask of the Shattered Sun (241326 / 241327) | 295 / 278 | crit 165 / 152 | 165 / 152 |
+| Tasty Smoked Tetra (food, 242278) | — | crit 58 | "(64 * .9)" = 57.6 |
+| Wise Tails (food, 242290) | — | crit 22, vers 22 | "(32 * .7)" each = 22.4 |
+| Felberry Figs (food, 242294) | — | vers 45 | "(64 * .7)" = 44.8 |
 
 ## Known gaps
 
-- **Food** (`buffs` kind `food`): none. Well Fed values use per-food multipliers that exist only in spell description
-  variables (Wowhead shows "(64 * .9) Critical Strike"), which SimC's data does not carry.
-- **Human "The Human Spirit"**: +2 % to all secondary ratings (spell 20598, `A_MOD_RATING_MULTIPLIER`). `RaceDef` has no
-  rating-multiplier field, so it is missing from `races`.
-- **Night Elf "Touch of Elune"**: +1 % haste at night / crit by day, time-dependent; not included.
+- **"Highest secondary stat" foods and feasts** (Champion's Bento, Blooming Feast, Quel'dorei Medley, Flora Frenzy,
+  Venom-Spiced Cutlets, Puffer Plate, Sweet-And-Sour Skewers, ...: 64 of the highest secondary) are left out: `BuffDef` has
+  fixed stats only. They are worth more than the fixed foods (58 / 22+22), so a later `BuffDef` kind for them would help.
+- **Food rounding**: the game shows `round(64.2 × 0.9)`; whether the server rounds before or after the factor is unknown
+  (same result for every current food).
+- **Night Elf "Touch of Elune"**: +1 % haste at night (spell 154797) or +1 % crit by day (154796). It depends on the time of day, so a constant `RaceDef` cannot hold it; not included.
 - **Stat talents on choice or tiered nodes** are skipped, because a node rank does not tell which option was taken:
   The Bell Tolls (BM, MM), On Target (MM), Canny Strikes (Assassination), Thief's Versatility (Outlaw), Cyclone's Drift (WW),
   Wild Guardian (Guardian, tiered).
@@ -147,9 +158,5 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
   different number. Task 11 must check MW, Holy Priest (0.908) and Augmentation (0.272).
 - **Kith'ix Mythic item level**: wiki says 324 (Myth 3/6), Icy Veins says 344; maxIlvl 334 used.
 - **Ascendant Venomstones** (Voidforge, raises items to 331 / 344) are not modelled.
-- **Spec-restricted items**: 68 season items (mostly trinkets and two-handers) are limited to certain specs in game;
-  `ItemDef` has no field for it.
 - **Random-stat drops**: Venomous Abyss trash drops (random secondaries) and 13 crafted "Aetherlume" pieces (one random stat)
   are left out.
-- **Main-hand-only weapons** (INVTYPE_WEAPONMAINHAND) share `slot: 'main_hand'` with one-handers; nothing marks that they
-  cannot go in the off hand.

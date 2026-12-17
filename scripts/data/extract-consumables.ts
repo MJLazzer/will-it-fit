@@ -1,7 +1,7 @@
 /** Gems, ring enchants, flasks and raid buffs. */
 import type { BuffDef, EnchantDef, GemDef, StatVector } from '../../src/core/types';
 import type { SimcData } from './sources/simc';
-import { enchantAmount, isEmpty, ITEM_MOD_STAT, itemScaledAmount, spellStats, statsInRatingMask } from './spell-stats';
+import { enchantAmount, isEmpty, ITEM_MOD_STAT, itemScaledAmount, SCALE_COLUMN, spellStats, statsInRatingMask } from './spell-stats';
 import { FLASK_NAMES, GEM_NAME, RAID_BUFF_SPELLS, RING_ENCHANT_TOKENS } from './season-config';
 
 const ITEM_ENCHANTMENT_STAT = 5;
@@ -52,7 +52,7 @@ export function extractEnchants(simc: SimcData, level: number): EnchantDef[] {
     .sort((a, b) => a.id - b.id);
 }
 
-export function extractBuffs(simc: SimcData): { buffs: BuffDef[]; notes: string[] } {
+export function extractBuffs(simc: SimcData, level: number): { buffs: BuffDef[]; notes: string[] } {
   const notes: string[] = [];
   const spells = simc.spells();
   const buffs: BuffDef[] = [];
@@ -73,6 +73,8 @@ export function extractBuffs(simc: SimcData): { buffs: BuffDef[]; notes: string[
     buffs.push({ id: f.id, kind: 'flask', name: names.get(f)!, rating, pct: {} });
   }
 
+  buffs.push(...extractFoods(simc, level, notes));
+
   for (const id of RAID_BUFF_SPELLS) {
     const sp = spells.get(id);
     if (!sp) throw new Error(`raid buff spell ${id} missing`);
@@ -80,4 +82,52 @@ export function extractBuffs(simc: SimcData): { buffs: BuffDef[]; notes: string[
     buffs.push({ id, kind: 'raid', name: sp.name, rating: st.ratingFlat, pct: st.pct });
   }
   return { buffs: buffs.sort((a, b) => a.kind.localeCompare(b.kind) || a.id - b.id), notes };
+}
+
+const ITEM_CLASS_CONSUMABLE = 0, ITEM_SUBCLASS_FOOD = 5;
+const STAT_NAME: Record<string, keyof StatVector> = { 'Critical Strike': 'crit', Haste: 'haste', Mastery: 'mastery', Versatility: 'vers' };
+/** A stat term in a food tooltip: "${$1219179s4*.9} Critical Strike" or "$1219179s4 Haste". */
+const FOOD_TERM = /(?:\$\{\$(\d+)s(\d+)(?:\*([\d.]+))?\}|\$(\d+)s(\d+)) (Critical Strike|Haste|Mastery|Versatility)\b/g;
+/**
+ * spelleffect_data_t::average(player, level) for the shared Well Fed value spell. Scaling class -7 gets a
+ * combat rating multiplier; for player-scaled (not item-scaled) spells the game uses 1.5 (SimC comment in
+ * spell_data.cpp; matches Wowhead: Tasty Smoked Tetra "64 * .9", Wise Tails "32 * .7"; the ilvl-90 table value 1.518 would give 65).
+ */
+function playerScaledValue(simc: SimcData, spellId: number, effectNo: number, level: number): number {
+  const sp = simc.spells().get(spellId);
+  const e = sp?.effects.find((x) => x.index === effectNo - 1);
+  if (!sp || !e) throw new Error(`food value spell ${spellId} effect ${effectNo} missing`);
+  if (!e.mCoeff || e.scalingType === 0) return e.baseValue;
+  const lvl = sp.maxScalingLevel && level > sp.maxScalingLevel ? sp.maxScalingLevel : level;
+  const col = SCALE_COLUMN[e.scalingType] ?? e.scalingType;
+  return e.mCoeff * simc.spellScaling()[col][lvl - 1] * (e.scalingType === -7 ? 1.5 : 1);
+}
+
+/**
+ * Secondary-stat foods of the current expansion: the Well Fed amounts live only in the food spell's tooltip
+ * ("gain ${$1219179s4*.9} Haste"), so the tooltip formula is evaluated against spell 1219179's scaled effects.
+ * "Hearty" copies (same stats) and foods that give "your highest secondary stat" are left out (see docs).
+ */
+function extractFoods(simc: SimcData, level: number, notes: string[]): BuffDef[] {
+  const text = simc.spellText();
+  const out: BuffDef[] = [];
+  let highest = 0;
+  for (const it of simc.items().values()) {
+    if (it.itemClass !== ITEM_CLASS_CONSUMABLE || it.subclass !== ITEM_SUBCLASS_FOOD || it.level < level || it.name.startsWith('Hearty ')) continue;
+    for (const spellId of simc.itemEffects().get(it.id) ?? []) {
+      const t = text.get(spellId) ?? '';
+      if (/highest secondary stat/.test(t)) { highest++; continue; }
+      const rating: Partial<StatVector> = {};
+      for (const m of t.matchAll(FOOD_TERM)) {
+        // Current-expansion foods only: their value spell scales up to the max level (older foods stop earlier).
+        if ((simc.spells().get(Number(m[1] ?? m[4]))?.maxScalingLevel ?? 0) < level) continue;
+        const v = playerScaledValue(simc, Number(m[1] ?? m[4]), Number(m[2] ?? m[5]), level) * Number(m[3] ?? 1);
+        const st = STAT_NAME[m[6]];
+        rating[st] = (rating[st] ?? 0) + Math.round(v);
+      }
+      if (!isEmpty(rating)) out.push({ id: it.id, kind: 'food', name: it.name, rating, pct: {} });
+    }
+  }
+  if (highest) notes.push(`${highest} "highest secondary stat" foods skipped (BuffDef cannot express them)`);
+  return out.sort((a, b) => a.id - b.id);
 }

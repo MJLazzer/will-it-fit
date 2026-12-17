@@ -30,8 +30,8 @@ async function main() {
   const { items, catalyst, report: itemReport } = extractItems(simc, rb.items, rb.instances);
   const charReport: CharacterReport = { unrepresentable: [], choiceNodeStatTalents: [] };
   const specs = extractSpecs(simc, charReport);
-  const races = extractRaces(simc, charReport);
-  const { buffs, notes: buffNotes } = extractBuffs(simc);
+  const races = extractRaces(simc);
+  const { buffs, notes: buffNotes } = extractBuffs(simc, maxLevel);
 
   const data: SeasonData = {
     meta: { season: SEASON_ID, patch: simc.wowVersion, generatedAt: new Date().toISOString(), maxLevel },
@@ -72,8 +72,8 @@ async function main() {
   for (const [why, list] of Object.entries(itemReport.skipped)) console.log(`  skipped ${list.length} items: ${why}`);
   console.log(`  items with SimC alloc missing (Raidbots used): ${itemReport.allocFromRaidbots}`);
   console.log(`  items with a socket stat penalty: ${itemReport.socketPenaltyItems.length}`);
-  console.log(`  spec-restricted items (ItemDef has no spec field): ${itemReport.specRestricted}`);
-  console.log(`  class-restricted non-tier items (ItemDef has no class field): ${itemReport.classRestricted}`);
+  console.log(`  spec-restricted items (specIds set): ${itemReport.specRestricted}`);
+  console.log(`  class-restricted non-tier items (specIds set): ${itemReport.classRestricted}`);
   for (const n of [...charReport.unrepresentable, ...buffNotes]) console.log(`  ${n}`);
   for (const n of charReport.choiceNodeStatTalents) console.log(`  stat talent skipped: ${n}`);
 }
@@ -89,6 +89,7 @@ function printSummary(d: SeasonData, bytes: number) {
   const usable = (it: ItemDef, a: ArmorType) => d.specs.some((s) =>
     s.armorType === a
     && (it.armorType === null || it.armorType === a)
+    && (it.specIds === null || it.specIds.includes(s.id))
     && (it.primaryStats.length === 0 || it.primaryStats.includes(s.primaryStat))
     && (it.weaponType === null || s.weapons.mainHandTypes.includes(it.weaponType) || s.weapons.offHandTypes.includes(it.weaponType)));
   console.log(`\n  ${'slot'.padEnd(10)} ${'total'.padStart(5)} ${armors.map((a) => a.padStart(8)).join('')}`);

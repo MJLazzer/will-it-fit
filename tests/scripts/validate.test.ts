@@ -48,4 +48,38 @@ describe('validateSeasonData', () => {
     d.scaling.slotBudgetKey.head = '9';
     expect(validateSeasonData(d).ok).toBe(false);
   });
+
+  it('rejects an item without specIds or with a non-integer spec id', () => {
+    const d = load();
+    delete d.items[0].specIds;
+    d.items[2].specIds = [71, 'x'];
+    const r = validateSeasonData(d);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.errors.some((e) => e.includes('1001') && e.includes('specIds'))).toBe(true);
+      expect(r.errors.some((e) => e.includes('1003') && e.includes('specIds'))).toBe(true);
+    }
+  });
+
+  it('rejects mainHandOnly that is not boolean or set on a non-main-hand item', () => {
+    const d = load();
+    d.items[0].mainHandOnly = 'yes';
+    d.items[1].mainHandOnly = true;
+    const r = validateSeasonData(d);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.errors.some((e) => e.includes('1001') && e.includes('mainHandOnly'))).toBe(true);
+      expect(r.errors.some((e) => e.includes('1002') && e.includes('mainHandOnly'))).toBe(true);
+    }
+  });
+
+  it('rejects a race without ratingMult or with a bad value', () => {
+    const d = load();
+    d.races[0].ratingMult = { crit: '0.02' };
+    const r = validateSeasonData(d);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.some((e) => e.includes('human') && e.includes('ratingMult'))).toBe(true);
+    delete d.races[0].ratingMult;
+    expect(validateSeasonData(d).ok).toBe(false);
+  });
 });

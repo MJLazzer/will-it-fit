@@ -5,7 +5,7 @@ import type { SimcData } from './sources/simc';
 import { ITEM_MOD_STAT } from './spell-stats';
 import {
   CATALYST_INSTANCE, CATALYST_OFFPIECE_SLOTS, CATALYST_TIER_SLOTS, EMBELLISH_LIMIT_CATEGORY, HELD_TYPE, SHIELD_TYPE,
-  SOURCES, WEAPON_SUBCLASS, type SourceRule,
+  SOURCES, SPECS, WEAPON_SUBCLASS, type SourceRule,
 } from './season-config';
 
 /** INVTYPE_* → slot. 26 (ranged right) is a wand → main hand, otherwise gun/crossbow → two hand. */
@@ -24,6 +24,20 @@ const RANDOM_STAT_1 = 24, RANDOM_STAT_2 = 25;
 const WAND = 19;
 
 export interface ItemReport { skipped: Record<string, string[]>; allocFromRaidbots: number; socketPenaltyItems: string[]; specRestricted: number; classRestricted: number; }
+
+const INVTYPE_WEAPONMAINHAND = 21;
+const ALL_SPECS = Object.keys(SPECS).map(Number).sort((a, b) => a - b);
+
+/**
+ * Specs that may use the item: Raidbots `specs` (client ItemSpec / ItemSpecOverride) intersected with the specs of
+ * `allowableClasses` (tier pieces). Unknown spec ids (e.g. starter specs) are dropped; null when every spec may use it.
+ */
+function allowedSpecs(it: RbItem): number[] | null {
+  let ids = ALL_SPECS;
+  if (it.specs?.length) ids = ids.filter((id) => it.specs!.includes(id));
+  if (it.allowableClasses?.length) ids = ids.filter((id) => it.allowableClasses!.includes(SPECS[id].classId));
+  return ids.length === ALL_SPECS.length ? null : ids;
+}
 
 export function slotOf(it: { inventoryType?: number; itemClass: number; itemSubClass: number }): Slot | null {
   if (it.inventoryType === 26 && it.itemClass === 2 && it.itemSubClass === WAND) return 'main_hand';
@@ -123,6 +137,7 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
     const armorType = it.itemClass === 4 && ARMOR_SLOTS.includes(slot) ? ARMOR_SUBCLASS[it.itemSubClass] ?? null : null;
     if (it.specs?.length) report.specRestricted++;
     if (it.allowableClasses?.length && !isTier) report.classRestricted++;
+    const specIds = allowedSpecs(it);
 
     items.push({
       id: it.id, name: it.name, slot, armorType, weaponType, primaryStats, alloc,
@@ -130,7 +145,8 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
       uniqueGroup: it.uniqueEquipped ? `item:${it.id}` : null,
       embellished: it.itemLimit?.category === EMBELLISH_LIMIT_CATEGORY,
       tierSetId: isTier ? it.itemSetId! : null,
-      sources, crafted,
+      sources, crafted, specIds,
+      mainHandOnly: it.inventoryType === INVTYPE_WEAPONMAINHAND,
     });
   }
   items.sort((a, b) => a.id - b.id);

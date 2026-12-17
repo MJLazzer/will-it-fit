@@ -71,6 +71,9 @@ export function validateSeasonData(d: unknown): ValidationResult {
     if (typeof it.embellished !== 'boolean') err(`${w}: embellished not boolean`);
     if (it.tierSetId !== null && !isInt(it.tierSetId)) err(`${w}: bad tierSetId`);
     if (typeof it.crafted !== 'boolean') err(`${w}: crafted not boolean`);
+    if (it.specIds !== null && !(Array.isArray(it.specIds) && it.specIds.length > 0 && it.specIds.every(isInt))) err(`${w}: specIds must be null or non-empty integers`);
+    if (typeof it.mainHandOnly !== 'boolean') err(`${w}: mainHandOnly not boolean`);
+    else if (it.mainHandOnly && it.slot !== 'main_hand') err(`${w}: mainHandOnly on a ${String(it.slot)} item`);
     const srcs = arr(it.sources, `${w}.sources`);
     if (srcs.length === 0) err(`${w}: no sources`);
     for (const s of srcs) {
@@ -149,6 +152,7 @@ export function validateSeasonData(d: unknown): ValidationResult {
     if (!isObj(r) || !isStr(r.id) || !isStr(r.name)) { err(`races[${i}]: bad id/name`); continue; }
     statVec(r.pct, `race ${r.id}.pct`, false);
     statVec(r.ratingFlat, `race ${r.id}.ratingFlat`, false);
+    statVec(r.ratingMult, `race ${r.id}.ratingMult`, false);
   }
 
   for (const [i, b] of arr(d.buffs, 'buffs').entries()) {

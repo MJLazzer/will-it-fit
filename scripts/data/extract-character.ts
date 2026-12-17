@@ -78,11 +78,11 @@ function traitAppliesTo(t: Trait, specId: number): boolean {
   return false;
 }
 
-export function extractRaces(simc: SimcData, report: CharacterReport): RaceDef[] {
+export function extractRaces(simc: SimcData): RaceDef[] {
   const spells = simc.spells();
   return RACES.map((r) => {
     const mask = r.bits.reduce((m, b) => m | (1n << BigInt(b - 1)), 0n);
-    const pct: Partial<StatVector> = {}, ratingFlat: Partial<StatVector> = {};
+    const pct: Partial<StatVector> = {}, ratingFlat: Partial<StatVector> = {}, ratingMult: Partial<StatVector> = {};
     const seen = new Set<number>();
     for (const rs of simc.racialSpells()) {
       if ((rs.raceMask & mask) === 0n || seen.has(rs.spellId)) continue;
@@ -92,9 +92,9 @@ export function extractRaces(simc: SimcData, report: CharacterReport): RaceDef[]
       const st = spellStats(sp);
       merge(pct, st.pct);
       merge(ratingFlat, st.ratingFlat);
-      if (!isEmpty(st.ratingMult)) report.unrepresentable.push(`race ${r.id} ${sp.name}: rating multiplier ${JSON.stringify(st.ratingMult)} (RaceDef has no rating multiplier field)`);
+      merge(ratingMult, st.ratingMult);
     }
-    return { id: r.id, name: r.name, pct, ratingFlat };
+    return { id: r.id, name: r.name, pct, ratingFlat, ratingMult };
   });
 }
 

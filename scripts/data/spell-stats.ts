@@ -47,7 +47,7 @@ export const isEmpty = (v: Partial<StatVector>) => Object.keys(v).length === 0;
 export const hasStats = (s: SpellStats) => !isEmpty(s.pct) || !isEmpty(s.ratingMult) || !isEmpty(s.ratingFlat);
 
 /** util::class_id() for the negative "special scale" classes used by spell / enchant scaling. */
-const SCALE_COLUMN: Record<number, number> = { [-1]: 14, [-2]: 15, [-3]: 16, [-4]: 17, [-5]: 18, [-6]: 19, [-7]: 14, [-8]: 20, [-9]: 21, [-10]: 22 };
+export const SCALE_COLUMN: Record<number, number> = { [-1]: 14, [-2]: 15, [-3]: 16, [-4]: 17, [-5]: 18, [-6]: 19, [-7]: 14, [-8]: 20, [-9]: 21, [-10]: 22 };
 
 /**
  * Value of a scaled item enchantment / gem stat (item_database::item_enchantment_effect_stats):

@@ -9,12 +9,12 @@ export type ArmorType = 'cloth'|'leather'|'mail'|'plate';
 export type PrimaryStat = 'str'|'agi'|'int';
 
 export interface ItemSource { kind: 'raid'|'dungeon'|'delve'|'crafted'|'pvp'|'other'; name: string; boss?: string; maxIlvl: number; vaultIlvl?: number; }
-export interface ItemDef { id: number; name: string; slot: Slot; armorType: ArmorType | null; weaponType: string | null; primaryStats: PrimaryStat[]; alloc: Partial<StatVector>; sockets: number; uniqueGroup: string | null; embellished: boolean; tierSetId: number | null; sources: ItemSource[]; crafted: boolean; }
+export interface ItemDef { id: number; name: string; slot: Slot; armorType: ArmorType | null; weaponType: string | null; primaryStats: PrimaryStat[]; alloc: Partial<StatVector>; sockets: number; uniqueGroup: string | null; embellished: boolean; tierSetId: number | null; sources: ItemSource[]; crafted: boolean; /** Specs that can use it; null = no spec restriction. */ specIds: number[] | null; /** One-hander that only fits the main hand. */ mainHandOnly: boolean; }
 export interface Track { id: string; name: string; ilvls: number[]; }
 export interface ScalingTables { budget: Record<number, Record<string, number>>; crMultiplier: Record<number, Record<'armor'|'jewelry'|'trinket'|'weapon', number>>; slotBudgetKey: Record<Slot, string>; }
 export interface DrBracket { fromPct: number; penalty: number; }
 export interface SpecDef { id: number; classId: number; className: string; name: string; armorType: ArmorType; primaryStat: PrimaryStat; basePct: StatVector; masteryCoef: number; passivePct: Partial<StatVector>; passiveRatingMult: Partial<StatVector>; weapons: { twoHand: boolean; dualWield: boolean; titansGrip: boolean; offHandTypes: string[]; mainHandTypes: string[]; }; statTalents: { nodeId: number; perRankPct: Partial<StatVector>; perRankRatingMult?: Partial<StatVector>; }[]; }
-export interface RaceDef { id: string; name: string; pct: Partial<StatVector>; ratingFlat: Partial<StatVector>; }
+export interface RaceDef { id: string; name: string; pct: Partial<StatVector>; ratingFlat: Partial<StatVector>; /** Fraction added to rating from gear etc. (Human 0.02). */ ratingMult: Partial<StatVector>; }
 export interface BuffDef { id: number; kind: 'flask'|'food'|'raid'; name: string; rating: Partial<StatVector>; pct: Partial<StatVector>; }
 export interface GemDef { id: number; name: string; rating: Partial<StatVector>; uniqueLimit: number | null; }
 export interface EnchantDef { id: number; name: string; slot: Slot; rating: Partial<StatVector>; }
