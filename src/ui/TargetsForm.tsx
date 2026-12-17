@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { STATS, type Stat, type SeasonData } from '../core/types';
 import { t, tf, type Lang } from '../i18n';
 import type { Key } from '../i18n';
-import { currentPercents } from './derive';
+import { currentMissesConsumables, currentPercents } from './derive';
+import { AccuracyNotes } from './AccuracyNotes';
 import { NumField, numberParser } from './NumField';
 import type { Inputs } from './state';
 
@@ -57,6 +58,10 @@ export function TargetsForm({ inputs, data, lang, onChange }: FormProps) {
           );
         })}
       </div>
+      {current && currentMissesConsumables(inputs) && (
+        <small className="field-hint" data-testid="current-buffs-hint">{t('currentNoConsumables', lang)}</small>
+      )}
+      <AccuracyNotes inputs={inputs} data={data} lang={lang} />
       <p className="hint">{t('weightHint', lang)}</p>
     </section>
   );

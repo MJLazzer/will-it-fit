@@ -93,3 +93,14 @@ describe('SolvePanel: a stale result shows the inputs it was computed from', () 
     expect(row).not.toMatch(/25\.00%/);
   });
 });
+
+describe('SolvePanel: talent warning next to the results', () => {
+  it('shown with a result computed without talents', () => {
+    const workers: FakeWorker[] = [];
+    render(<Harness initial={base()} workers={workers} />);
+    expect(screen.queryByText(/may differ from the game/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+    act(() => workers[0].onmessage!({ data: { type: 'result', result: fakeResult } } as MessageEvent));
+    expect(screen.getByText(/may differ from the game/)).toBeTruthy();
+  });
+});

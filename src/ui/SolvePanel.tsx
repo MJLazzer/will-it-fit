@@ -5,6 +5,7 @@ import { t, tf, type Lang } from '../i18n';
 import { tryParseSimc } from './derive';
 import { equippedAvgIlvl, lockLabel, sameInputs } from './problem';
 import { POS_KEY, Results } from './Results';
+import { AccuracyNotes } from './AccuracyNotes';
 import { createSolverWorker, useSolve, type WorkerLike } from './useSolve';
 import type { Inputs } from './state';
 
@@ -86,6 +87,7 @@ export function SolvePanel(props: Props) {
         <LockedItems {...props} />
       </section>
       {stale && <p className="banner warn" role="status">{t('staleResult', lang)}</p>}
+      {result && <AccuracyNotes inputs={shown} data={data} lang={lang} />}
       {result && <Results result={result} inputs={shown} locked={inputs.locked} lang={lang} onChange={onChange} ignored={ignored} equippedAvgIlvl={equippedAvg} />}
     </>
   );

@@ -61,6 +61,7 @@ export function CharacterForm(props: FormProps) {
             <optgroup key={cls} label={cls}>{specs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
           ))}
         </select>
+        <small className="field-hint">{t('notSupportedYet', lang)}</small>
       </div>
       <div className="field">
         <label htmlFor={raceId}>{t('race', lang)}</label>
