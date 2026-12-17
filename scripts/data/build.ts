@@ -1,0 +1,108 @@
+/**
+ * Data pipeline: `npm run data` (add `-- --refresh` to re-download sources).
+ * Writes public/data/<season>/season.json and public/data/index.json. See docs/data-sources.md.
+ * Uses only keyless sources (SimulationCraft on GitHub, Raidbots static data); no Blizzard API credentials needed.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { ArmorType, ItemDef, SeasonData, Slot } from '../../src/core/types';
+import { validateSeasonData } from './validate';
+import { SimcData } from './sources/simc';
+import { loadRaidbots } from './sources/raidbots';
+import { extractDr, extractRatingPerPct, extractScaling, maxLevelOf } from './extract-scaling';
+import { extractItems } from './extract-items';
+import { extractRaces, extractSpecs, extractTalentLayout, type CharacterReport } from './extract-character';
+import { extractBuffs, extractEnchants, extractGems } from './extract-consumables';
+import { ILVL_RANGE, SEASON_ID, SIMC_BRANCH, SOCKET_ADDABLE_SLOTS, TRACKS } from './season-config';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OUT_DIR = join(ROOT, 'public', 'data');
+
+async function main() {
+  console.log(`Building ${SEASON_ID}`);
+  const simc = await SimcData.load(SIMC_BRANCH);
+  const rb = await loadRaidbots();
+  const maxLevel = maxLevelOf(simc);
+  console.log(`  client data ${simc.wowVersion}, max level ${maxLevel}`);
+
+  const scaling = extractScaling(simc, ILVL_RANGE.min, ILVL_RANGE.max);
+  const { items, catalyst, report: itemReport } = extractItems(simc, rb.items, rb.instances);
+  const charReport: CharacterReport = { unrepresentable: [], choiceNodeStatTalents: [] };
+  const specs = extractSpecs(simc, charReport);
+  const races = extractRaces(simc, charReport);
+  const { buffs, notes: buffNotes } = extractBuffs(simc);
+
+  const data: SeasonData = {
+    meta: { season: SEASON_ID, patch: simc.wowVersion, generatedAt: new Date().toISOString(), maxLevel },
+    items,
+    tracks: TRACKS,
+    scaling,
+    ratingPerPct: extractRatingPerPct(simc, maxLevel),
+    dr: extractDr(simc),
+    specs,
+    races,
+    buffs,
+    gems: extractGems(simc, maxLevel),
+    enchants: extractEnchants(simc, maxLevel),
+    catalyst,
+    socketAddableSlots: SOCKET_ADDABLE_SLOTS,
+    ...extractTalentLayout(simc),
+  };
+
+  const v = validateSeasonData(data);
+  if (!v.ok) {
+    console.error(`season.json failed validation (${v.errors.length} errors):`);
+    for (const e of v.errors.slice(0, 50)) console.error(`  ${e}`);
+    process.exit(1);
+  }
+
+  // Off-hand shields/held items use the armor CR multiplier, off-hand weapons the weapon one; data has one per slot.
+  const diff = Object.entries(scaling.crMultiplier).filter(([, m]) => m.armor !== m.weapon).map(([il]) => il);
+  if (diff.length) console.warn(`  WARNING: armor and weapon CR multipliers differ at ilvl ${diff.join(', ')}`);
+
+  const json = JSON.stringify(data);
+  mkdirSync(join(OUT_DIR, SEASON_ID), { recursive: true });
+  writeFileSync(join(OUT_DIR, SEASON_ID, 'season.json'), json + '\n');
+  const index = { current: SEASON_ID, seasons: [{ id: SEASON_ID, path: `${SEASON_ID}/season.json` }] };
+  writeFileSync(join(OUT_DIR, 'index.json'), JSON.stringify(index, null, 2) + '\n');
+
+  printSummary(data, json.length);
+  console.log('\nNotes:');
+  for (const [why, list] of Object.entries(itemReport.skipped)) console.log(`  skipped ${list.length} items: ${why}`);
+  console.log(`  items with SimC alloc missing (Raidbots used): ${itemReport.allocFromRaidbots}`);
+  console.log(`  items with a socket stat penalty: ${itemReport.socketPenaltyItems.length}`);
+  console.log(`  spec-restricted items (ItemDef has no spec field): ${itemReport.specRestricted}`);
+  console.log(`  class-restricted non-tier items (ItemDef has no class field): ${itemReport.classRestricted}`);
+  for (const n of [...charReport.unrepresentable, ...buffNotes]) console.log(`  ${n}`);
+  for (const n of charReport.choiceNodeStatTalents) console.log(`  stat talent skipped: ${n}`);
+}
+
+function printSummary(d: SeasonData, bytes: number) {
+  console.log(`\nWrote public/data/${SEASON_ID}/season.json (${(bytes / 1024).toFixed(0)} KiB)`);
+  console.log(`  items ${d.items.length}, specs ${d.specs.length}, races ${d.races.length}, buffs ${d.buffs.length}, gems ${d.gems.length}, enchants ${d.enchants.length}`);
+  console.log(`  ratingPerPct ${JSON.stringify(d.ratingPerPct)}, dr ${JSON.stringify(d.dr)}`);
+
+  const armors: ArmorType[] = ['cloth', 'leather', 'mail', 'plate'];
+  const slots: Slot[] = ['head', 'neck', 'shoulder', 'back', 'chest', 'wrist', 'hands', 'waist', 'legs', 'feet', 'finger', 'trinket', 'main_hand', 'off_hand', 'two_hand'];
+  // An item counts for an armour type if some spec of that armour type could wear it.
+  const usable = (it: ItemDef, a: ArmorType) => d.specs.some((s) =>
+    s.armorType === a
+    && (it.armorType === null || it.armorType === a)
+    && (it.primaryStats.length === 0 || it.primaryStats.includes(s.primaryStat))
+    && (it.weaponType === null || s.weapons.mainHandTypes.includes(it.weaponType) || s.weapons.offHandTypes.includes(it.weaponType)));
+  console.log(`\n  ${'slot'.padEnd(10)} ${'total'.padStart(5)} ${armors.map((a) => a.padStart(8)).join('')}`);
+  const missing: string[] = [];
+  for (const slot of slots) {
+    const list = d.items.filter((i) => i.slot === slot);
+    const counts = armors.map((a) => list.filter((i) => usable(i, a)).length);
+    console.log(`  ${slot.padEnd(10)} ${String(list.length).padStart(5)} ${counts.map((c) => String(c).padStart(8)).join('')}`);
+    if (slot !== 'two_hand') counts.forEach((c, i) => { if (c === 0) missing.push(`${slot}/${armors[i]}`); });
+  }
+  if (missing.length) {
+    console.error(`\nERROR: no items for ${missing.join(', ')}`);
+    process.exit(1);
+  }
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

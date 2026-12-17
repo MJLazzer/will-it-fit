@@ -1,0 +1,123 @@
+/** Specs (base, mastery, passives, stat talents), races and talent tree layout. */
+import type { RaceDef, SpecDef, StatVector } from '../../src/core/types';
+import { hasAttr, SX_PASSIVE, type SimcData, type Spell, type Trait } from './sources/simc';
+import { hasStats, isEmpty, spellStats } from './spell-stats';
+import { CLASSES, RACES, SPECS, STAT_EFFECT_SCALE } from './season-config';
+
+/** player_t::init_base_stats: base crit 5 % (dbc_t::all_crit_base), base mastery 8 points. */
+const BASE: StatVector = { crit: 5, haste: 0, mastery: 8, vers: 0 };
+const TREE_CLASS = 1, TREE_SPEC = 2, TREE_HERO = 3;
+const NODE_TIERED = 1, NODE_CHOICE = 2;
+
+export interface CharacterReport { unrepresentable: string[]; choiceNodeStatTalents: string[]; }
+
+/** A passive, non-stacking, unlimited-duration spell that is not tied to a shapeshift form. */
+const permanent = (sp: Spell | undefined): sp is Spell =>
+  !!sp && hasAttr(sp, SX_PASSIVE) && sp.stanceMask === 0 && sp.duration === 0 && sp.maxStack <= 1;
+
+const merge = (into: Partial<StatVector>, from: Partial<StatVector>) => {
+  for (const [k, v] of Object.entries(from) as [keyof StatVector, number][]) into[k] = Math.round(((into[k] ?? 0) + v) * 1e6) / 1e6;
+};
+
+export function extractSpecs(simc: SimcData, report: CharacterReport): SpecDef[] {
+  const spells = simc.spells();
+  const mastery = simc.masterySpells();
+  const traits = simc.traits();
+  const out: SpecDef[] = [];
+  for (const [idStr, rule] of Object.entries(SPECS)) {
+    const id = Number(idStr);
+    const cls = CLASSES[rule.classId];
+    const mSpell = spells.get(mastery.get(id) ?? -1);
+    // player_t::mastery_coefficient(): effect #1 of the mastery spell, sp_coeff = % per mastery point.
+    const coef = mSpell?.effects[0]?.spCoeff;
+    if (!coef) throw new Error(`no mastery coefficient for spec ${id}`);
+
+    const passivePct: Partial<StatVector> = {}, passiveRatingMult: Partial<StatVector> = {};
+    for (const ss of simc.specSpells()) {
+      if (!(ss.specId === id || (ss.specId === 0 && ss.classId === rule.classId))) continue;
+      const sp = spells.get(ss.spellId);
+      if (!permanent(sp)) continue;
+      const st = spellStats(sp);
+      merge(passivePct, st.pct);
+      merge(passiveRatingMult, st.ratingMult);
+      if (!isEmpty(st.ratingFlat)) report.unrepresentable.push(`spec ${id} ${sp.name}: flat rating ${JSON.stringify(st.ratingFlat)}`);
+    }
+
+    const statTalents: SpecDef['statTalents'] = [];
+    for (const t of traits) {
+      if (t.classId !== rule.classId || !traitAppliesTo(t, id)) continue;
+      const sp = spells.get(t.spellId);
+      if (!permanent(sp)) continue;
+      const st = spellStats(sp, STAT_EFFECT_SCALE[sp.id]);
+      if (!hasStats(st)) continue;
+      // Rank of a choice node does not say which option was taken; tiered nodes spread effects over entries.
+      if (t.nodeType === NODE_CHOICE || t.nodeType === NODE_TIERED) {
+        report.choiceNodeStatTalents.push(`spec ${id} node ${t.nodeId} ${t.name} (${t.nodeType === NODE_CHOICE ? "choice" : "tiered"} node)`);
+        continue;
+      }
+      if (!isEmpty(st.ratingFlat)) report.unrepresentable.push(`spec ${id} talent ${t.name}: flat rating ${JSON.stringify(st.ratingFlat)}`);
+      if (isEmpty(st.pct) && isEmpty(st.ratingMult)) continue;
+      const entry: SpecDef['statTalents'][number] = { nodeId: t.nodeId, perRankPct: st.pct };
+      if (!isEmpty(st.ratingMult)) entry.perRankRatingMult = st.ratingMult;
+      if (!statTalents.some((x) => x.nodeId === t.nodeId)) statTalents.push(entry);
+    }
+
+    out.push({
+      id, classId: rule.classId, className: cls.name, name: rule.name, armorType: cls.armor, primaryStat: rule.primary,
+      basePct: { ...BASE }, masteryCoef: coef, passivePct, passiveRatingMult,
+      weapons: { twoHand: rule.twoHand, dualWield: rule.dualWield, titansGrip: rule.titansGrip, offHandTypes: rule.offHandTypes, mainHandTypes: rule.mainHandTypes },
+      statTalents: statTalents.sort((a, b) => a.nodeId - b.nodeId),
+    });
+  }
+  return out.sort((a, b) => a.classId - b.classId || a.id - b.id);
+}
+
+function traitAppliesTo(t: Trait, specId: number): boolean {
+  if (t.tree === TREE_CLASS) return t.specs.length === 0 || t.specs.includes(specId);
+  if (t.tree === TREE_SPEC || t.tree === TREE_HERO) return t.specs.includes(specId);
+  return false;
+}
+
+export function extractRaces(simc: SimcData, report: CharacterReport): RaceDef[] {
+  const spells = simc.spells();
+  return RACES.map((r) => {
+    const mask = r.bits.reduce((m, b) => m | (1n << BigInt(b - 1)), 0n);
+    const pct: Partial<StatVector> = {}, ratingFlat: Partial<StatVector> = {};
+    const seen = new Set<number>();
+    for (const rs of simc.racialSpells()) {
+      if ((rs.raceMask & mask) === 0n || seen.has(rs.spellId)) continue;
+      seen.add(rs.spellId);
+      const sp = spells.get(rs.spellId);
+      if (!permanent(sp)) continue;
+      const st = spellStats(sp);
+      merge(pct, st.pct);
+      merge(ratingFlat, st.ratingFlat);
+      if (!isEmpty(st.ratingMult)) report.unrepresentable.push(`race ${r.id} ${sp.name}: rating multiplier ${JSON.stringify(st.ratingMult)} (RaceDef has no rating multiplier field)`);
+    }
+    return { id: r.id, name: r.name, pct, ratingFlat };
+  });
+}
+
+/**
+ * Loadout-string node order per class: every node of the class's trait tree (class, spec, hero and
+ * hero-selection trees) sorted by node id ascending (simc player.cpp generate_tree_nodes, std::map order).
+ * Max rank per node: tiered nodes sum their entries; others use the entry's max rank.
+ */
+export function extractTalentLayout(simc: SimcData) {
+  const order: Record<number, number[]> = {};
+  const maxRanks: Record<number, number> = {};
+  const byNode = new Map<number, Trait[]>();
+  for (const t of simc.traits()) {
+    if (!CLASSES[t.classId]) continue;
+    (byNode.get(t.nodeId) ?? byNode.set(t.nodeId, []).get(t.nodeId)!).push(t);
+  }
+  for (const [node, entries] of byNode) {
+    const cls = entries[0].classId;
+    (order[cls] ??= []).push(node);
+    maxRanks[node] = entries[0].nodeType === NODE_TIERED
+      ? entries.reduce((s, e) => s + e.maxRanks, 0)
+      : Math.max(1, ...entries.map((e) => e.maxRanks));
+  }
+  for (const k of Object.keys(order)) order[Number(k)].sort((a, b) => a - b);
+  return { talentNodeOrder: order, talentMaxRanks: maxRanks };
+}

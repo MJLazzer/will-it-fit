@@ -1,0 +1,9 @@
+{
+  "current": "midnight-s2",
+  "seasons": [
+    {
+      "id": "midnight-s2",
+      "path": "midnight-s2/season.json"
+    }
+  ]
+}
