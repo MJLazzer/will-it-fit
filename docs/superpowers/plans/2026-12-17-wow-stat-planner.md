@@ -6,7 +6,7 @@
 
 **Architecture:** A Node data pipeline, run once per patch, writes versioned JSON into `public/data/`. The browser app loads it, turns the user's inputs into a mixed-integer program, solves it with HiGHS (WASM), and recomputes the final percentages with the exact stat formula. There is no server.
 
-**Tech Stack:** TypeScript (strict), Vite, React 18, Vitest, `highs` (npm, HiGHS WASM), Node 20+ for scripts.
+**Tech Stack:** TypeScript (strict), Vite, React 19, Vitest, `highs` (npm, HiGHS WASM), Node 20+ for scripts.
 
 **Spec:** `docs/specs/2026-12-17-wow-stat-planner-design.md` (in Ukrainian). Read it before any task.
 
