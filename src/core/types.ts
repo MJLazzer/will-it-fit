@@ -1,0 +1,23 @@
+export type Stat = 'crit' | 'haste' | 'mastery' | 'vers';
+export type StatVector = Record<Stat, number>;
+export const STATS: Stat[] = ['crit', 'haste', 'mastery', 'vers'];
+export const zeroStats = (): StatVector => ({ crit: 0, haste: 0, mastery: 0, vers: 0 });
+
+export type Slot = 'head'|'neck'|'shoulder'|'back'|'chest'|'wrist'|'hands'|'waist'|'legs'|'feet'|'finger'|'trinket'|'main_hand'|'off_hand'|'two_hand';
+export type Position = 'head'|'neck'|'shoulder'|'back'|'chest'|'wrist'|'hands'|'waist'|'legs'|'feet'|'finger1'|'finger2'|'trinket1'|'trinket2'|'main_hand'|'off_hand';
+export type ArmorType = 'cloth'|'leather'|'mail'|'plate';
+export type PrimaryStat = 'str'|'agi'|'int';
+
+export interface ItemSource { kind: 'raid'|'dungeon'|'delve'|'crafted'|'pvp'|'other'; name: string; boss?: string; maxIlvl: number; vaultIlvl?: number; }
+export interface ItemDef { id: number; name: string; slot: Slot; armorType: ArmorType | null; weaponType: string | null; primaryStats: PrimaryStat[]; alloc: Partial<StatVector>; sockets: number; uniqueGroup: string | null; embellished: boolean; tierSetId: number | null; sources: ItemSource[]; crafted: boolean; }
+export interface Track { id: string; name: string; ilvls: number[]; }
+export interface ScalingTables { budget: Record<number, Record<string, number>>; crMultiplier: Record<number, Record<'armor'|'jewelry'|'trinket'|'weapon', number>>; slotBudgetKey: Record<Slot, string>; }
+export interface DrBracket { fromPct: number; penalty: number; }
+export interface SpecDef { id: number; classId: number; className: string; name: string; armorType: ArmorType; primaryStat: PrimaryStat; basePct: StatVector; masteryCoef: number; passivePct: Partial<StatVector>; passiveRatingMult: Partial<StatVector>; weapons: { twoHand: boolean; dualWield: boolean; titansGrip: boolean; offHandTypes: string[]; mainHandTypes: string[]; }; statTalents: { nodeId: number; perRankPct: Partial<StatVector>; perRankRatingMult?: Partial<StatVector>; }[]; }
+export interface RaceDef { id: string; name: string; pct: Partial<StatVector>; ratingFlat: Partial<StatVector>; }
+export interface BuffDef { id: number; kind: 'flask'|'food'|'raid'; name: string; rating: Partial<StatVector>; pct: Partial<StatVector>; }
+export interface GemDef { id: number; name: string; rating: Partial<StatVector>; uniqueLimit: number | null; }
+export interface EnchantDef { id: number; name: string; slot: Slot; rating: Partial<StatVector>; }
+export interface CatalystDef { tierSlots: Slot[]; offpieceSlots: Slot[]; byClass: Record<number, Partial<Record<Slot, { itemId: number; name: string; alloc: Partial<StatVector>; isTier: boolean }>>>; }
+export interface DataMeta { season: string; patch: string; generatedAt: string; maxLevel: number; }
+export interface SeasonData { meta: DataMeta; items: ItemDef[]; tracks: Track[]; scaling: ScalingTables; ratingPerPct: StatVector; dr: DrBracket[]; specs: SpecDef[]; races: RaceDef[]; buffs: BuffDef[]; gems: GemDef[]; enchants: EnchantDef[]; catalyst: CatalystDef; socketAddableSlots: Slot[]; talentNodeOrder: Record<number, number[]>; talentMaxRanks: Record<number, number>; }
