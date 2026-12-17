@@ -1,0 +1,34 @@
+name: Refresh season data
+
+# Manual: run after a patch. The pipeline is keyless (SimulationCraft generated files + Raidbots static data).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run data -- --refresh
+      - run: npx vitest run
+      - name: Commit updated data
+        run: |
+          if [ -z "$(git status --porcelain public/data)" ]; then
+            echo "No data changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data
+          git commit -m "data: refresh season data"
+          git push origin HEAD:main
