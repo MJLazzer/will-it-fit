@@ -19,9 +19,8 @@ function withStat(map: Partial<Record<Stat, number>>, stat: Stat, v: number | nu
 }
 
 export function TargetsForm({ inputs, data, lang, onChange }: FormProps) {
-  const current = useMemo(() => currentPercents(inputs, data),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [inputs.simcText, inputs.specId, inputs.raceId, inputs.loadout, inputs.column, inputs.lockedFlask, inputs.lockedFood, data]);
+  // Depends on the whole inputs object: a hand-picked field list missed timeOfDay once. Cheap enough to recompute per edit.
+  const current = useMemo(() => currentPercents(inputs, data), [inputs, data]);
   return (
     <section className="panel" aria-labelledby="targets-title">
       <h2 id="targets-title">{t('targetsTitle', lang)}</h2>

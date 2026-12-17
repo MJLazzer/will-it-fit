@@ -292,7 +292,24 @@ describe('CharacterForm: Touch of Elune', () => {
     const sel = screen.getByLabelText(/Touch of Elune/) as HTMLSelectElement;
     expect(sel.value).toBe('night');
     expect(screen.getByRole('option', { name: /night.*\+1% haste/i })).toBeTruthy();
+    expect(screen.getByRole('option', { name: /day.*\+1% crit/i })).toBeTruthy();
     fireEvent.change(sel, { target: { value: 'day' } });
     expect(onChange.mock.calls.at(-1)![0].timeOfDay).toBe('day');
+  });
+});
+
+describe('TargetsForm: current % follows Touch of Elune', () => {
+  it('switching night / day in the character form refreshes the current crit and haste', () => {
+    const elfExport = readFileSync('tests/golden/guardian-druid.simc.txt', 'utf8');
+    function Both() {
+      const [inputs, setInputs] = useState<Inputs>(inp({ specId: 104, raceId: 'night_elf', simcText: elfExport, column: 'noBuffs' }));
+      return <><CharacterForm inputs={inputs} data={real} lang="en" onChange={setInputs} /><TargetsForm inputs={inputs} data={real} lang="en" onChange={setInputs} /></>;
+    }
+    render(<Both />);
+    expect(screen.getByTestId('current-haste').textContent).toMatch(/24\.37/);
+    expect(screen.getByTestId('current-crit').textContent).toMatch(/31\.04/);
+    fireEvent.change(screen.getByLabelText(/Touch of Elune/), { target: { value: 'day' } });
+    expect(screen.getByTestId('current-haste').textContent).toMatch(/23\.14/);
+    expect(screen.getByTestId('current-crit').textContent).toMatch(/32\.04/);
   });
 });

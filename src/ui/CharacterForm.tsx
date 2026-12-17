@@ -1,13 +1,19 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { decodeLoadout, LoadoutError } from '../core/talents';
-import { t, tf } from '../i18n';
+import { t, tf, type Key } from '../i18n';
+import type { Stat } from '../core/types';
 import { BagImport } from './BagImport';
 import type { FormProps } from './TargetsForm';
+
+const STAT_KEY: Record<Stat, Key> = { crit: 'statCrit', haste: 'statHaste', mastery: 'statMastery', vers: 'statVers' };
 
 export function CharacterForm(props: FormProps) {
   const { inputs, data, lang, onChange } = props;
   const specId = useId(), raceId = useId(), loadoutId = useId(), todId = useId();
   const raceTod = data.races.find((r) => r.id === inputs.raceId)?.timeOfDay;
+  /** "+1% Haste" from whatever stats the data gives for that time of day. */
+  const bonusText = (pct: Partial<Record<Stat, number>>) =>
+    (Object.entries(pct) as [Stat, number][]).map(([s, v]) => `+${v}% ${t(STAT_KEY[s], lang)}`).join(', ');
   const [loadoutText, setLoadoutText] = useState(inputs.loadout ?? '');
 
   // Follow outside changes (SimC paste, restored state); typed-but-invalid text is not in inputs, so it survives.
@@ -75,8 +81,9 @@ export function CharacterForm(props: FormProps) {
         <div className="field">
           <label htmlFor={todId}>{t('timeOfDay', lang)}</label>
           <select id={todId} value={inputs.timeOfDay} onChange={(e) => onChange({ ...inputs, timeOfDay: e.target.value === 'day' ? 'day' : 'night' })}>
-            <option value="night">{tf('timeOfDayNight', lang, { value: String(raceTod.night.haste ?? 0) })}</option>
-            <option value="day">{tf('timeOfDayDay', lang, { value: String(raceTod.day.crit ?? 0) })}</option>
+            {(['night', 'day'] as const).map((tod) => (
+              <option key={tod} value={tod}>{tf(tod === 'night' ? 'timeOfDayNight' : 'timeOfDayDay', lang, { bonus: bonusText(raceTod[tod]) })}</option>
+            ))}
           </select>
           <small className="field-hint">{t('timeOfDayHint', lang)}</small>
         </div>
