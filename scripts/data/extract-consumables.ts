@@ -2,7 +2,8 @@
 import type { BuffDef, EnchantDef, GemDef, StatVector } from '../../src/core/types';
 import type { SimcData } from './sources/simc';
 import { enchantAmount, isEmpty, ITEM_MOD_STAT, itemScaledAmount, SCALE_COLUMN, spellStats, statsInRatingMask } from './spell-stats';
-import { FLASK_NAMES, GEM_NAME, RAID_BUFF_SPELLS, RING_ENCHANT_TOKENS } from './season-config';
+import { CURRENT_QUALITY_ICON, FLASK_NAMES, GEM_NAME, RAID_BUFF_SPELLS, RING_ENCHANT_TOKENS } from './season-config';
+import { slotOf } from './extract-items';
 
 const ITEM_ENCHANTMENT_STAT = 5;
 const ITEM_CLASS_GEM = 3;
@@ -30,9 +31,18 @@ function enchantRating(simc: SimcData, enchantId: number, level: number): Partia
   return r;
 }
 
+/**
+ * Secondary-stat gems (GEM_NAME, the solver's choice) plus every other current-expansion gem, i.e. a gem item at the
+ * same item levels as those (Midnight: 278 / 295, the two crafting qualities). The others usually have no secondary
+ * rating (`rating: {}`, e.g. Indecipherable Eversong Diamond, a primary-stat gem); they are listed so an export that
+ * socketed one is not reported as an unknown gem. The solver ignores gems without secondary rating.
+ */
 export function extractGems(simc: SimcData, level: number): GemDef[] {
   const props = simc.gemProperties();
-  const gems = [...simc.items().values()].filter((it) => it.itemClass === ITEM_CLASS_GEM && GEM_NAME.test(it.name));
+  const all = [...simc.items().values()].filter((it) => it.itemClass === ITEM_CLASS_GEM);
+  const stat = all.filter((it) => GEM_NAME.test(it.name));
+  const levels = new Set(stat.map((g) => g.level));
+  const gems = all.filter((it) => GEM_NAME.test(it.name) || (levels.has(it.level) && props.has(it.gemProps)));
   const names = tierNames(gems);
   return gems.map((g) => {
     const enchantId = props.get(g.gemProps);
@@ -41,15 +51,36 @@ export function extractGems(simc: SimcData, level: number): GemDef[] {
   }).sort((a, b) => a.id - b.id);
 }
 
+/** Lowest INVTYPE bit of a permanent enchant's inventory-type mask → slot; weapon enchants (item class 2) → main hand. */
+function enchantSlot(itemClass: number, invMask: number): EnchantDef['slot'] | null {
+  if (itemClass === 2) return 'main_hand';
+  for (let bit = 1; bit < 32; bit++) {
+    if (invMask & (1 << bit)) return slotOf({ inventoryType: bit, itemClass, itemSubClass: 0 });
+  }
+  return null;
+}
+
+/**
+ * Ring enchants (RING_ENCHANT_TOKENS, the solver's choice) plus every other current-expansion permanent enchant: one
+ * whose SpellItemEnchantment name carries this expansion's crafting-quality icon (CURRENT_QUALITY_ICON). Those give no
+ * secondary rating today (leech, primary stat, stamina, procs → `rating: {}`); they are listed so an export that uses
+ * them is not reported as an unknown enchant. The solver ignores enchants without secondary rating.
+ */
 export function extractEnchants(simc: SimcData, level: number): EnchantDef[] {
   const ench = simc.enchantments();
-  return simc.permanentEnchants()
-    .filter((p) => RING_ENCHANT_TOKENS.includes(p.token))
-    .map((p) => {
-      const base = (ench.get(p.enchantId)?.name ?? p.token).replace(/\s*\|A:[^|]*\|a/g, '').trim();
-      return { id: p.enchantId, name: `${base} (Tier ${p.rank})`, slot: 'finger' as const, rating: enchantRating(simc, p.enchantId, level) };
-    })
-    .sort((a, b) => a.id - b.id);
+  const out = new Map<number, EnchantDef>();
+  for (const p of simc.permanentEnchants()) {
+    const e = ench.get(p.enchantId);
+    const ring = RING_ENCHANT_TOKENS.includes(p.token);
+    if (out.has(p.enchantId) || !(ring || e?.name.includes(CURRENT_QUALITY_ICON))) continue;
+    const slot = ring ? 'finger' as const : enchantSlot(p.itemClass, p.invMask);
+    if (!slot) continue; // profession tools / gear (item class 19): not character equipment
+    let base = (e?.name ?? p.token).replace(/\s*\|A:[^|]*\|a/g, '').trim();
+    // Tooltip templates ("+$k1 Intellect & +$k2 Stamina", spellthreads) are no name: use the token ("Sunfire Silk Spellthread").
+    if (base.includes('$')) base = p.token.split('_').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+    out.set(p.enchantId, { id: p.enchantId, name: p.rank ? `${base} (Tier ${p.rank})` : base, slot, rating: enchantRating(simc, p.enchantId, level) });
+  }
+  return [...out.values()].sort((a, b) => a.id - b.id);
 }
 
 export function extractBuffs(simc: SimcData, level: number): { buffs: BuffDef[]; notes: string[] } {

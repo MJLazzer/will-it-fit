@@ -161,7 +161,11 @@ export function buildModel(p: SolveProblem): string {
   return buildModelInfo(p).lp;
 }
 
-export function buildModelInfo(p: SolveProblem): ModelInfo {
+/** Gems / enchants with no secondary rating (leech, primary stat, procs) are in the data only so exports can be read. */
+const hasSecondary = (x: { rating: Partial<StatVector> }) => STATS.some((s) => (x.rating[s] ?? 0) !== 0);
+
+export function buildModelInfo(problem: SolveProblem): ModelInfo {
+  const p: SolveProblem = { ...problem, gems: problem.gems.filter(hasSecondary), enchants: problem.enchants.filter(hasSecondary) };
   const { spec } = p.ctx;
   const withBuffs = p.column === 'withBuffs';
   const rows: string[] = [];

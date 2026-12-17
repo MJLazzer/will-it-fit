@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildModel } from '../../src/solver/model';
+import { buildModel, buildModelInfo } from '../../src/solver/model';
 import { buff, cand, fillers, gem, problem, spec, race } from './fixtures';
 
 function section(lp: string, name: string): string {
@@ -65,5 +65,14 @@ describe('buildModel', () => {
     }
     expect(checked).toBeGreaterThan(20);
     for (const v of binaries) expect(used.has(v), `${v} declared but unused`).toBe(true);
+  });
+
+  it('leaves out gems and enchants without secondary rating (they exist in data only to read exports)', () => {
+    const p = rich();
+    p.gems = [...p.gems, gem({ id: 7, rating: {} })];
+    p.enchants = [...p.enchants, { id: 8, name: 'leech', slot: 'head', rating: {} }, { id: 9, name: 'stam', slot: 'finger', rating: {} }];
+    const info = buildModelInfo(p);
+    expect(info.gems.map((g) => g.gem.id)).toEqual([1, 2]);
+    expect(info.enchants.map((e) => e.enchant.id)).toEqual([3]);
   });
 });

@@ -76,6 +76,11 @@ export const RING_ENCHANT_TOKENS = [
   'enchant_ring__amani_mastery', 'enchant_ring__zuljins_mastery', 'enchant_ring__natures_fury', 'enchant_ring__natures_wrath',
   'enchant_ring__silvermoons_alacrity', 'enchant_ring__thalassian_haste', 'enchant_ring__silvermoons_tenacity', 'enchant_ring__thalassian_versatility',
 ];
+/**
+ * This expansion's crafting-quality icon in SpellItemEnchantment names (Midnight: two ranks, "Quality-12-Tier1/2";
+ * The War Within used "Quality-Tier1..3"). Marks current-expansion permanent enchants. Update each expansion.
+ */
+export const CURRENT_QUALITY_ICON = 'Professions-ChatIcon-Quality-12-Tier';
 /** Secondary-stat flasks (item names). */
 export const FLASK_NAMES = ['Flask of the Shattered Sun', 'Flask of the Blood Knights', 'Flask of the Magisters', 'Flask of Thalassian Resistance'];
 /** Raid buffs with secondary stats (spell ids): Mark of the Wild (vers %), Skyfury (mastery). */
