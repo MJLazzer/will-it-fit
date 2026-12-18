@@ -243,3 +243,25 @@ describe('344 from the last two Mythic bosses', () => {
     for (const c of fromTop(holy({ level: 334 }))) expect(c.ilvl).toBe(334);
   });
 });
+
+describe('where the gear comes from', () => {
+  const holy = (o: Partial<Inputs> = {}) => ok(buildProblem({ ...defaultInputs(), specId: 65, raceId: 'blood_elf', targets: { crit: 25 }, ...o }, real, null)).problem;
+  it('M+ and raid (default) offers raid, dungeon and crafted gear', () => {
+    const kinds = new Set(holy().candidates.map((c) => c.sourceKind));
+    for (const k of ['raid', 'dungeon', 'crafted']) expect(kinds.has(k as never)).toBe(true);
+  });
+  it('M+ only drops raid gear, keeps dungeons, crafting and a full tier set through the catalyst', () => {
+    const p = holy({ sources: 'noRaid' });
+    const kinds = new Set(p.candidates.map((c) => c.sourceKind));
+    expect(kinds.has('raid')).toBe(false);
+    expect(kinds.has('dungeon')).toBe(true);
+    expect(kinds.has('crafted')).toBe(true);
+    const tierSlots = new Set(p.candidates.filter((c) => c.isTier).map((c) => c.slot));
+    expect(tierSlots.size).toBeGreaterThanOrEqual(4);
+  });
+  it('M+ only solves with no raid item', async () => {
+    const res = await solve(holy({ sources: 'noRaid', targets: { crit: 25, haste: 27, mastery: 39, vers: 13 } }));
+    expect(res.status).toBe('optimal');
+    for (const pk of Object.values(res.picks)) expect(pk!.candidate.sourceKind).not.toBe('raid');
+  }, 30000);
+});

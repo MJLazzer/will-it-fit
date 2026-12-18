@@ -24,7 +24,7 @@ export function pickerCandidates(inputs: Inputs, data: SeasonData, profile: Simc
   const spec = data.specs.find((s) => s.id === inputs.specId);
   if (!spec) return [];
   if (inputs.mode === 'bag') return profile ? bagCandidates(data, spec, profile).candidates : [];
-  return wishlistCandidates(data, spec, { level: snapLevel(inputs.level, data) ?? maxTrackIlvl(data), countVault: false }).candidates;
+  return wishlistCandidates(data, spec, { level: snapLevel(inputs.level, data) ?? maxTrackIlvl(data), countVault: false, noRaid: inputs.sources === 'noRaid' }).candidates;
 }
 
 /** One row per physical item that can fill `slot` for this spec, filtered by name, sorted by name, at most 50. */

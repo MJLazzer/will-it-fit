@@ -5,7 +5,8 @@ import type { SimcItem, SimcProfile } from './simc';
 import { candidateGroups } from '../solver/model';
 import type { Candidate, SourceKind } from '../solver/model';
 
-export interface WishlistSettings { level: number; countVault: boolean; }
+/** noRaid: leave out raid drops (gearing through M+ before raiding); crafting and the rest stay. */
+export interface WishlistSettings { level: number; countVault: boolean; noRaid?: boolean; }
 
 export type IgnoredReason = 'unknown_item' | 'not_usable' | 'unknown_ilvl' | 'unknown_stats';
 export interface IgnoredItem { name: string; itemId: number; reason: IgnoredReason; }
@@ -135,7 +136,9 @@ export function wishlistCandidates(data: SeasonData, spec: SpecDef, s: WishlistS
   for (const item of data.items) {
     // No plannable source (catalyst off-pieces, random-stat drops): only there to read exports.
     if (item.sources.length === 0 || !usable(item, spec, false)) continue;
-    const src = wishlistSource(item, s);
+    const sources = s.noRaid ? item.sources.filter((x) => x.kind !== 'raid') : item.sources;
+    if (sources.length === 0) continue;
+    const src = wishlistSource({ ...item, sources }, s);
     if (!src || !hasScaling(data, src.ilvl)) { skipped++; continue; }
     const pairs: ([Stat, Stat] | null)[] = isRandomCrafted(item) ? pairsOf(item) : [null];
     for (const pair of pairs) {

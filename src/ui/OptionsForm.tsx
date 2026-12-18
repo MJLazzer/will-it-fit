@@ -39,6 +39,18 @@ export function OptionsForm({ inputs, data, lang, onChange }: FormProps) {
       {wish && (
         <>
           <div className="field">
+            <span className="field-label">{t('sourcesLabel', lang)}</span>
+            <div className="column-toggle" role="group" aria-label={t('sourcesLabel', lang)}>
+              {(['all', 'noRaid'] as const).map((v) => (
+                <button key={v} type="button" className={inputs.sources === v ? 'active' : ''} aria-pressed={inputs.sources === v}
+                  onClick={() => onChange({ ...inputs, sources: v })}>
+                  {t(v === 'all' ? 'sourcesAll' : 'sourcesNoRaid', lang)}
+                </button>
+              ))}
+            </div>
+            <small className="field-hint">{t('sourcesHint', lang)}</small>
+          </div>
+          <div className="field">
             <label htmlFor={levelId}>{t('levelLabel', lang)}</label>
             <select id={levelId} value={snapLevel(inputs.level, data) ?? ''} onChange={(e) => onChange({ ...inputs, level: e.target.value === '' ? null : Number(e.target.value) })}>
               <option value="">{t('levelHighest', lang)}</option>

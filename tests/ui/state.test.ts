@@ -7,6 +7,7 @@ describe('inputs state', () => {
   it('defaults', () => {
     const d = defaultInputs();
     expect(d.column).toBe('noBuffs');
+    expect(d.sources).toBe('all');
     expect(d.requireSet).toBe(true);
     expect('countVault' in d).toBe(false);
     expect(d.column).toBe('noBuffs');
@@ -112,5 +113,12 @@ describe('importance is gone', () => {
   it('old saved weights are dropped', () => {
     expect('weights' in sanitizeInputs({ weights: { crit: 3 } })).toBe(false);
     expect('weights' in defaultInputs()).toBe(false);
+  });
+});
+
+describe('gear sources setting', () => {
+  it('keeps M+ only from storage and drops unknown values', () => {
+    expect(sanitizeInputs({ sources: 'noRaid' }).sources).toBe('noRaid');
+    expect(sanitizeInputs({ sources: 'bogus' }).sources).toBe('all');
   });
 });

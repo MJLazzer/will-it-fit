@@ -14,6 +14,8 @@ export interface Inputs {
   column: 'noBuffs' | 'withBuffs';
   requireSet: boolean;
   level: number | null;
+  /** Wishlist: 'noRaid' gears through M+ (and crafting) only. */
+  sources: 'all' | 'noRaid';
   catalystCharges: number | null;
   locked: Partial<Record<Position, string>>;
   lockedFlask: number | null;
@@ -25,7 +27,7 @@ export const INPUTS_KEY = 'wsp.inputs';
 export function defaultInputs(): Inputs {
   return {
     mode: 'wishlist', specId: null, raceId: null, timeOfDay: 'night', loadout: null, simcText: null,
-    targets: {}, column: 'noBuffs', requireSet: true, level: null,
+    targets: {}, column: 'noBuffs', requireSet: true, level: null, sources: 'all',
     catalystCharges: null, locked: {}, lockedFlask: null, lockedFood: null,
   };
 }
@@ -86,6 +88,7 @@ export function sanitizeInputs(raw: unknown): Inputs {
     column: raw.column === 'withBuffs' ? 'withBuffs' : d.column,
     requireSet: bool(raw.requireSet, d.requireSet),
     level: numOrNull(raw.level),
+    sources: raw.sources === 'noRaid' ? 'noRaid' : d.sources,
     catalystCharges: charges === null ? null : Math.max(0, Math.floor(charges)),
     locked: dedupeLocks(locked),
     lockedFlask: numOrNull(raw.lockedFlask),

@@ -331,3 +331,21 @@ describe('TargetsForm: current % follows Touch of Elune', () => {
     expect(screen.getByTestId('current-crit').textContent).toMatch(/32\.04/);
   });
 });
+
+describe('OptionsForm: where the gear comes from', () => {
+  it('switches between M+ and raid and M+ only, wishlist only', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<OptionsForm inputs={inp()} data={data} lang="en" onChange={onChange} />);
+    const both = screen.getByRole('button', { name: 'M+ and raid' });
+    expect(both.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'M+ only' }));
+    expect(onChange.mock.calls.at(-1)![0].sources).toBe('noRaid');
+    rerender(<OptionsForm inputs={inp({ mode: 'bag' })} data={data} lang="en" onChange={onChange} />);
+    expect(screen.queryByRole('button', { name: 'M+ only' })).toBeNull();
+  });
+  it('Ukrainian labels', () => {
+    render(<OptionsForm inputs={inp()} data={data} lang="uk" onChange={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'M+ і рейд' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Тільки M+' })).toBeTruthy();
+  });
+});
