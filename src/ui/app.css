@@ -109,7 +109,7 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
 .stat-bars .bar { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
 .stat-bars .fill { width: 6px; border-radius: 3px 3px 0 0; background: var(--c); }
 .stat-bars .tgt { position: absolute; left: -3px; width: 12px; height: 2px; background: #ffffff; }
-.stat-bars .lbl { position: absolute; left: 14px; bottom: 4px; font-size: .75rem; line-height: 1.2; display: flex; flex-direction: column; }
+.stat-bars .lbl { position: absolute; left: 14px; bottom: 4px; font-size: .75rem; line-height: 1.2; display: flex; flex-direction: column; overflow-wrap: normal; white-space: nowrap; }
 .stat-bars .lbl b { font-weight: 800; color: var(--c); font-size: .9rem; }
 
 /* Phones: pick rows become stacked cards; the stats table stays a table inside its scroll box. */
@@ -118,9 +118,8 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
   .app-header { padding: 16px 12px; flex-wrap: wrap; }
   .item-icon { width: 28px; height: 28px; }
   .craft { padding-left: 38px; }
-  .stat-bars { gap: 4px; padding: 10px 8px 0; }
-  .stat-bars .lbl { left: 10px; font-size: .65rem; }
-  .stat-bars .lbl b { font-size: .75rem; }
+  /* Two columns so the longest UA stat name (Універсальність) fits beside its bar. */
+  .stat-bars { grid-template-columns: repeat(2, 1fr); height: 220px; row-gap: 14px; padding: 10px 10px 4px; }
   table.cards, table.cards tbody, table.cards tr, table.cards th, table.cards td { display: block; width: 100%; }
   table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   table.cards tr { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; position: relative; background: var(--field); }

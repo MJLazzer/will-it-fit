@@ -63,3 +63,12 @@ describe('app.css', () => {
     }
   });
 });
+
+describe('stat bar labels', () => {
+  const css = readFileSync('src/ui/app.css', 'utf8');
+  it('never break inside a word and get two columns on phones', () => {
+    expect(/\.stat-bars \.lbl \{[^}]*overflow-wrap: normal/.exec(css)).not.toBeNull();
+    const phone = css.slice(css.indexOf('@media (max-width: 600px)'));
+    expect(phone).toMatch(/\.stat-bars \{[^}]*grid-template-columns: repeat\(2, 1fr\)/);
+  });
+});
