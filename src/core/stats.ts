@@ -66,6 +66,19 @@ function compute(rating: StatVector, ctx: StatContext, data: SeasonData, withBuf
   return out;
 }
 
+/**
+ * The gear rating (items, gems, enchants) one stat needs to reach `pct` in the chosen column: computePercents run
+ * backwards. 0 when base, race and talents already reach it. Rounded to whole rating, as the game shows it.
+ */
+export function gearRatingFor(stat: Stat, pct: number, ctx: StatContext, data: SeasonData, column: 'noBuffs' | 'withBuffs'): number {
+  const at = (r: number) => compute({ ...zeroStats(), [stat]: r }, ctx, data, column === 'withBuffs')[stat];
+  if (at(0) >= pct) return 0;
+  let lo = 0, hi = 1000;
+  while (at(hi) < pct && hi < 1e7) hi *= 2;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (at(mid) < pct) lo = mid; else hi = mid; }
+  return Math.round(hi);
+}
+
 export function computePercents(rating: StatVector, ctx: StatContext, data: SeasonData): { noBuffs: StatVector; withBuffs: StatVector } {
   return { noBuffs: compute(rating, ctx, data, false), withBuffs: compute(rating, ctx, data, true) };
 }

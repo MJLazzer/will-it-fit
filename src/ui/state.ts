@@ -11,7 +11,6 @@ export interface Inputs {
   loadout: string | null;
   simcText: string | null;
   targets: Partial<StatVector>;
-  weights: Partial<StatVector>;
   column: 'noBuffs' | 'withBuffs';
   requireSet: boolean;
   level: number | null;
@@ -27,7 +26,7 @@ export const INPUTS_KEY = 'wsp.inputs';
 export function defaultInputs(): Inputs {
   return {
     mode: 'wishlist', specId: null, raceId: null, timeOfDay: 'night', loadout: null, simcText: null,
-    targets: {}, weights: { crit: 1, haste: 1, mastery: 1, vers: 1 }, column: 'withBuffs', requireSet: true, level: null,
+    targets: {}, column: 'withBuffs', requireSet: true, level: null,
     countVault: true, catalystCharges: null, locked: {}, lockedFlask: null, lockedFood: null,
   };
 }
@@ -64,7 +63,7 @@ export function dedupeLocks(locked: Partial<Record<Position, string>>, itemKey =
 }
 
 /**
- * Lenient: anything unusable falls back to the default for that field. Targets are clamped to 0–100, weights to ≥ 0,
+ * Lenient: anything unusable falls back to the default for that field. Targets are clamped to 0–100,
  * catalyst charges to a whole number ≥ 0; locks keep known positions, one per item. The level is snapped to a track
  * item level in buildProblem (it needs the season data).
  */
@@ -84,8 +83,7 @@ export function sanitizeInputs(raw: unknown): Inputs {
     loadout: strOrNull(raw.loadout),
     simcText: strOrNull(raw.simcText),
     targets: statPart(raw.targets, 0, 100),
-    // Importance defaults to 1 per stat (links / storage from before it was prefilled have gaps).
-    weights: { crit: 1, haste: 1, mastery: 1, vers: 1, ...statPart(raw.weights, 0, Infinity) },
+    // Old links and storage may carry importance weights; they are dropped (every stat now counts the same).
     column: raw.column === 'noBuffs' ? 'noBuffs' : d.column,
     requireSet: bool(raw.requireSet, d.requireSet),
     level: numOrNull(raw.level),

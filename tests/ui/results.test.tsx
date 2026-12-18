@@ -167,13 +167,14 @@ describe('miss hint', () => {
     // vers has no target, so no deviation, even though its percent is far from anything.
     expect(missedStats(result({ deviation: { crit: -0.6 } }))).toEqual([{ stat: 'crit', dev: -0.6 }]);
   });
-  it('hint names the missed stat and suggests raising its importance', () => {
+  it('hint names the missed stat and suggests changing the target or locking an item', () => {
     render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     const hint = screen.getByTestId('miss-hint').textContent!;
     expect(hint).toContain('Haste −1.50%');
     expect(hint).toContain('Mastery +5.00%');
     expect(hint).not.toContain('Crit');
-    expect(hint).toMatch(/raise its importance/);
+    expect(hint).not.toMatch(/importance/);
+    expect(hint).toMatch(/lock/);
   });
   it('no hint when every target is within 0.5', () => {
     render(<Results result={result({ deviation: { crit: 0.2, haste: -0.5 } })} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
@@ -181,6 +182,6 @@ describe('miss hint', () => {
   });
   it('Ukrainian hint', () => {
     render(<Results result={result()} inputs={inp()} locked={{}} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
-    expect(screen.getByTestId('miss-hint').textContent).toMatch(/важливість/);
+    expect(screen.getByTestId('miss-hint').textContent).toMatch(/закріпи потрібну річ/);
   });
 });

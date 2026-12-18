@@ -1,7 +1,7 @@
 import { parseSimc, type SimcProfile } from '../core/simc';
 import { equippedRating } from '../core/candidates';
 import { decodeLoadout, statTalentRanks } from '../core/talents';
-import { computePercents, raceAt } from '../core/stats';
+import { computePercents, gearRatingFor, raceAt, type StatContext } from '../core/stats';
 import type { BuffDef, Position, SeasonData, SpecDef, StatVector } from '../core/types';
 import type { Inputs } from './state';
 
@@ -78,20 +78,36 @@ export function accuracyNotes(inputs: Inputs, data: SeasonData): AccuracyNotes {
 export const currentMissesConsumables = (inputs: Inputs) =>
   inputs.column === 'withBuffs' && (inputs.lockedFlask === null || inputs.lockedFood === null);
 
-export interface CurrentPct { pct: StatVector; ignored: string[]; }
+export interface CurrentPct { pct: StatVector; rating: StatVector; ignored: string[]; }
+
+/** Spec, race, talents and the buffs that count in the chosen column's current % (raid, locked flask / food). */
+function statContext(inputs: Inputs, data: SeasonData, profile: SimcProfile | null): StatContext | null {
+  const spec = data.specs.find((s) => s.id === inputs.specId);
+  const found = data.races.find((r) => r.id === inputs.raceId);
+  if (!spec || !found) return null;
+  const race = raceAt(found, inputs.timeOfDay);
+  const ranks = talentRanksFor(inputs.loadout ?? profile?.talents ?? null, spec, data);
+  // Raid buffs always count; flask/food only when locked ("Auto" is the solver's pick, unknown here).
+  const buffs: BuffDef[] = data.buffs.filter((b) => b.kind === 'raid' || b.id === inputs.lockedFlask || b.id === inputs.lockedFood);
+  return { spec, race, talentRanks: ranks, buffs };
+}
+
+/** Gear rating each targeted stat needs, in the chosen column. Null before a spec and race are chosen. */
+export function targetRatings(inputs: Inputs, data: SeasonData): Partial<StatVector> | null {
+  const ctx = statContext(inputs, data, tryParseSimc(inputs.simcText));
+  if (!ctx) return null;
+  const out: Partial<StatVector> = {};
+  for (const [s, pct] of Object.entries(inputs.targets) as [keyof StatVector, number][]) out[s] = gearRatingFor(s, pct, ctx, data, inputs.column);
+  return out;
+}
 
 /** Percentages of what the SimC profile wears, in the chosen column. Null without a usable profile/spec/race. */
 export function currentPercents(inputs: Inputs, data: SeasonData): CurrentPct | null {
   const profile = tryParseSimc(inputs.simcText);
   if (!profile) return null;
-  const spec = data.specs.find((s) => s.id === inputs.specId);
-  const found = data.races.find((r) => r.id === inputs.raceId);
-  if (!spec || !found) return null;
-  const race = raceAt(found, inputs.timeOfDay);
+  const ctx = statContext(inputs, data, profile);
+  if (!ctx) return null;
   const { rating, ignored } = equippedRating(profile, data);
-  const ranks = talentRanksFor(inputs.loadout ?? profile.talents, spec, data);
-  // Raid buffs always count; flask/food only when locked ("Auto" is the solver's pick, unknown here).
-  const buffs: BuffDef[] = data.buffs.filter((b) => b.kind === 'raid' || b.id === inputs.lockedFlask || b.id === inputs.lockedFood);
-  const all = computePercents(rating, { spec, race, talentRanks: ranks, buffs }, data);
-  return { pct: all[inputs.column], ignored: ignored.map((i) => i.name) };
+  const all = computePercents(rating, ctx, data);
+  return { pct: all[inputs.column], rating, ignored: ignored.map((i) => i.name) };
 }

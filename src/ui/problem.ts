@@ -103,7 +103,7 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
   const problem: SolveProblem = {
     candidates, gems: data.gems, enchants: data.enchants, flasks, foods, raidBuffs: data.buffs.filter((b) => b.kind === 'raid'),
     ctx: { spec, race, talentRanks: talentRanksFor(inputs.loadout ?? profile?.talents ?? null, spec, data) },
-    data, targets: inputs.targets, weights: inputs.weights, column: inputs.column, requireSet: inputs.requireSet,
+    data, targets: inputs.targets, weights: {}, column: inputs.column, requireSet: inputs.requireSet,
     catalystCharges, locked,
   };
   if (inputs.lockedFlask !== null && flasks.some((b) => b.id === inputs.lockedFlask)) problem.lockedFlask = inputs.lockedFlask;

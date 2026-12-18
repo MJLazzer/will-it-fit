@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { STATS, type Stat, type SeasonData } from '../core/types';
 import { t, tf, type Lang } from '../i18n';
 import type { Key } from '../i18n';
-import { currentMissesConsumables, currentPercents } from './derive';
+import { currentMissesConsumables, currentPercents, targetRatings } from './derive';
 import { AccuracyNotes } from './AccuracyNotes';
 import { NumField, numberParser } from './NumField';
 import type { Inputs } from './state';
@@ -11,7 +11,6 @@ export interface FormProps { inputs: Inputs; data: SeasonData; lang: Lang; onCha
 
 const STAT_KEY: Record<Stat, Key> = { crit: 'statCrit', haste: 'statHaste', mastery: 'statMastery', vers: 'statVers' };
 const targetParse = numberParser({ min: 0, max: 100, maxDecimals: 2 });
-const weightParse = numberParser({ min: 0 });
 
 function withStat(map: Partial<Record<Stat, number>>, stat: Stat, v: number | null): Partial<Record<Stat, number>> {
   const { [stat]: _drop, ...rest } = map;
@@ -21,11 +20,11 @@ function withStat(map: Partial<Record<Stat, number>>, stat: Stat, v: number | nu
 export function TargetsForm({ inputs, data, lang, onChange }: FormProps) {
   // Depends on the whole inputs object: a hand-picked field list missed timeOfDay once. Cheap enough to recompute per edit.
   const current = useMemo(() => currentPercents(inputs, data), [inputs, data]);
+  const needed = useMemo(() => targetRatings(inputs, data), [inputs, data]);
   return (
     <section className="panel" aria-labelledby="targets-title">
       <h2 id="targets-title">{t('targetsTitle', lang)}</h2>
       <p className="hint">{t('targetsHint', lang)}</p>
-      <p className="hint importance-hint">{t('weightHint', lang)}</p>
       <div className="column-toggle" role="group" aria-label={t('column', lang)}>
         {(['noBuffs', 'withBuffs'] as const).map((c) => (
           <button key={c} type="button" className={inputs.column === c ? 'active' : ''} aria-pressed={inputs.column === c}
@@ -46,14 +45,13 @@ export function TargetsForm({ inputs, data, lang, onChange }: FormProps) {
                 after={current && (
                   <span className="current-pct" data-testid={`current-${s}`}
                     title={approx ? tf('currentApprox', lang, { items: current.ignored.join(', ') }) : undefined}>
-                    {approx ? '≈ ' : ''}{tf('currentPct', lang, { value: current.pct[s].toFixed(2) })}
+                    {approx ? '≈ ' : ''}{tf('currentPct', lang, { value: current.pct[s].toFixed(2), rating: Math.round(current.rating[s]) })}
                   </span>
                 )}
               />
-              <NumField
-                label={tf('weightLabel', lang, { stat })} value={inputs.weights[s]} parse={weightParse} error={t('errWeight', lang)} emptyValue={1}
-                onValue={(v) => onChange({ ...inputs, weights: withStat(inputs.weights, s, v) })}
-              />
+              {needed?.[s] !== undefined && (
+                <small className="field-hint target-rating" data-testid={`target-rating-${s}`}>{tf('targetRating', lang, { n: needed[s]! })}</small>
+              )}
             </div>
           );
         })}

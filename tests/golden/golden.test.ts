@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseSimc, type SimcProfile } from '../../src/core/simc';
 import { bagCandidates, equippedRating } from '../../src/core/candidates';
-import { computePercents, raceAt } from '../../src/core/stats';
+import { computePercents, gearRatingFor, raceAt } from '../../src/core/stats';
 import { itemRating } from '../../src/core/itemRating';
 import { STATS, type SeasonData, type StatVector, type TimeOfDay } from '../../src/core/types';
 import { findRaceFor, findSpecFor, talentRanksFor } from '../../src/ui/derive';
@@ -28,6 +28,22 @@ describe.each(Object.keys(expected))('golden: %s', (name) => {
     expect(equippedRating(p, data).ignored).toEqual([]);
     const got = noBuffs(p, expected[name].timeOfDay);
     for (const s of STATS) expect(Math.abs(got[s] - expected[name].noBuffs[s]), `${s}: got ${got[s]}, sheet ${expected[name].noBuffs[s]}`).toBeLessThanOrEqual(0.01);
+  });
+});
+
+describe.each(Object.keys(expected))('golden: %s, % back to rating', (name) => {
+  const p = load(name);
+  it('each sheet % gives back the rating the gear has (within 1)', () => {
+    const spec = findSpecFor(data, p)!;
+    const ctx = { spec, race: raceAt(findRaceFor(data, p.race)!, expected[name].timeOfDay ?? 'night'), talentRanks: talentRanksFor(p.talents, spec, data), buffs: [] };
+    const { rating } = equippedRating(p, data);
+    for (const s of STATS) expect(Math.abs(gearRatingFor(s, expected[name].noBuffs[s], ctx, data, 'noBuffs') - rating[s]), s).toBeLessThanOrEqual(1);
+  });
+  it('holy paladin: 25.70% crit is 722 rating', () => {
+    if (name !== 'holy-paladin') return;
+    const spec = findSpecFor(data, p)!;
+    const ctx = { spec, race: findRaceFor(data, p.race)!, talentRanks: talentRanksFor(p.talents, spec, data), buffs: [] };
+    expect(gearRatingFor('crit', 25.70, ctx, data, 'noBuffs')).toBe(722);
   });
 });
 
@@ -85,5 +101,18 @@ describe('golden guardian-druid: talents and race', () => {
     const night = noBuffs(p, 'night'), day = noBuffs(p, 'day');
     expect(day.crit - night.crit).toBeCloseTo(1, 10);
     expect((1 + night.haste / 100) / (1 + day.haste / 100)).toBeCloseTo(1.01, 10);
+  });
+});
+
+describe('golden: current rating next to current %', () => {
+  it('holy paladin wears 722 crit rating, shown with 25.70%', async () => {
+    const { currentPercents } = await import('../../src/ui/derive');
+    const { defaultInputs } = await import('../../src/ui/state');
+    const p = load('holy-paladin');
+    const spec = findSpecFor(data, p)!;
+    const cur = currentPercents({ ...defaultInputs(), specId: spec.id, raceId: findRaceFor(data, p.race)!.id, column: 'noBuffs',
+      simcText: readFileSync('tests/golden/holy-paladin.simc.txt', 'utf8') }, data)!;
+    expect(cur.rating.crit).toBe(722);
+    expect(cur.pct.crit.toFixed(2)).toBe('25.70');
   });
 });

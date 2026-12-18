@@ -13,7 +13,7 @@ describe('inputs state', () => {
   });
   it('round-trips without simcText', () => {
     const x = { ...defaultInputs(), mode: 'bag' as const, specId: 269, raceId: 'human', loadout: 'ABC', simcText: 'secret bag text',
-      targets: { crit: 30.5, vers: 12 }, weights: { crit: 1, haste: 2, mastery: 1, vers: 1 }, level: 639, catalystCharges: 3,
+      targets: { crit: 30.5, vers: 12 }, level: 639, catalystCharges: 3,
       locked: { finger1: 'x', trinket2: 'Ünïcode ✓' }, lockedFlask: 5, lockedFood: null, requireSet: false };
     const { simcText: _s, ...rest } = x;
     const back = decodeInputs(encodeInputs(x));
@@ -65,10 +65,9 @@ describe('tryDecodeInputs / sanitizeInputs', () => {
 });
 
 describe('sanitizeInputs: clamps hash / storage values', () => {
-  it('clamps targets to 0–100 and weights to ≥ 0', () => {
-    const r = sanitizeInputs({ targets: { crit: -5, haste: 250, mastery: 30 }, weights: { crit: -2, vers: 3 } });
+  it('clamps targets to 0–100', () => {
+    const r = sanitizeInputs({ targets: { crit: -5, haste: 250, mastery: 30 } });
     expect(r.targets).toEqual({ crit: 0, haste: 100, mastery: 30 });
-    expect(r.weights).toEqual({ crit: 0, haste: 1, mastery: 1, vers: 3 });
   });
   it('catalyst charges become a whole number ≥ 0', () => {
     expect(sanitizeInputs({ catalystCharges: -3 }).catalystCharges).toBe(0);
@@ -104,12 +103,9 @@ describe('item locks in state', () => {
   });
 });
 
-describe('importance defaults', () => {
-  it('default importance is 1 for every stat', () => {
-    expect(defaultInputs().weights).toEqual({ crit: 1, haste: 1, mastery: 1, vers: 1 });
-  });
-  it('old saved weights fill with 1', () => {
-    expect(sanitizeInputs({ weights: { crit: 3 } }).weights).toEqual({ crit: 3, haste: 1, mastery: 1, vers: 1 });
-    expect(sanitizeInputs({}).weights).toEqual({ crit: 1, haste: 1, mastery: 1, vers: 1 });
+describe('importance is gone', () => {
+  it('old saved weights are dropped', () => {
+    expect('weights' in sanitizeInputs({ weights: { crit: 3 } })).toBe(false);
+    expect('weights' in defaultInputs()).toBe(false);
   });
 });

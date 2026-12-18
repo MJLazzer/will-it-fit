@@ -56,13 +56,13 @@ describe('buildProblem (wishlist)', () => {
     const { problem } = ok(buildProblem(inp({ level: 283 }), data, null));
     expect(problem.candidates.find((c) => c.itemId === 1001)!.ilvl).toBe(283);
   });
-  it('splits buffs, passes targets, weights, column, requireSet; unlimited catalyst', () => {
-    const { problem, ignored } = ok(buildProblem(inp({ weights: { crit: 2 }, requireSet: false, catalystCharges: 3 }), data, null));
+  it('splits buffs, passes targets, equal weights, column, requireSet; unlimited catalyst', () => {
+    const { problem, ignored } = ok(buildProblem(inp({ requireSet: false, catalystCharges: 3 }), data, null));
     expect(problem.flasks.map((b) => b.id)).toEqual([10]);
     expect(problem.foods.map((b) => b.id)).toEqual([11]);
     expect(problem.raidBuffs.map((b) => b.id)).toEqual([1126]);
     expect(problem.targets).toEqual({ crit: 20 });
-    expect(problem.weights).toEqual({ crit: 2 });
+    expect(problem.weights).toEqual({});
     expect(problem.column).toBe('withBuffs');
     expect(problem.requireSet).toBe(false);
     expect(problem.catalystCharges).toBeNull();

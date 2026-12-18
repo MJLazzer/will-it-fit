@@ -71,25 +71,23 @@ describe('TargetsForm', () => {
     fireEvent.change(f, { target: { value: '30.5' } });
     expect(onChange.mock.calls[0][0].targets).toEqual({ crit: 30.5 });
   });
-  it('importance: negative rejected, emptied field reports 1 and shows 1 again on blur', () => {
-    const onChange = vi.fn();
-    render(<TargetsForm inputs={inp({ weights: { crit: 2, haste: 1, mastery: 1, vers: 1 } })} data={data} lang="en" onChange={onChange} />);
-    const w = screen.getByLabelText('Crit importance') as HTMLInputElement;
-    fireEvent.change(w, { target: { value: '-1' } });
-    expect(onChange).not.toHaveBeenCalled();
-    fireEvent.change(w, { target: { value: '' } });
-    fireEvent.blur(w);
-    expect(w.value).toBe('1');
-    expect(onChange.mock.lastCall![0].weights.crit).toBe(1);
-  });
-  it('importance fields show 1 by default and explain themselves', () => {
+  it('no importance fields and no importance explanation', () => {
     render(<TargetsForm inputs={inp()} data={data} lang="en" onChange={vi.fn()} />);
-    for (const s of ['Crit', 'Haste', 'Mastery', 'Versatility']) expect((screen.getByLabelText(`${s} importance`) as HTMLInputElement).value).toBe('1');
-    expect(screen.getByText(/when not every target can be hit at once/)).toBeTruthy();
+    expect(screen.queryByLabelText(/importance/i)).toBeNull();
+    expect(screen.queryByText(/when not every target can be hit at once/)).toBeNull();
   });
-  it('Ukrainian importance label', () => {
-    render(<TargetsForm inputs={inp()} data={data} lang="uk" onChange={vi.fn()} />);
-    expect(screen.getByLabelText('Крит: важливість')).toBeTruthy();
+  it('no rating line before spec and race are chosen', () => {
+    render(<TargetsForm inputs={inp({ targets: { crit: 25 } })} data={data} lang="en" onChange={vi.fn()} />);
+    expect(screen.queryByTestId('target-rating-crit')).toBeNull();
+  });
+  it('shows the gear rating a target needs', () => {
+    render(<TargetsForm inputs={inp({ targets: { crit: 25 }, specId: data.specs[0].id, raceId: data.races[0].id })} data={data} lang="en" onChange={vi.fn()} />);
+    expect(screen.getByTestId('target-rating-crit').textContent).toMatch(/^≈ \d+ rating from gear$/);
+    expect(screen.queryByTestId('target-rating-haste')).toBeNull();
+  });
+  it('Ukrainian rating line', () => {
+    render(<TargetsForm inputs={inp({ targets: { crit: 25 }, specId: data.specs[0].id, raceId: data.races[0].id })} data={data} lang="uk" onChange={vi.fn()} />);
+    expect(screen.getByTestId('target-rating-crit').textContent).toMatch(/^≈ \d+ рейтингу з речей$/);
   });
   it('column toggle', () => {
     const onChange = vi.fn();
