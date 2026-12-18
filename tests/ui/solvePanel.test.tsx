@@ -146,3 +146,83 @@ describe('Locked items: what it is for', () => {
     expect(screen.getByText(/Want a specific item.*builds the rest of the set around it/)).toBeTruthy();
   });
 });
+
+describe('locks re-solve on their own', () => {
+  function LockHarness({ workers }: { workers: FakeWorker[] }) {
+    const [inputs, setInputs] = useState(base());
+    const onChange = (patch: Partial<Inputs>) => setInputs((prev) => ({ ...prev, ...patch }));
+    return (
+      <>
+        <button type="button" onClick={() => onChange({ locked: { head: 'w:1001' } })}>lock helm</button>
+        <button type="button" onClick={() => onChange({ targets: { crit: 25 } })}>edit</button>
+        <SolvePanel inputs={inputs} data={data} lang="en" onChange={onChange} createWorker={() => { const w = new FakeWorker(); workers.push(w); return w; }} />
+      </>
+    );
+  }
+  it('a lock change after a result starts a new search, no stale banner', () => {
+    const workers: FakeWorker[] = [];
+    render(<LockHarness workers={workers} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+    act(() => workers[0].onmessage!({ data: { type: 'result', result: fakeResult } } as MessageEvent));
+    fireEvent.click(screen.getByText('lock helm'));
+    expect(workers).toHaveLength(2);
+    expect(screen.queryByText(/Inputs changed/)).toBeNull();
+  });
+  it('a lock change before any result starts nothing', () => {
+    const workers: FakeWorker[] = [];
+    render(<LockHarness workers={workers} />);
+    fireEvent.click(screen.getByText('lock helm'));
+    expect(workers).toHaveLength(0);
+  });
+  it('other edits still wait for the button', () => {
+    const workers: FakeWorker[] = [];
+    render(<LockHarness workers={workers} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+    act(() => workers[0].onmessage!({ data: { type: 'result', result: fakeResult } } as MessageEvent));
+    fireEvent.click(screen.getByText('edit'));
+    expect(workers).toHaveLength(1);
+    expect(screen.getByText(/Inputs changed/)).toBeTruthy();
+  });
+});
+
+describe('lock changed while a search runs', () => {
+  it('searches again once the running search ends', () => {
+    const workers: FakeWorker[] = [];
+    function H() {
+      const [inputs, setInputs] = useState(base());
+      const onChange = (patch: Partial<Inputs>) => setInputs((prev) => ({ ...prev, ...patch }));
+      return (<><button type="button" onClick={() => onChange({ locked: { head: 'w:1001' } })}>lock helm</button>
+        <SolvePanel inputs={inputs} data={data} lang="en" onChange={onChange} createWorker={() => { const w = new FakeWorker(); workers.push(w); return w; }} /></>);
+    }
+    render(<H />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+    act(() => workers[0].onmessage!({ data: { type: 'result', result: fakeResult } } as MessageEvent));
+    fireEvent.click(screen.getByText('lock helm'));
+    expect(workers).toHaveLength(2);
+    act(() => workers[1].onmessage!({ data: { type: 'result', result: fakeResult } } as MessageEvent));
+    expect(workers).toHaveLength(2);
+  });
+});
+
+describe('floating Find gear button', () => {
+  it('appears when the main button scrolls out of view, and starts a search', () => {
+    let cb: ((e: { isIntersecting: boolean }[]) => void) | null = null;
+    const Orig = (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
+    (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = class {
+      constructor(f: (e: { isIntersecting: boolean }[]) => void) { cb = f; }
+      observe() {} disconnect() {} unobserve() {}
+    };
+    try {
+      const workers: FakeWorker[] = [];
+      const { container } = render(<Harness initial={base()} workers={workers} />);
+      expect(container.querySelector('.solve-float')).toBeNull();
+      act(() => cb!([{ isIntersecting: false }]));
+      const float = container.querySelector('.solve-float button') as HTMLButtonElement;
+      expect(float.textContent).toBe('Find gear');
+      fireEvent.click(float);
+      expect(workers).toHaveLength(1);
+      act(() => cb!([{ isIntersecting: true }]));
+      expect(container.querySelector('.solve-float')).toBeNull();
+    } finally { (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = Orig; }
+  });
+});

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStickyTop } from './useStickyTop';
 import type { Position, SeasonData } from '../core/types';
 import { POSITIONS } from '../solver/model';
@@ -73,13 +73,32 @@ export function SolvePanel(props: Props) {
     }
   };
 
+  // On a narrow screen the button scrolls away with the results column: float a copy at the bottom while it is hidden.
+  const bar = useRef<HTMLElement>(null);
+  const [barSeen, setBarSeen] = useState(true);
+  useEffect(() => {
+    if (!bar.current || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((entries) => setBarSeen(entries[entries.length - 1]?.isIntersecting ?? true));
+    io.observe(bar.current);
+    return () => io.disconnect();
+  }, []);
+
+  // Locking or unlocking an item is asked for to see the new set: once a result is shown, search again at once.
+  // Other edits still wait for the button, so typing a number does not start a search on every key.
+  const locksKey = JSON.stringify(inputs.locked);
+  const resultLocksKey = resultInputs ? JSON.stringify(resultInputs.locked) : null;
+  useEffect(() => {
+    if (result !== null && !running && error === null && blocker === null && resultLocksKey !== null && locksKey !== resultLocksKey) start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locksKey, running]);
+
   return (
     <>
       <section className="panel col-settings col-locks">
         <LockedItems {...props} />
       </section>
       <div className="col-results" ref={resultsCol}>
-      <section className="panel solve-bar">
+      <section className="panel solve-bar" ref={bar}>
         <div className="solve-row">
           <button type="button" className="primary" disabled={blocker !== null || running} onClick={start}
             aria-describedby={blocker ? 'solve-hint' : undefined}>
@@ -100,6 +119,12 @@ export function SolvePanel(props: Props) {
           </p>
         )}
       </section>
+      {!barSeen && (
+        <div className="solve-float">
+          <button type="button" className="primary" disabled={blocker !== null || running} onClick={start}>{t('solve', lang)}</button>
+          {running && <span>{t('solving', lang)}</span>}
+        </div>
+      )}
       {stale && <p className="banner warn" role="status">{t('staleResult', lang)}</p>}
       {result && <AccuracyNotes inputs={shown} data={data} lang={lang} />}
       {result && <Results result={result} inputs={shown} locked={inputs.locked} lang={lang} onChange={onChange} ignored={ignored} equippedAvgIlvl={equippedAvg}
