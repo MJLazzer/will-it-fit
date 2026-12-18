@@ -66,6 +66,8 @@ export function validateSeasonData(d: unknown): ValidationResult {
     else if (ids.has(it.id)) err(`${w}: duplicate id`);
     else ids.add(it.id);
     if (!isStr(it.name)) err(`${w}: name missing`);
+    if (typeof it.icon !== 'string') err(`${w}: icon not a string`);
+    if (!isInt(it.quality) || it.quality < 0 || it.quality > 8) err(`${w}: bad quality`);
     if (!isSlot(it.slot)) err(`${w}: unknown slot "${String(it.slot)}"`);
     if (it.armorType !== null && !ARMOR.includes(it.armorType as string)) err(`${w}: bad armorType`);
     if (it.weaponType !== null && !isStr(it.weaponType)) err(`${w}: bad weaponType`);

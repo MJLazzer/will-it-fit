@@ -164,7 +164,7 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
     const specIds = allowedSpecs(it);
 
     items.push({
-      id: it.id, name: it.name, slot, armorType, weaponType, primaryStats, alloc,
+      id: it.id, name: it.name, icon: it.icon ?? '', quality: it.quality, slot, armorType, weaponType, primaryStats, alloc,
       sockets: it.socketInfo?.sockets.length ?? 0,
       uniqueGroup: it.uniqueEquipped ? `item:${it.id}` : null,
       embellished: it.itemLimit?.category === EMBELLISH_LIMIT_CATEGORY,

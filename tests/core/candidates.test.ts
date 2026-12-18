@@ -15,7 +15,7 @@ function mkData(): SeasonData {
     d.scaling.crMultiplier[l] = { ...d.scaling.crMultiplier[280] };
   }
   const item = (o: Partial<ItemDef> & { id: number; name: string; slot: ItemDef['slot'] }): ItemDef => ({
-    armorType: null, weaponType: null, primaryStats: [], alloc: {}, sockets: 0, uniqueGroup: null, embellished: false,
+    icon: '', quality: 4, armorType: null, weaponType: null, primaryStats: [], alloc: {}, sockets: 0, uniqueGroup: null, embellished: false,
     tierSetId: null, sources: [{ kind: 'raid', name: 'R', maxIlvl: 300 }], crafted: false, specIds: null, mainHandOnly: false, ...o,
   });
   d.items.push(

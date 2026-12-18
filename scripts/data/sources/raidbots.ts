@@ -8,7 +8,7 @@ import { cachedText } from './cache';
 
 export interface RbStat { id: number; alloc: number }
 export interface RbItem {
-  id: number; name: string; quality: number; itemClass: number; itemSubClass: number; inventoryType?: number;
+  id: number; name: string; icon?: string; quality: number; itemClass: number; itemSubClass: number; inventoryType?: number;
   itemLevel: number; stats?: RbStat[]; uniqueEquipped?: boolean; specs?: number[]; allowableClasses?: number[];
   itemSetId?: number; itemLimit?: { category: number; quantity: number }; socketInfo?: { sockets: { type: string }[] };
   sources?: { instanceId: number; encounterId: number }[]; contains?: number[]; profession?: unknown; cosmetic?: boolean;

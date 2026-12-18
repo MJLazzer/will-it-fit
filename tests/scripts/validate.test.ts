@@ -21,6 +21,29 @@ describe('validateSeasonData', () => {
     if (!r.ok) expect(r.errors.some((e) => e.includes('1002') && e.includes('slot'))).toBe(true);
   });
 
+  it('rejects an item without icon', () => {
+    const d = load();
+    delete d.items[0].icon;
+    const r = validateSeasonData(d);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.some((e) => e.includes('icon'))).toBe(true);
+  });
+
+  it('rejects a non-integer quality', () => {
+    const d = load();
+    d.items[0].quality = 'epic';
+    const r = validateSeasonData(d);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.some((e) => e.includes('quality'))).toBe(true);
+  });
+
+  it('accepts an empty icon', () => {
+    const d = load();
+    d.items[0].icon = '';
+    const r = validateSeasonData(d);
+    if (!r.ok) expect(r.errors.filter((e) => e.includes('icon'))).toEqual([]);
+  });
+
   it('accepts randomAlloc as two positive integers and rejects anything else', () => {
     const d = load();
     d.items[0].randomAlloc = [4662, 2338];
