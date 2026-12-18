@@ -29,10 +29,11 @@ function sourceText(c: Candidate, lang: Lang): string {
   return key ? t(key, lang) : c.sourceLabel;
 }
 
-/** Colour class by |deviation| in percentage points. */
-export function devClass(dev: number): 'dev-good' | 'dev-warn' | 'dev-bad' {
-  const a = Math.abs(dev);
-  return a <= 0.5 + 1e-9 ? 'dev-good' : a <= 2 + 1e-9 ? 'dev-warn' : 'dev-bad';
+/** Within ±HIT_PP percentage points the target counts as hit. */
+const HIT_PP = 0.1;
+/** Colour class by deviation in percentage points: a hit is green, over the target yellow, under it red. */
+export function devClass(dev: number): 'dev-good' | 'dev-over' | 'dev-bad' {
+  return Math.abs(dev) <= HIT_PP + 1e-9 ? 'dev-good' : dev > 0 ? 'dev-over' : 'dev-bad';
 }
 const fmtDev = (d: number) => `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}`;
 const fmtPct = (v: number) => `${v.toFixed(2)}%`;
@@ -155,7 +156,7 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
                       <td className="num">{typeof target === 'number' ? fmtPct(target) : '—'}</td>
                       <td className="num">{fmtPct(result.percents.noBuffs[s])}</td>
                       <td className="num">{fmtPct(result.percents.withBuffs[s])}</td>
-                      <td className="num">{typeof dev === 'number' ? <span className={devClass(dev)}>{fmtDev(dev)}</span> : '—'}</td>
+                      <td className="num">{typeof dev === 'number' ? <span className={devClass(dev)}>{fmtDev(dev)}{devClass(dev) === 'dev-over' ? ` ${t('devOver', lang)}` : devClass(dev) === 'dev-bad' ? ` ${t('devUnder', lang)}` : ''}</span> : '—'}</td>
                     </tr>
                   );
                 })}

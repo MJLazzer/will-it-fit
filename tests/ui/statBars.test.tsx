@@ -53,3 +53,26 @@ describe('StatBars with before values', () => {
     expect(container.querySelectorAll('.fill.old, .was')).toHaveLength(0);
   });
 });
+
+describe('target mark', () => {
+  it('the tick says the target value', () => {
+    const { container } = render(<StatBars values={values} targets={{ crit: 30, haste: 22.5 }} lang="en" />);
+    expect([...container.querySelectorAll('.tgt')].map((t) => t.textContent)).toEqual(['target 30.00%', 'target 22.50%']);
+  });
+  it('the part over the target is marked, a hit or a miss below is not', () => {
+    const { container } = render(<StatBars values={values} targets={{ crit: 30, haste: 22.5, mastery: 39.95 }} lang="en" />);
+    const over = [...container.querySelectorAll('.bar')].map((b) => b.querySelector('.over-part') !== null);
+    expect(over).toEqual([true, false, false, false]);
+    const part = container.querySelector<HTMLElement>('.over-part')!;
+    expect(parseFloat(part.style.height)).toBeGreaterThan(0);
+  });
+});
+
+describe('target mark low on the bar', () => {
+  it('keeps the tick but drops its text where the value label sits', () => {
+    const { container } = render(<StatBars values={values} targets={{ crit: 30, vers: 5 }} lang="en" />);
+    const ticks = [...container.querySelectorAll('.tgt')];
+    expect(ticks).toHaveLength(2);
+    expect(ticks.map((t) => t.textContent)).toEqual(['target 30.00%', '']);
+  });
+});

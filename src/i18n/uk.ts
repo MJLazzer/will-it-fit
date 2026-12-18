@@ -101,6 +101,8 @@ export const uk: Record<keyof typeof en, string> = {
   colStat: 'Характеристика',
   colTarget: 'Ціль',
   colDeviation: 'Відхилення',
+  devOver: 'понад ціль',
+  devUnder: 'недобір',
   posHead: 'Голова',
   posNeck: 'Шия',
   posShoulder: 'Плечі',

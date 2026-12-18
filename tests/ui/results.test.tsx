@@ -65,19 +65,32 @@ describe('Results', () => {
     expect(badges).toHaveLength(1);
     expect(badges[0].closest('[data-testid="pick-row"]')!.textContent).toContain('Robe of Tests');
   });
-  it('colours deviations', () => {
-    expect(devClass(0.5)).toBe('dev-good');
-    expect(devClass(-0.3)).toBe('dev-good');
-    expect(devClass(-1.5)).toBe('dev-warn');
-    expect(devClass(2)).toBe('dev-warn');
-    expect(devClass(2.01)).toBe('dev-bad');
+  it('colours deviations: a hit is green, over the target yellow, under it red', () => {
+    expect(devClass(0.1)).toBe('dev-good');
+    expect(devClass(-0.1)).toBe('dev-good');
+    expect(devClass(0.13)).toBe('dev-over');
+    expect(devClass(5)).toBe('dev-over');
+    expect(devClass(-0.3)).toBe('dev-bad');
+    render(<Results result={result({ deviation: { crit: 0.05, haste: -1.5, mastery: 0.13 } })} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    const cell = (re: RegExp) => screen.getByText(re).closest('span')!;
+    expect(cell(/^\+0\.05$/).className).toContain('dev-good');
+    expect(cell(/\+0\.13 over/).className).toContain('dev-over');
+    expect(cell(/−1\.50 under/).className).toContain('dev-bad');
+    cleanup();
     render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
-    expect(screen.getByText('+0.20').className).toContain('dev-good');
-    expect(screen.getByText('−1.50').className).toContain('dev-warn');
-    expect(screen.getByText('+5.00').className).toContain('dev-bad');
     const stats = within(document.querySelector('table.stats') as HTMLElement);
     expect(stats.getByText('30.20%')).toBeTruthy();
     expect(stats.getByText('29.80%')).toBeTruthy();
+  });
+  it('a stat with no target shows a dash for target and deviation, a typed 0 shows 0.00%', () => {
+    render(<Results result={result({ deviation: { crit: 0.2, haste: -1.5, mastery: 5 } })} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    const versRow = () => screen.getByRole('rowheader', { name: 'Versatility' }).closest('tr')!;
+    const cells = () => [...versRow().querySelectorAll('td')].map((td) => td.textContent);
+    expect(cells()[0]).toBe('—');
+    expect(cells()[3]).toBe('—');
+    cleanup();
+    render(<Results result={result({ deviation: { crit: 0.2, vers: 5 } })} inputs={inp({ targets: { crit: 30, vers: 0 } })} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    expect(cells()[0]).toBe('0.00%');
   });
   it('shows chosen flask and food in the with-buffs column only', () => {
     render(<Results result={result()} inputs={inp({ column: 'withBuffs' })} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);

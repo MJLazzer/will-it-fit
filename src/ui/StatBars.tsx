@@ -12,6 +12,10 @@ export function barScale(values: StatVector, targets: Partial<StatVector>, befor
   return Math.max(1e-9, ...all) * 1.15;
 }
 
+/** Within ±HIT_PP percentage points the target counts as hit (as in the stats table). */
+const HIT_PP = 0.1;
+/** The value label fills the lowest third of a bar: a target tick below that gets no text (the table still has it). */
+const LABEL_ZONE = 0.35;
 const pct = (v: number, scale: number) => `${Math.max(0, (v / scale) * 100)}%`;
 
 /** Visual summary of the result (grey "now" bars when `before` is given); the stats table next to it is the accessible record. */
@@ -24,10 +28,18 @@ export function StatBars({ values, targets, before, lang }: { values: StatVector
           const target = targets[s];
           return (
             <div key={s} className="bar" style={{ '--c': STAT_COLORS[s] } as CSSProperties}>
-              {typeof target === 'number' && <div className="tgt" style={{ bottom: pct(target, scale) }} />}
+              {typeof target === 'number' && (
+                <div className="tgt" style={{ bottom: pct(target, scale) }}>
+                  {target / scale >= LABEL_ZONE && <span>{t('barsTarget', lang)} {target.toFixed(2)}%</span>}
+                </div>
+              )}
               <div className="pair">
                 {before && <div className="fill old" style={{ height: pct(before[s], scale) }} />}
-                <div className="fill" style={{ height: pct(values[s], scale) }} />
+                <div className="fill" style={{ height: pct(values[s], scale) }}>
+                  {typeof target === 'number' && values[s] - target > HIT_PP + 1e-9 && (
+                    <div className="over-part" style={{ height: `${((values[s] - target) / values[s]) * 100}%` }} />
+                  )}
+                </div>
               </div>
               <div className="lbl">
                 {before && <span className="was">{before[s].toFixed(2)}%</span>}

@@ -99,6 +99,8 @@ export const en = {
   colStat: 'Stat',
   colTarget: 'Target',
   colDeviation: 'Deviation',
+  devOver: 'over',
+  devUnder: 'under',
   posHead: 'Head',
   posNeck: 'Neck',
   posShoulder: 'Shoulders',
