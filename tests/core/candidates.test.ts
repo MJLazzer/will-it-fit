@@ -98,6 +98,27 @@ describe('wishlistCandidates', () => {
     expect(candidates.some((c) => c.catalyzed && c.slot === 'finger')).toBe(false);
   });
 
+  it('candidate carries icon and quality', () => {
+    const d = structuredClone(data);
+    Object.assign(d.items.find((i) => i.id === 1004)!, { icon: 'inv_chest_cloth', quality: 3 });
+    const c = wishlistCandidates(d, mage, { level: 300, countVault: true }).candidates.find((x) => x.name === 'Cloth Chest' && !x.catalyzed)!;
+    expect(c.icon).toBe('inv_chest_cloth');
+    expect(c.quality).toBe(3);
+  });
+
+  it('catalysed twin shows the tier item\'s icon', () => {
+    const d = structuredClone(data);
+    d.items.push({ ...d.items.find((i) => i.id === 1008)!, id: 5001, name: 'Mage Tier Chest', icon: 'inv_mage_tier', quality: 4 });
+    const twin = wishlistCandidates(d, mage, { level: 300, countVault: true }).candidates.find((x) => x.catalyzed && x.slot === 'chest')!;
+    expect(twin.icon).toBe('inv_mage_tier');
+    expect(twin.quality).toBe(4);
+  });
+
+  it('twin without tier item def gets empty icon', () => {
+    const twin = wishlistCandidates(data, mage, { level: 300, countVault: true }).candidates.find((x) => x.catalyzed && x.slot === 'chest')!;
+    expect(twin.icon).toBe('');
+  });
+
   it('real tier items get no twin and isTier true', () => {
     const { candidates } = wishlistCandidates(data, mage, { level: 300, countVault: true });
     const t = candidates.filter((c) => c.itemId === 1008);

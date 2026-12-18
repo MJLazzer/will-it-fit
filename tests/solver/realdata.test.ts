@@ -25,7 +25,7 @@ function buildCandidates(specId: number): Candidate[] {
       const alloc = pair ? { [pair[0]]: item.alloc[pair[0]], [pair[1]]: item.alloc[pair[1]] } : item.alloc;
       const id = `${item.id}@${ilvl}${pair ? `:${pair.join('-')}` : ''}`;
       const c: Candidate = {
-        id, baseId: id, itemId: item.id, name: item.name, slot: item.slot, ilvl, rating: itemRating(alloc, item.slot, ilvl, data.scaling),
+        id, baseId: id, itemId: item.id, name: item.name, icon: item.icon, quality: item.quality, slot: item.slot, ilvl, rating: itemRating(alloc, item.slot, ilvl, data.scaling),
         catalyzed: false, isTier: item.tierSetId !== null, uniqueGroup: item.uniqueGroup, embellished: item.embellished,
         sockets: item.sockets, canAddSocket: item.sockets === 0 && data.socketAddableSlots.includes(item.slot), sourceLabel: 'test',
         craftedStats: pair ?? undefined, weaponType: item.weaponType, mainHandOnly: item.mainHandOnly,

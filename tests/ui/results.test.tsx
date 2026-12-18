@@ -6,6 +6,7 @@ import { defaultInputs, type Inputs } from '../../src/ui/state';
 import type { SolveResult, Pick, Candidate } from '../../src/solver/model';
 import type { Position } from '../../src/core/types';
 import { cand } from '../solver/fixtures';
+import { qualityText } from '../../src/ui/theme';
 
 const pick = (c: Candidate, o: Partial<Pick> = {}): Pick => ({ candidate: c, gems: [], addedSocket: false, enchant: null, ...o });
 
@@ -33,6 +34,18 @@ const inp = (o: Partial<Inputs> = {}): Inputs => ({ ...defaultInputs(), targets:
 afterEach(cleanup);
 
 describe('Results', () => {
+  it('each pick row shows an icon', () => {
+    const { container } = render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    expect(container.querySelectorAll('[data-testid="pick-row"] .item-icon')).toHaveLength(4);
+  });
+
+  it('item name uses the quality text colour', () => {
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    const probe = document.createElement('span');
+    probe.style.color = qualityText(4);
+    expect(screen.getByText('Helm of Tests').style.color).toBe(probe.style.color);
+  });
+
   it('renders one row per picked position', () => {
     render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText('Helm of Tests')).toBeTruthy();

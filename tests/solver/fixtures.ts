@@ -20,7 +20,7 @@ export const gem = (o: Partial<GemDef>): GemDef => ({ id: 1, name: 'g', rating: 
 
 export function cand(id: string, slot: Slot, rating: Partial<StatVector> = {}, o: Partial<Candidate> = {}): Candidate {
   return {
-    id, baseId: id, itemId: 1, name: id, slot, ilvl: 300, rating: { ...zeroStats(), ...rating }, catalyzed: false, isTier: false,
+    id, baseId: id, itemId: 1, name: id, icon: 'inv_misc_questionmark', quality: 4, slot, ilvl: 300, rating: { ...zeroStats(), ...rating }, catalyzed: false, isTier: false,
     uniqueGroup: null, embellished: false, sockets: 0, canAddSocket: false, sourceLabel: 'test',
     weaponType: slot === 'main_hand' ? 'sword_1h' : slot === 'off_hand' ? 'shield' : slot === 'two_hand' ? 'sword_2h' : null,
     mainHandOnly: false, ...o,

@@ -8,6 +8,8 @@ import { POS_KEY, Results } from './Results';
 import { AccuracyNotes } from './AccuracyNotes';
 import { createSolverWorker, useSolve, type WorkerLike } from './useSolve';
 import type { Inputs } from './state';
+import { ItemIcon } from './ItemIcon';
+import { qualityText } from './theme';
 
 interface Props {
   inputs: Inputs; data: SeasonData; lang: Lang;
@@ -26,11 +28,11 @@ function LockedItems({ inputs, data, lang, onChange }: Props) {
       <h3 id="locked-title">{t('lockedTitle', lang)}</h3>
       <ul aria-labelledby="locked-title">
         {locked.map((pos) => {
-          const { name, catalyzed } = lockLabel(inputs.locked[pos]!, data, profile);
+          const { name, catalyzed, icon, quality } = lockLabel(inputs.locked[pos]!, data, profile);
           const slot = t(POS_KEY[pos], lang);
           return (
             <li key={pos}>
-              <span className="muted">{slot}:</span> <span>{name}</span>
+              <span className="muted">{slot}:</span> <ItemIcon icon={icon} quality={quality} /><span style={{ color: qualityText(quality) }}>{name}</span>
               {catalyzed && <> <span className="badge">{t('catalystBadge', lang)}</span></>}{' '}
               <button type="button" className="small" aria-label={tf('removeLockAria', lang, { slot })} onClick={() => remove(pos)}>
                 {t('unlock', lang)}

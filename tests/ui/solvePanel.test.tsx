@@ -36,6 +36,12 @@ function Harness({ initial, workers, spy }: { initial: Inputs; workers: FakeWork
 afterEach(cleanup);
 
 describe('SolvePanel', () => {
+  it('locked list shows the item icon', () => {
+    const { container } = render(<Harness initial={base({ locked: { head: 'w:1001' } })} workers={[]} spy={vi.fn()} />);
+    const img = container.querySelector('.locked-items img.item-icon');
+    expect(img!.getAttribute('src')).toContain('/inv_test_1001.jpg');
+  });
+
   it('shows locked items without a result; unlock one and clear all', () => {
     const spy = vi.fn();
     render(<Harness initial={base({ locked: { head: 'w:1001', finger1: 'w:1002', main_hand: 'w:1003:crit-haste~cat' } })} workers={[]} spy={spy} />);

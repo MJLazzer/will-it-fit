@@ -4,6 +4,8 @@ import { POSITIONS, type Candidate, type Pick, type SolveResult, type SourceKind
 import { t, tf, type Key, type Lang } from '../i18n';
 import type { IgnoredEntry } from './problem';
 import type { Inputs } from './state';
+import { ItemIcon } from './ItemIcon';
+import { qualityText } from './theme';
 
 export const POS_KEY: Record<Position, Key> = {
   head: 'posHead', neck: 'posNeck', shoulder: 'posShoulder', back: 'posBack', chest: 'posChest', wrist: 'posWrist',
@@ -56,7 +58,8 @@ function PickRow({ pos, pk, locks, lang, onChange }: { pos: Position; pk: Pick; 
     <tr data-testid="pick-row" className={locked ? 'locked' : undefined}>
       <th scope="row">{slot}</th>
       <td className="item">
-        <span className="item-name">{c.name}</span>
+        <ItemIcon icon={c.icon} quality={c.quality} />
+        <span className="item-name" style={{ color: qualityText(c.quality) }}>{c.name}</span>
         {c.catalyzed && <> <span className="badge">{t('catalystBadge', lang)}</span></>}
         {c.craftedStats && (
           <small className="field-hint craft">{tf('craftWith', lang, { a: t(STAT_KEY[c.craftedStats[0]], lang), b: t(STAT_KEY[c.craftedStats[1]], lang) })}</small>

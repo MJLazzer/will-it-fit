@@ -65,7 +65,7 @@ function build(data: SeasonData, spec: SpecDef, b: Built, baseId: string, ilvl: 
   const { item, pair } = b;
   const rating = itemRating(b.alloc, b.slot, ilvl, data.scaling);
   const c: Candidate = {
-    id: baseId, baseId, itemId: item.id, name: b.name, slot: b.slot, ilvl, rating,
+    id: baseId, baseId, itemId: item.id, name: b.name, icon: item.icon, quality: item.quality, slot: b.slot, ilvl, rating,
     catalyzed: false, isTier: item.tierSetId !== null, uniqueGroup: item.uniqueGroup, embellished: b.embellished,
     ...socketInfo(data, b.slot, b.sockets), sourceLabel, sourceKind, weaponType: item.weaponType, mainHandOnly: item.mainHandOnly,
     ...(pair ? { craftedStats: pair } : {}),
@@ -76,7 +76,9 @@ function build(data: SeasonData, spec: SpecDef, b: Built, baseId: string, ilvl: 
   // name, label, rating) and only differs in catalyzed / isTier.
   const tier = data.catalyst.byClass[spec.classId]?.[b.slot];
   if (item.tierSetId === null && tier && [...data.catalyst.tierSlots, ...data.catalyst.offpieceSlots].includes(b.slot)) {
-    out.push({ ...c, id: `${baseId}~cat`, catalyzed: true, isTier: true });
+    // Shown as the tier piece it becomes; without that item in the data, the icon is unknown.
+    const tierDef = data.items.find((i) => i.id === tier.itemId);
+    out.push({ ...c, id: `${baseId}~cat`, catalyzed: true, isTier: true, icon: tierDef?.icon ?? '', quality: tierDef?.quality ?? c.quality });
   }
   return out;
 }

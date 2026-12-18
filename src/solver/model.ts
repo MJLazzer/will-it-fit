@@ -6,7 +6,10 @@ export interface Candidate {
   id: string;
   /** Candidates sharing a baseId are one physical item (e.g. an item and its catalysed twin): at most one is picked. */
   baseId: string;
-  itemId: number; name: string; slot: Slot; ilvl: number; rating: StatVector;
+  itemId: number; name: string;
+  /** Icon file name for the picture shown next to it; '' when unknown. */
+  icon: string; quality: number;
+  slot: Slot; ilvl: number; rating: StatVector;
   catalyzed: boolean; isTier: boolean; uniqueGroup: string | null; embellished: boolean;
   sockets: number; canAddSocket: boolean; sourceLabel: string; craftedStats?: [Stat, Stat];
   /** Where it comes from: the data source's kind, 'vault' (Great Vault level) or 'bag' (SimC export). */
