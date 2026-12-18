@@ -245,3 +245,12 @@ describe('result top: dolls and stat bars together', () => {
     expect(top.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe('stats table', () => {
+  it('is hidden from view (the bars show it) but kept for screen readers', () => {
+    const { container } = render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    const table = container.querySelector('table.stats')!;
+    expect(table.closest('.sr-only')).toBeTruthy();
+    expect(table.closest('[aria-hidden="true"]')).toBeNull();
+  });
+});

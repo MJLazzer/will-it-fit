@@ -139,7 +139,8 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
             <li>{tf('avgIlvl', lang, { n: result.avgIlvl.toFixed(1) })}</li>
           </ul>
 
-          <div className="table-wrap">
+          {/* The bars above show the same numbers; the table stays for screen readers, which skip the bars. */}
+          <div className="sr-only">
             <table className="stats">
               <thead>
                 <tr>
