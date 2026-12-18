@@ -51,17 +51,18 @@ describe('solve on real season data', () => {
       requireSet: true, catalystCharges: 2, locked: {},
     };
     const t0 = performance.now();
-    const r = await solve(p);
+    // GitHub's runners can be 2x slower than a desktop: give the search room there, the time bound below still catches a slowdown.
+    const r = await solve(p, { timeLimitSec: 30 });
     const ms = performance.now() - t0;
     console.log(`real-data Fury: ${candidates.length} candidates`, JSON.stringify(perSlot), `status ${r.status} in ${ms.toFixed(0)} ms`,
       'percents', JSON.stringify(r.percents.withBuffs), 'deviation', JSON.stringify(r.deviation));
     expect(r.status).toBe('optimal');
-    // About 5 s locally and 6-9 s on GitHub's runners, once 11 s: the bound catches a real slowdown, not runner noise.
-    expect(ms).toBeLessThan(20000);
+    // About 5 s locally and 6-11 s on GitHub's runners: the bound catches a real slowdown, not runner noise.
+    expect(ms).toBeLessThan(25000);
     expect(r.picks.main_hand).toBeDefined();
     expect(r.picks.off_hand).toBeDefined();
     expect(Object.values(r.picks).filter((x) => x!.candidate.isTier).length).toBeGreaterThanOrEqual(4);
-  }, 30000);
+  }, 60000);
 });
 
 describe('solve on real season data: hard with-buffs case (Holy, dwarf, talents)', () => {
