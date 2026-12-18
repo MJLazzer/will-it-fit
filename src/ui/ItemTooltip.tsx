@@ -47,8 +47,10 @@ export function ItemTooltip({ id, cell, slot, lang, ownHigher, now, worn }: Prop
     ? STATS.map((s) => ({ s, d: Math.round(cell.total![s]) - Math.round(now?.total?.[s] ?? 0) })).filter((x) => x.d !== 0)
     : null;
   // Keep the whole tooltip on screen: measure once open and slide it back inside an 8 px margin.
+  // An explicit left, not a transform: Chrome counts a transformed box at its old place and widens the page;
+  // and a left works whichever side the tooltip is anchored to.
   const ref = useRef<HTMLDivElement>(null);
-  const [shift, setShift] = useState(0);
+  const [left, setLeft] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -57,10 +59,10 @@ export function ItemTooltip({ id, cell, slot, lang, ownHigher, now, worn }: Prop
     let dx = 0;
     if (r.right > vw - 8) dx = vw - 8 - r.right;
     if (r.left + dx < 8) dx = 8 - r.left;
-    setShift(Math.round(dx));
+    if (dx !== 0) setLeft(el.offsetLeft + Math.round(dx));
   }, []);
   return (
-    <div id={id} ref={ref} role="tooltip" className="item-tip" style={shift ? { transform: `translateX(${shift}px)` } : undefined}>
+    <div id={id} ref={ref} role="tooltip" className="item-tip" style={left !== null ? { left, right: 'auto' } : undefined}>
       {cell ? <ItemLines cell={cell} slot={slot} ownHigher={ownHigher} worn={worn} lang={lang} /> : <div className="tip-muted">{slot}: {t('emptySlot', lang)}</div>}
       {compare && (
         <div className="tip-compare">

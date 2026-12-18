@@ -13,18 +13,26 @@ describe('ItemTooltip stays inside the screen', () => {
     vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(800);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(630, 270) as DOMRect);
     const { getByRole } = render(<ItemTooltip id="t" cell={cell} slot="Head" lang="en" />);
-    expect(getByRole('tooltip').style.transform).toBe('translateX(-108px)');
+    expect(getByRole('tooltip').style.left).toBe('-108px');
   });
   it('shifts right when it would pass the left edge', () => {
     vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(800);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(-40, 270) as DOMRect);
     const { getByRole } = render(<ItemTooltip id="t" cell={cell} slot="Head" lang="en" />);
-    expect(getByRole('tooltip').style.transform).toBe('translateX(48px)');
+    expect(getByRole('tooltip').style.left).toBe('48px');
   });
   it('no shift when it fits', () => {
     vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(800);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(100, 270) as DOMRect);
     const { getByRole } = render(<ItemTooltip id="t" cell={cell} slot="Head" lang="en" />);
-    expect(getByRole('tooltip').style.transform).toBe('');
+    expect(getByRole('tooltip').style.left).toBe('');
+  });
+  it('a tooltip anchored on the right is placed by left too', () => {
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(-13, 270) as DOMRect);
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(-300);
+    const { getByRole } = render(<ItemTooltip id="t" cell={cell} slot="Head" lang="en" />);
+    expect(getByRole('tooltip').style.left).toBe('-279px');
+    expect(getByRole('tooltip').style.right).toBe('auto');
   });
 });
