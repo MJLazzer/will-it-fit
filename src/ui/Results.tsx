@@ -5,6 +5,7 @@ import { t, tf, type Key, type Lang } from '../i18n';
 import type { IgnoredEntry } from './problem';
 import type { Inputs } from './state';
 import { ItemIcon } from './ItemIcon';
+import { StatBars } from './StatBars';
 import { qualityText } from './theme';
 
 export const POS_KEY: Record<Position, Key> = {
@@ -120,6 +121,7 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
             <li>{tf('avgIlvl', lang, { n: result.avgIlvl.toFixed(1) })}</li>
           </ul>
 
+          <StatBars values={result.percents[inputs.column]} targets={inputs.targets} lang={lang} />
           <div className="table-wrap">
             <table className="stats">
               <thead>

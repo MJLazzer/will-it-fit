@@ -75,8 +75,9 @@ describe('Results', () => {
     expect(screen.getByText('+0.20').className).toContain('dev-good');
     expect(screen.getByText('−1.50').className).toContain('dev-warn');
     expect(screen.getByText('+5.00').className).toContain('dev-bad');
-    expect(screen.getByText('30.20%')).toBeTruthy();
-    expect(screen.getByText('29.80%')).toBeTruthy();
+    const stats = within(document.querySelector('table.stats') as HTMLElement);
+    expect(stats.getByText('30.20%')).toBeTruthy();
+    expect(stats.getByText('29.80%')).toBeTruthy();
   });
   it('shows chosen flask and food in the with-buffs column only', () => {
     render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
