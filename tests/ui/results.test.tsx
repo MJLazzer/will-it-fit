@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
-import { Results, devClass } from '../../src/ui/Results';
+import { Results, devClass, missedStats } from '../../src/ui/Results';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
 import type { SolveResult, Pick, Candidate } from '../../src/solver/model';
 import type { Position } from '../../src/core/types';
@@ -156,5 +156,31 @@ describe('Results', () => {
   it('Ukrainian', () => {
     render(<Results result={result()} inputs={inp()} locked={{}} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText('→ Каталізатор')).toBeTruthy();
+  });
+});
+
+describe('miss hint', () => {
+  it('missedStats lists targeted stats missed by more than 0.5', () => {
+    expect(missedStats(result({ deviation: { crit: 0.2, haste: -1.5, mastery: 5 } }))).toEqual([{ stat: 'haste', dev: -1.5 }, { stat: 'mastery', dev: 5 }]);
+  });
+  it('only targeted stats are listed', () => {
+    // vers has no target, so no deviation, even though its percent is far from anything.
+    expect(missedStats(result({ deviation: { crit: -0.6 } }))).toEqual([{ stat: 'crit', dev: -0.6 }]);
+  });
+  it('hint names the missed stat and suggests raising its importance', () => {
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    const hint = screen.getByTestId('miss-hint').textContent!;
+    expect(hint).toContain('Haste −1.50%');
+    expect(hint).toContain('Mastery +5.00%');
+    expect(hint).not.toContain('Crit');
+    expect(hint).toMatch(/raise its importance/);
+  });
+  it('no hint when every target is within 0.5', () => {
+    render(<Results result={result({ deviation: { crit: 0.2, haste: -0.5 } })} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    expect(screen.queryByTestId('miss-hint')).toBeNull();
+  });
+  it('Ukrainian hint', () => {
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    expect(screen.getByTestId('miss-hint').textContent).toMatch(/важливість/);
   });
 });

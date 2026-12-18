@@ -177,4 +177,5 @@ export const en = {
   barsNow: 'now',
   barsAfter: 'after',
   barsTarget: 'target',
+  missHint: 'Missed: {list}. To pull a stat closer to its target, raise its importance.',
 } as const;

@@ -37,6 +37,11 @@ export function devClass(dev: number): 'dev-good' | 'dev-warn' | 'dev-bad' {
 const fmtDev = (d: number) => `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}`;
 const fmtPct = (v: number) => `${v.toFixed(2)}%`;
 
+/** Targeted stats the result misses by more than `threshold` percentage points, in stat order. */
+export function missedStats(result: SolveResult, threshold = 0.5): { stat: Stat; dev: number }[] {
+  return STATS.flatMap((stat) => { const dev = result.deviation[stat]; return typeof dev === 'number' && Math.abs(dev) > threshold ? [{ stat, dev }] : []; });
+}
+
 export interface ResultsProps {
   /** Season data, the export the result was computed with and its "now" percentages: the comparison needs them. */
   data?: SeasonData; profile?: SimcProfile | null; before?: StatVector | null;
@@ -157,6 +162,11 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
               </tbody>
             </table>
           </div>
+          {missedStats(result).length > 0 && (
+            <p className="hint miss-hint" data-testid="miss-hint">
+              {tf('missHint', lang, { list: missedStats(result).map(({ stat, dev }) => `${t(STAT_KEY[stat], lang)} ${fmtDev(dev)}%`).join(', ') })}
+            </p>
+          )}
         </>
       )}
 

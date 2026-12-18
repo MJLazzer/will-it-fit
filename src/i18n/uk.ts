@@ -179,4 +179,5 @@ export const uk: Record<keyof typeof en, string> = {
   barsNow: 'зараз',
   barsAfter: 'після',
   barsTarget: 'ціль',
+  missHint: 'Не влучено: {list}. Щоб наблизити стат до цілі, збільш його важливість.',
 };
