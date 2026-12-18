@@ -489,3 +489,34 @@ describe('Spark of Tides: crafted gear', () => {
     expect(r.picks.chest!.candidate.id).toBe('CC');
   });
 });
+
+describe('where sparks go: weapons, off-hand, back, wrist, rings, neck, waist, feet → trinkets → tier slots', () => {
+  // C* and D* of one slot share a unique group, so a ring or trinket pair cannot wear both.
+  const C = (id: string, slot: Parameters<typeof cand>[1], crit: number, ilvl: number, crafted: boolean) =>
+    cand(id, slot, { crit }, { ilvl, uniqueGroup: `u${id[1]}`, ...(crafted ? { sourceKind: 'crafted' as const } : {}) });
+  const run = (a: Parameters<typeof cand>[1], b: Parameters<typeof cand>[1], o: { bCrit?: number } = {}) => solve(problem({
+    candidates: [...fillers([a, b]),
+      C('CA', a, 3000, 331, true), C('DA', a, 3000, 321, false),
+      C('CB', b, o.bCrit ?? 3000, 331, true), C('DB', b, 3000, 321, false),
+      ...(a === 'finger' || b === 'finger' ? [cand('fill_finger_x', 'finger')] : []),
+      ...(a === 'trinket' || b === 'trinket' ? [cand('fill_trinket_x', 'trinket')] : [])],
+    targets: { crit: 30 }, sparks: 2,
+  }));
+  const craftedIn = (r: Awaited<ReturnType<typeof solve>>) => Object.values(r.picks).filter((p) => p!.candidate.sourceKind === 'crafted').map((p) => p!.candidate.id);
+  it('a ring before a chest piece', async () => {
+    expect(craftedIn(await run('finger', 'chest'))).toEqual(['CA']);
+    expect(craftedIn(await run('chest', 'finger'))).toEqual(['CB']);
+  });
+  it('feet before a trinket', async () => {
+    expect(craftedIn(await run('feet', 'trinket'))).toEqual(['CA']);
+    expect(craftedIn(await run('trinket', 'feet'))).toEqual(['CB']);
+  });
+  it('a trinket before a tier slot (legs)', async () => {
+    expect(craftedIn(await run('trinket', 'legs'))).toEqual(['CA']);
+    expect(craftedIn(await run('legs', 'trinket'))).toEqual(['CB']);
+  });
+  it('a tier slot still gets the craft when the stats need it', async () => {
+    // Only the crafted legs bring enough crit: without them the miss grows by far more than 0.1%.
+    expect(craftedIn(await run('finger', 'legs', { bCrit: 9000 }))).toEqual(['CB']);
+  });
+});

@@ -68,8 +68,8 @@ export async function solve(p: SolveProblem, opts: SolveOptions = {}): Promise<S
   });
   // Step 3: the strongest items whose miss stays within MISS_SLACK of step 2 (a 302 over a 289 that lands a tenth
   // closer). Best effort: step 2's set stands if it finds nothing in time.
-  if (ilvlCap !== null && info.ilvlLp && (res.Status === 'Optimal' || res.Status === 'Time limit reached') && decode(p, info, res.Columns)) {
-    const r3 = highs.solve(info.ilvlLp.replace('Subject To', `Subject To\n${info.missCap(res.ObjectiveValue! + MISS_SLACK)}`),
+  if (ilvlCap !== null && info.preferLp && (res.Status === 'Optimal' || res.Status === 'Time limit reached') && decode(p, info, res.Columns)) {
+    const r3 = highs.solve(info.preferLp.replace('Subject To', `Subject To\n${info.missCap(res.ObjectiveValue! + MISS_SLACK)}`),
       { output_flag: false, presolve: 'off', time_limit: STEP_TIME_LIMIT_SEC });
     if ((r3.Status === 'Optimal' || r3.Status === 'Time limit reached') && decode(p, info, r3.Columns)) res = { ...r3, Status: res.Status };
   }

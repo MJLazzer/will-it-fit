@@ -12,6 +12,10 @@ export const CATALYST_PENALTY = 0.001;
  * levels in all). A single 308 item among 344s (36 levels down) never fits.
  */
 export const ILVL_SLACK_AVG = 2;
+/** Step 3 cost of a crafted pick by slot: none for weapons, off-hand, back, wrist, rings, neck, waist, feet. */
+export const CRAFT_PLACE_COST: Partial<Record<Slot, number>> = {
+  trinket: 0.003, head: 0.006, shoulder: 0.006, chest: 0.006, hands: 0.006, legs: 0.006,
+};
 
 export interface Candidate {
   id: string;
@@ -162,6 +166,8 @@ export interface ModelInfo {
   ilvlLp: string | null;
   /** Step 2: the smallest miss among sets whose item-level cost is at most `cap`. */
   cappedLp: (cap: number) => string;
+  /** Step 3's objective: item-level cost, catalyst tie-break and where crafted gear sits (CRAFT_PLACE_COST). */
+  preferLp: string | null;
   /** A constraint row: weighted miss (with the catalyst tie-break) at most `cap`. For step 3. */
   missCap: (cap: number) => string;
   x: XVar[];
@@ -403,6 +409,11 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
   const lp = render([...objective, ...catalystCost], []);
   const ilvlLp = targeted.length && ilvlCost.length ? render([...ilvlCost, ...catalystCost], []) : null;
   const cappedLp = (cap: number) => render([...objective, ...catalystCost], ilvlCost.length ? [` c_ilvl_cap: ${expr(ilvlCost)} <= ${fmt(cap)}`] : []);
+  // Where players spend sparks: weapons, off-hand, back, wrist, rings, neck, waist, feet first, then trinkets; the
+  // five tier slots last, since those go to the catalyst. Tie-breaks below one item level (ILVL_PENALTY).
+  const craftPlace: Term[] = x.filter((v) => v.cand.sourceKind === 'crafted' && CRAFT_PLACE_COST[v.cand.slot])
+    .map((v) => [CRAFT_PLACE_COST[v.cand.slot]!, v.name]);
+  const preferLp = ilvlLp ? render([...ilvlCost, ...catalystCost, ...craftPlace], []) : null;
   const missCap = (cap: number) => ` c_miss_cap: ${expr([...objective, ...catalystCost])} <= ${fmt(cap)}`;
-  return { lp, ilvlLp, cappedLp, missCap, x, gems: gemVars, enchants: enchVars, addSockets, flasks, foods, pct, absGap };
+  return { lp, ilvlLp, cappedLp, preferLp, missCap, x, gems: gemVars, enchants: enchVars, addSockets, flasks, foods, pct, absGap };
 }
