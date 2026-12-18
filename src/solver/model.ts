@@ -1,3 +1,4 @@
+import { lockMatches } from './locks';
 import { STATS } from '../core/types';
 import type { BuffDef, EnchantDef, GemDef, ItemSource, Position, SeasonData, Slot, SpecDef, Stat, StatVector } from '../core/types';
 import type { StatContext } from '../core/stats';
@@ -219,7 +220,7 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
     const id = p.locked[pos];
     if (id === undefined) continue;
     const g = groupOf(pos).name;
-    row(`lock_${pos}`, x.filter((v) => v.group === g && v.cand.id === id).map((v) => [1, v.name]), '=', 1);
+    row(`lock_${pos}`, x.filter((v) => v.group === g && lockMatches(id, v.cand.id)).map((v) => [1, v.name]), '=', 1);
   }
 
   // Added sockets: binary (or 0..2 for rings / trinkets) per group, only where a picked candidate allows it.

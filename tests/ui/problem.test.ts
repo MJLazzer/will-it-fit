@@ -155,6 +155,16 @@ describe('buildProblem: lock checks and level snap', () => {
     expect(r.problem.locked).toEqual({ head: 'w:1001' });
     expect(r.droppedLocks.sort()).toEqual(['main_hand', 'neck']);
   });
+  it('item lock kept when any variant fits', () => {
+    const r = ok(buildProblem(inp({ locked: { head: 'w:1001*', finger1: 'w:1002*' } }), data, null));
+    expect(r.problem.locked).toEqual({ head: 'w:1001*', finger1: 'w:1002*' });
+    expect(r.droppedLocks).toEqual([]);
+  });
+  it('item lock dropped when no variant fits', () => {
+    const r = ok(buildProblem(inp({ locked: { head: 'w:999999*', neck: 'w:1001*' } }), data, null));
+    expect(r.problem.locked).toEqual({});
+    expect(r.droppedLocks.sort()).toEqual(['head', 'neck']);
+  });
   it('the same item locked on both ring positions keeps one lock', () => {
     const r = ok(buildProblem(inp({ locked: { finger1: 'w:1002', finger2: 'w:1002' } }), data, null));
     expect(r.problem.locked).toEqual({ finger1: 'w:1002' });

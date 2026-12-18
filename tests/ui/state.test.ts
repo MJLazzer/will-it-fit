@@ -90,3 +90,16 @@ describe('timeOfDay (Touch of Elune)', () => {
     expect(sanitizeInputs({}).timeOfDay).toBe('night');
   });
 });
+
+describe('item locks in state', () => {
+  it('item lock survives hash and storage round-trip', () => {
+    const x = { ...defaultInputs(), locked: { trinket1: 'w:5*', head: 'b:3*' } };
+    expect(decodeInputs(encodeInputs(x)).locked).toEqual({ trinket1: 'w:5*', head: 'b:3*' });
+    saveInputs(x);
+    expect(loadInputs().locked).toEqual({ trinket1: 'w:5*', head: 'b:3*' });
+  });
+  it('dedupeLocks collapses an item lock and an exact lock of the same item', () => {
+    expect(sanitizeInputs({ locked: { trinket1: 'w:5*', trinket2: 'w:5' } }).locked).toEqual({ trinket1: 'w:5*' });
+    expect(sanitizeInputs({ locked: { trinket1: 'w:5*', trinket2: 'w:55' } }).locked).toEqual({ trinket1: 'w:5*', trinket2: 'w:55' });
+  });
+});

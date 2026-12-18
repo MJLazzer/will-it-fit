@@ -1,3 +1,4 @@
+import { isItemLock } from '../solver/locks';
 import type { Position, StatVector, TimeOfDay } from '../core/types';
 import { POSITIONS } from '../solver/model';
 
@@ -50,7 +51,7 @@ function statPart(v: unknown, lo: number, hi: number): Partial<StatVector> {
  * One lock per physical item: a later position (display order) that locks the same item as an earlier one, or its
  * catalysed twin (`~cat`), is dropped. Rings and trinkets are pooled in the model, so two positions cannot share an item.
  */
-export function dedupeLocks(locked: Partial<Record<Position, string>>, itemKey = (id: string) => id.replace(/~cat$/, '')): Partial<Record<Position, string>> {
+export function dedupeLocks(locked: Partial<Record<Position, string>>, itemKey = (id: string) => (isItemLock(id) ? id.slice(0, -1) : id.replace(/~cat$/, ''))): Partial<Record<Position, string>> {
   const seen = new Set<string>();
   const out: Partial<Record<Position, string>> = {};
   for (const pos of POSITIONS) {

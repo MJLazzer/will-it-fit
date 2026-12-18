@@ -1,3 +1,4 @@
+import type { Candidate } from '../solver/model';
 import { raceAt } from '../core/stats';
 import { bagCandidates, catalystChargesFrom, equippedRating, wishlistCandidates } from '../core/candidates';
 import type { RatingIgnoredReason } from '../core/candidates';
@@ -8,6 +9,7 @@ import { candidateGroups, groupOf, POSITIONS } from '../solver/model';
 import type { SolveProblem } from '../solver/model';
 import type { Key } from '../i18n';
 import { talentRanksFor } from './derive';
+import { isItemLock, lockItemKey, lockMatches } from '../solver/locks';
 import { dedupeLocks, type Inputs } from './state';
 
 export interface IgnoredEntry { name: string; itemId: number; reason: RatingIgnoredReason; }
@@ -87,10 +89,13 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
   for (const pos of POSITIONS) {
     const id = inputs.locked[pos];
     if (id === undefined) continue;
-    const c = byId.get(id);
-    if (c && candidateGroups(c, spec).includes(groupOf(pos).name)) fits[pos] = id;
+    const g = groupOf(pos).name;
+    const fitsHere = (c: Candidate) => candidateGroups(c, spec).includes(g);
+    const ok = isItemLock(id) ? candidates.some((c) => lockMatches(id, c.id) && fitsHere(c)) : (byId.has(id) && fitsHere(byId.get(id)!));
+    if (ok) fits[pos] = id;
   }
-  const locked = dedupeLocks(fits, (id) => byId.get(id)!.baseId);
+  // Item locks collapse with any lock of the same item; exact locks keep the candidate's baseId (crafted pairs differ).
+  const locked = dedupeLocks(fits, (id) => (isItemLock(id) ? lockItemKey(id) : byId.get(id)!.baseId));
   const droppedLocks = POSITIONS.filter((pos) => inputs.locked[pos] !== undefined && locked[pos] === undefined);
 
   const flasks = data.buffs.filter((b) => b.kind === 'flask');

@@ -399,3 +399,32 @@ describe('solve: surplus catalyst revert order uses the source kind', () => {
     }
   });
 });
+
+describe('solve: item locks (any variant)', () => {
+  const crafted = (pair: 'crit-haste' | 'mastery-vers', r: Partial<StatVector>) =>
+    cand(`w:4:${pair}`, 'head', r, { baseId: `w:4:${pair}`, itemId: 4, craftedStats: pair === 'crit-haste' ? ['crit', 'haste'] : ['mastery', 'vers'] });
+  it('item lock lets the solver choose the crafted pair', async () => {
+    const r = await solve(problem({
+      candidates: [...fillers(['head']), cand('X', 'head', { crit: 10500 }), crafted('mastery-vers', { mastery: 10500 }), crafted('crit-haste', { crit: 10500 })],
+      targets: { crit: 15 }, locked: { head: 'w:4*' },
+    }));
+    expect(r.picks.head!.candidate.id).toBe('w:4:crit-haste');
+  });
+  it('exact lock still pins one variant', async () => {
+    const r = await solve(problem({
+      candidates: [...fillers(['head']), crafted('mastery-vers', { mastery: 10500 }), crafted('crit-haste', { crit: 10500 })],
+      targets: { crit: 15 }, locked: { head: 'w:4:mastery-vers' },
+    }));
+    expect(r.picks.head!.candidate.id).toBe('w:4:mastery-vers');
+  });
+  it('item lock is satisfied by the catalysed twin when the set needs it', async () => {
+    const tier = (s: Slot) => cand(`T_${s}`, s, {}, { isTier: true });
+    const r = await solve(problem({
+      candidates: [...fillers(['legs']), tier('head'), tier('shoulder'), tier('chest'),
+        cand('w:9', 'legs', {}, { itemId: 9 }), cand('w:9~cat', 'legs', {}, { baseId: 'w:9', itemId: 9, catalyzed: true, isTier: true })],
+      targets: { crit: 1 }, requireSet: true, locked: { legs: 'w:9*' },
+    }));
+    expect(r.status).toBe('optimal');
+    expect(r.picks.legs!.candidate.id).toBe('w:9~cat');
+  });
+});
