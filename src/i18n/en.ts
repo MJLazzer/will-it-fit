@@ -186,5 +186,6 @@ export const en = {
   tipEnchant: 'Enchanted: {name}',
   tipNoStats: 'The site does not know this item\'s stats',
   tipChange: 'If you swap',
+  tipCatalysed: 'Catalysed',
   missHint: 'Missed: {list}. To pull a stat closer to its target, raise its importance.',
 } as const;

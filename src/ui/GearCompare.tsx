@@ -36,7 +36,7 @@ function Cell({ row, side, compared, lang }: { row: SlotCompare; side: 'now' | '
   );
   const tip = open && (
     <ItemTooltip id={tipId} cell={c} slot={slot} lang={lang}
-      {...(side === 'next' ? { ownHigher: row.ownHigher, ...(compared ? { now: row.now } : {}) } : {})} />
+      {...(side === 'next' ? { ownHigher: row.ownHigher, ...(compared ? { now: row.now } : {}) } : { worn: true })} />
   );
   // Hover opens for a mouse only: a tap would fire enter and then click, opening and closing at once.
   const hover = {

@@ -120,4 +120,12 @@ describe('GearCompare: item tooltip', () => {
     expect(screen.getByRole('tooltip').textContent).toContain('+500 Критичний удар');
     expect(screen.getByRole('tooltip').textContent).toContain('Рівень предмета 289');
   });
+  it('a worn catalysed piece says Catalysed, not the catalyst action', () => {
+    const p = profile([{ ...worn('head', 1001, 280), statsFrom: 1001 }]);
+    render(<GearCompare profile={p} result={res()} data={data} mode="wishlist" lang="en" equippedAvg={280} />);
+    fireEvent.pointerEnter(cell(), { pointerType: 'mouse' });
+    const now = screen.getByRole('tooltip').querySelector('.tip-compare')!.textContent!;
+    expect(now).toContain('Catalysed');
+    expect(now).not.toContain('→ Catalyst');
+  });
 });

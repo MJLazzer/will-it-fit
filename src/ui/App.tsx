@@ -85,11 +85,14 @@ export function App() {
               </button>
             ))}
           </div>
-          <main>
-            <p className="hint">{t(inputs.mode === 'wishlist' ? 'modeWishlistHint' : 'modeBagHint', lang)}</p>
-            <CharacterForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
-            <TargetsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
-            <OptionsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
+          {/* Wide screens: settings on the left, Find gear and results on the right (see .layout in app.css). */}
+          <main className="layout">
+            <div className="col-settings">
+              <p className="hint">{t(inputs.mode === 'wishlist' ? 'modeWishlistHint' : 'modeBagHint', lang)}</p>
+              <CharacterForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
+              <TargetsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
+              <OptionsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
+            </div>
             <SolvePanel inputs={inputs} data={load.data} lang={lang} onChange={update} />
           </main>
         </>

@@ -71,6 +71,10 @@ export function SolvePanel(props: Props) {
 
   return (
     <>
+      <section className="panel col-settings col-locks">
+        <LockedItems {...props} />
+      </section>
+      <div className="col-results">
       <section className="panel solve-bar">
         <div className="solve-row">
           <button type="button" className="primary" disabled={blocker !== null || running} onClick={start}
@@ -91,12 +95,12 @@ export function SolvePanel(props: Props) {
             {tf(droppedLocks.length === 1 ? 'droppedLocksOne' : 'droppedLocksMany', lang, { n: droppedLocks.length })}
           </p>
         )}
-        <LockedItems {...props} />
       </section>
       {stale && <p className="banner warn" role="status">{t('staleResult', lang)}</p>}
       {result && <AccuracyNotes inputs={shown} data={data} lang={lang} />}
       {result && <Results result={result} inputs={shown} locked={inputs.locked} lang={lang} onChange={onChange} ignored={ignored} equippedAvgIlvl={equippedAvg}
         data={data} profile={shownProfile} before={before} />}
+      </div>
     </>
   );
 }

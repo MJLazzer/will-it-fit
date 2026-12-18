@@ -178,6 +178,15 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
 .stat-bars .lbl { position: absolute; left: 14px; bottom: 4px; font-size: .75rem; line-height: 1.2; display: flex; flex-direction: column; overflow-wrap: normal; white-space: nowrap; }
 .stat-bars .lbl b { font-weight: 800; color: var(--c); font-size: .9rem; }
 
+/* Wide screens: settings column on the left, results on the right; the results stay in view while the settings scroll. */
+@media (min-width: 1100px) {
+  .app { max-width: 1500px; }
+  main.layout { display: grid; grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 16px; align-items: start; }
+  main.layout > .col-settings { grid-column: 1; }
+  main.layout > .col-locks { grid-row: 2; }
+  main.layout > .col-results { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 12px; min-width: 0; }
+}
+
 /* Phones: pick rows become stacked cards; the stats table stays a table inside its scroll box. */
 @media (max-width: 600px) {
   .app { padding: 10px 8px 32px; }

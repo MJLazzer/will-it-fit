@@ -188,5 +188,6 @@ export const uk: Record<keyof typeof en, string> = {
   tipEnchant: 'Зачаровано: {name}',
   tipNoStats: 'Сайт не знає статів цієї речі',
   tipChange: 'Якщо замінити',
+  tipCatalysed: 'Каталізовано',
   missHint: 'Не влучено: {list}. Щоб наблизити стат до цілі, збільш його важливість.',
 };

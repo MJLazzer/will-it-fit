@@ -93,4 +93,16 @@ describe('App', () => {
     fireEvent.click(screen.getByText('UA'));
     expect(screen.getByLabelText('Крит: ціль (%)')).toBeTruthy();
   });
+  it('settings and results are separate columns', async () => {
+    mocked.mockResolvedValue({ ...mini, meta } as never);
+    const { container } = render(<App />);
+    await waitFor(() => expect(screen.getByLabelText('Crit target (%)')).toBeTruthy());
+    const left = [...container.querySelectorAll('.col-settings')];
+    const right = container.querySelector('.col-results')!;
+    const inLeft = (el: Element) => left.some((l) => l.contains(el));
+    expect(inLeft(screen.getByLabelText('Crit target (%)'))).toBe(true);
+    expect(inLeft(screen.getByRole('button', { name: '+ Add item' }))).toBe(true);
+    expect(right.contains(screen.getByRole('button', { name: 'Find gear' }))).toBe(true);
+    expect(inLeft(right) || left.some((l) => right.contains(l))).toBe(false);
+  });
 });
