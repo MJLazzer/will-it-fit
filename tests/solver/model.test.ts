@@ -76,3 +76,10 @@ describe('buildModel', () => {
     expect(info.enchants.map((e) => e.enchant.id)).toEqual([3]);
   });
 });
+
+describe('Spark of Tides row', () => {
+  it('an odd spark buys nothing (every crafted item costs 2 or 4): 5 sparks build the same model as 4', () => {
+    const cands = [...fillers(['head']), cand('CH', 'head', { crit: 5000 }, { sourceKind: 'crafted' })];
+    expect(buildModel(problem({ candidates: cands, targets: { crit: 30 }, sparks: 5 }))).toBe(buildModel(problem({ candidates: cands, targets: { crit: 30 }, sparks: 4 })));
+  });
+});

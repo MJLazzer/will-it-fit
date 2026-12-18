@@ -232,7 +232,9 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
   if (emb.length > 2) row('embellished', emb.map((v) => [1, v.name]), '<=', 2);
   const craftedPicks = x.filter((v) => v.cand.sourceKind === 'crafted');
   if (p.sparks != null && craftedPicks.length) {
-    row('sparks', craftedPicks.map((v) => [v.cand.slot === 'two_hand' ? 4 : 2, v.name]), '<=', p.sparks);
+    // Every crafted item costs an even number of sparks, so an odd one buys nothing: round down, so 4 and 5 sparks
+    // give the same model and the same set (otherwise near-equal sets may swap between them).
+    row('sparks', craftedPicks.map((v) => [v.cand.slot === 'two_hand' ? 4 : 2, v.name]), '<=', p.sparks - (p.sparks % 2));
   }
   if (p.requireSet) row('tier_set', x.filter((v) => v.cand.isTier).map((v) => [1, v.name]), '>=', 4);
   if (p.catalystCharges !== null) {
