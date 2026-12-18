@@ -222,7 +222,8 @@ describe('OptionsForm', () => {
     expect(screen.getByRole('option', { name: /Champion 1\/6.*ilvl 292/ })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Item level'), { target: { value: '321' } });
     expect(onChange.mock.calls[0][0].level).toBe(321);
-    expect(screen.getByLabelText('Count Great Vault')).toBeTruthy();
+    expect(screen.queryByLabelText('Count Great Vault')).toBeNull();
+    expect(screen.queryByText(/Great Vault|delve/i)).toBeNull();
     expect(screen.queryByLabelText('Catalyst charges')).toBeNull();
   });
   it('bag mode: catalyst charges, no level/vault; validates integer', () => {

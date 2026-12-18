@@ -8,7 +8,7 @@ describe('inputs state', () => {
     const d = defaultInputs();
     expect(d.column).toBe('withBuffs');
     expect(d.requireSet).toBe(true);
-    expect(d.countVault).toBe(true);
+    expect('countVault' in d).toBe(false);
     expect(d.mode).toBe('wishlist');
   });
   it('round-trips without simcText', () => {
@@ -101,6 +101,10 @@ describe('item locks in state', () => {
     expect(sanitizeInputs({ locked: { trinket1: 'w:5*', trinket2: 'w:5' } }).locked).toEqual({ trinket1: 'w:5*' });
     expect(sanitizeInputs({ locked: { trinket1: 'w:5*', trinket2: 'w:55' } }).locked).toEqual({ trinket1: 'w:5*', trinket2: 'w:55' });
   });
+});
+
+describe('Great Vault option is gone', () => {
+  it('old saved countVault is dropped', () => expect('countVault' in sanitizeInputs({ countVault: true })).toBe(false));
 });
 
 describe('importance is gone', () => {

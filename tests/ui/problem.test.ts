@@ -13,7 +13,8 @@ const normal = parseSimc(readFileSync('tests/fixtures/simc/normal.txt', 'utf8'))
 /** The fixture export's ilvls (684) are from another scale than the season data; move them into its range. */
 const normalAt302 = { ...normal, equipped: normal.equipped.map((i) => ({ ...i, ilvl: 302 })), bags: normal.bags.map((i) => ({ ...i, ilvl: 302 })) };
 
-const at = <T,>(r: Record<number, T>) => ({ ...r, 283: r[280], 296: r[280] });
+// 290: the fixture ring's own highest level (no Great Vault any more).
+const at = <T,>(r: Record<number, T>) => ({ ...r, 283: r[280], 290: r[280], 296: r[280] });
 const data: SeasonData = {
   ...mini,
   scaling: { ...mini.scaling, budget: at(mini.scaling.budget), crMultiplier: at(mini.scaling.crMultiplier) },
@@ -207,5 +208,23 @@ describe('Touch of Elune reaches the solver and the current %', () => {
     if ('error' in night || 'error' in day) throw new Error('no problem');
     expect(night.problem.ctx.race.pct).toEqual({ haste: 1 });
     expect(day.problem.ctx.race.pct).toEqual({ crit: 1 });
+  });
+});
+
+describe('wishlist never counts the Great Vault', () => {
+  const holy = (o: Partial<Inputs> = {}) => ok(buildProblem({ ...defaultInputs(), specId: 65, raceId: 'blood_elf', targets: { crit: 25 }, ...o }, real, null)).problem;
+  it('a dungeon drop is offered at its own highest level, labelled by dungeon and boss', () => {
+    const c = holy().candidates.filter((x) => x.name === "C'thraxxi Binders Pauldrons" && !x.catalyzed);
+    expect(c.length).toBeGreaterThan(0);
+    for (const x of c) {
+      expect(x.ilvl).toBe(321);
+      expect(x.sourceLabel).toBe('Temple of Sethraliss: Avatar of Sethraliss');
+    }
+  });
+  it('no candidate comes from the vault, and only delve items say Delves', () => {
+    const p = holy();
+    expect(p.candidates.some((x) => x.sourceKind === 'vault')).toBe(false);
+    const delveIds = new Set(real.items.filter((i) => i.sources.some((s) => s.kind === 'delve')).map((i) => i.id));
+    for (const x of p.candidates) if (/Delve/i.test(x.sourceLabel)) expect(delveIds.has(x.itemId), x.name).toBe(true);
   });
 });

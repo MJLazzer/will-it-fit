@@ -14,7 +14,6 @@ export interface Inputs {
   column: 'noBuffs' | 'withBuffs';
   requireSet: boolean;
   level: number | null;
-  countVault: boolean;
   catalystCharges: number | null;
   locked: Partial<Record<Position, string>>;
   lockedFlask: number | null;
@@ -27,7 +26,7 @@ export function defaultInputs(): Inputs {
   return {
     mode: 'wishlist', specId: null, raceId: null, timeOfDay: 'night', loadout: null, simcText: null,
     targets: {}, column: 'withBuffs', requireSet: true, level: null,
-    countVault: true, catalystCharges: null, locked: {}, lockedFlask: null, lockedFood: null,
+    catalystCharges: null, locked: {}, lockedFlask: null, lockedFood: null,
   };
 }
 
@@ -87,7 +86,6 @@ export function sanitizeInputs(raw: unknown): Inputs {
     column: raw.column === 'noBuffs' ? 'noBuffs' : d.column,
     requireSet: bool(raw.requireSet, d.requireSet),
     level: numOrNull(raw.level),
-    countVault: bool(raw.countVault, d.countVault),
     catalystCharges: charges === null ? null : Math.max(0, Math.floor(charges)),
     locked: dedupeLocks(locked),
     lockedFlask: numOrNull(raw.lockedFlask),

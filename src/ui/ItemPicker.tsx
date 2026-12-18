@@ -30,7 +30,7 @@ export function ItemPicker({ inputs, data, lang, onChange }: Props) {
   const [clearedOffHand, setClearedOffHand] = useState(false);
   const spec = data.specs.find((s) => s.id === inputs.specId) ?? null;
   const profile = useMemo(() => tryParseSimc(inputs.simcText), [inputs.simcText]);
-  const cands = useMemo(() => pickerCandidates(inputs, data, profile), [inputs.mode, inputs.specId, inputs.level, inputs.countVault, data, profile]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cands = useMemo(() => pickerCandidates(inputs, data, profile), [inputs.mode, inputs.specId, inputs.level, data, profile]); // eslint-disable-line react-hooks/exhaustive-deps
   const options = useMemo(() => (spec ? pickerOptions(cands, spec, slot, query) : []), [cands, spec, slot, query]);
 
   const choose = (o: PickerOption) => {

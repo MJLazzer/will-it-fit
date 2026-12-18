@@ -77,7 +77,7 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
     ignored = [...bag.ignored, ...extra];
     catalystCharges = inputs.catalystCharges ?? catalystChargesFrom(profile!, data);
   } else {
-    const w = wishlistCandidates(data, spec, { level: snapLevel(inputs.level, data) ?? maxTrackIlvl(data), countVault: inputs.countVault });
+    const w = wishlistCandidates(data, spec, { level: snapLevel(inputs.level, data) ?? maxTrackIlvl(data), countVault: false });
     candidates = w.candidates;
     skipped = w.skipped;
   }

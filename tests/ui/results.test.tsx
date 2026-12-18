@@ -148,8 +148,8 @@ describe('Results', () => {
     r.picks.main_hand = pick(cand('w:6', 'main_hand', {}, { name: 'Raid Sword', sourceLabel: 'The Venomous Abyss: Boss' }));
     render(<Results result={r} inputs={inp()} locked={{}} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText('Крафт')).toBeTruthy();
-    expect(screen.getByText('Підземелля')).toBeTruthy();
-    expect(screen.getByText('Великий сейф (М+ / підземелля)')).toBeTruthy();
+    expect(screen.getByText('Делви')).toBeTruthy();
+    expect(screen.getByText('Великий сейф')).toBeTruthy();
     expect(screen.getByText('Сумки')).toBeTruthy();
     expect(screen.getByText('The Venomous Abyss: Boss')).toBeTruthy();
   });

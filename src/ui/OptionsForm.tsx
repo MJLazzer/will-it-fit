@@ -45,8 +45,6 @@ export function OptionsForm({ inputs, data, lang, onChange }: FormProps) {
               {levelOptions(data, lang).map((o) => <option key={o.ilvl} value={o.ilvl}>{o.label}</option>)}
             </select>
           </div>
-          <label className="check"><input type="checkbox" checked={inputs.countVault} onChange={(e) => onChange({ ...inputs, countVault: e.target.checked })} />{t('countVault', lang)}</label>
-          <small className="field-hint">{t('countVaultHint', lang)}</small>
         </>
       )}
       {!wish && (
