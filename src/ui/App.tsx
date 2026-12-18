@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { SeasonData } from '../core/types';
 import { loadSeason } from '../data/load';
 import { t, useLang } from '../i18n';
@@ -8,6 +8,7 @@ import { LangSwitch } from './LangSwitch';
 import { OptionsForm } from './OptionsForm';
 import { TargetsForm } from './TargetsForm';
 import { SolvePanel } from './SolvePanel';
+import { accentVars } from './theme';
 import { tryDecodeInputs, defaultInputs, encodeInputs, loadInputs, saveInputs, type Inputs } from './state';
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: SeasonData };
@@ -53,9 +54,10 @@ export function App() {
   }, [attempt]);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  const classId = load.status === 'ready' ? load.data.specs.find((s) => s.id === inputs.specId)?.classId ?? null : null;
 
   return (
-    <div className="app">
+    <div className="app" style={accentVars(classId) as CSSProperties}>
       <header className="app-header">
         <div>
           <h1>{t('appTitle', lang)}</h1>

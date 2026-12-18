@@ -57,6 +57,23 @@ describe('App', () => {
     expect(localStorage.getItem('wsp.lang')).toBe('uk');
     expect(screen.getByText(/Вішліст сезону/)).toBeTruthy();
   });
+  it('accent follows the chosen spec', async () => {
+    const specs = [
+      ...mini.specs,
+      { ...mini.specs[0], id: 104, classId: 11, className: 'Druid', name: 'Guardian' },
+      { ...mini.specs[0], id: 65, classId: 2, className: 'Paladin', name: 'Holy' },
+    ];
+    mocked.mockResolvedValue({ ...mini, specs, meta } as never);
+    const { container } = render(<App />);
+    const select = await screen.findByLabelText('Specialization');
+    const app = container.querySelector('.app') as HTMLElement;
+    expect(app.style.getPropertyValue('--accent')).toBe('#2fe39a');
+    fireEvent.change(select, { target: { value: '104' } });
+    expect(app.style.getPropertyValue('--accent')).toBe('#FF7C0A');
+    fireEvent.change(select, { target: { value: '65' } });
+    expect(app.style.getPropertyValue('--accent')).toBe('#F48CBA');
+  });
+
   it('shows validation errors and retries', async () => {
     mocked.mockRejectedValueOnce(new Error('invalid season data:\nitems[0].id bad\nspecs missing'));
     mocked.mockResolvedValueOnce({ ...mini, meta } as never);

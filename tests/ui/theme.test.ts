@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { STATS } from '../../src/core/types';
 import { BG, CARD, STAT_COLORS, accentVars, contrast, qualityColor, qualityText } from '../../src/ui/theme';
 
@@ -46,4 +47,19 @@ describe('stat colours', () => {
       expect(contrast(STAT_COLORS[s], CARD)).toBeGreaterThanOrEqual(4.5);
     });
   }
+});
+
+describe('app.css', () => {
+  const css = readFileSync('src/ui/app.css', 'utf8');
+  it('app.css is dark only', () => {
+    expect(css).toContain('color-scheme: dark');
+    expect(css).not.toContain('prefers-color-scheme');
+  });
+  it('accent-filled controls use --accent-fg', () => {
+    for (const sel of ['button.active', 'button.primary', '.badge']) {
+      const rule = new RegExp(`(^|\\n)${sel.replace('.', '\\.')} \\{([^}]*)\\}`).exec(css)?.[2] ?? '';
+      expect(rule, sel).toMatch(/background: var\(--accent\)/);
+      expect(rule, sel).toMatch(/color: var\(--accent-fg\)/);
+    }
+  });
 });
