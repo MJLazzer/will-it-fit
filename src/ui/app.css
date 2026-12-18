@@ -184,7 +184,7 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
   main.layout { display: grid; grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 16px; align-items: start; }
   main.layout > .col-settings { grid-column: 1; }
   main.layout > .col-locks { grid-row: 2; }
-  main.layout > .col-results { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 12px; min-width: 0; }
+  main.layout > .col-results { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 12px; min-width: 0; } /* top is set by useStickyTop */
 }
 
 /* Phones: pick rows become stacked cards; the stats table stays a table inside its scroll box. */

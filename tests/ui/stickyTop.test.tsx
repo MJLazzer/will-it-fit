@@ -1,0 +1,27 @@
+// @vitest-environment jsdom
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, cleanup } from '@testing-library/react';
+import { useRef } from 'react';
+import { stickyTop, useStickyTop } from '../../src/ui/useStickyTop';
+
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+describe('stickyTop', () => {
+  it('a column that fits sticks 12 px from the top', () => expect(stickyTop(600, 800)).toBe(12));
+  it('a taller column sticks by its bottom, so all of it can be scrolled to', () => expect(stickyTop(2000, 800)).toBe(-1212));
+});
+
+function Col() {
+  const ref = useRef<HTMLDivElement>(null);
+  useStickyTop(ref);
+  return <div ref={ref} data-testid="col" />;
+}
+describe('useStickyTop', () => {
+  it('sets top from the column height', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(2000);
+    vi.stubGlobal('innerHeight', 800);
+    const { getByTestId } = render(<Col />);
+    expect(getByTestId('col').style.top).toBe('-1212px');
+    vi.unstubAllGlobals();
+  });
+});

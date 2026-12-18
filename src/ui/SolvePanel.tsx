@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { useStickyTop } from './useStickyTop';
 import type { Position, SeasonData } from '../core/types';
 import { POSITIONS } from '../solver/model';
 import { t, tf, type Lang } from '../i18n';
@@ -56,6 +57,8 @@ export function SolvePanel(props: Props) {
   // The result is shown with the inputs it was computed from, so a stale result does not mix old and new values.
   const shown = resultInputs ?? inputs;
   const shownProfile = useMemo(() => tryParseSimc(shown.simcText), [shown.simcText]);
+  const resultsCol = useRef<HTMLDivElement>(null);
+  useStickyTop(resultsCol);
   const equippedAvg = useMemo(() => (shownProfile ? equippedAvgIlvl(shownProfile, data) : null), [shownProfile, data]);
   // "Now" stats for the bars: the same values as next to the targets, for the inputs the result was computed with.
   const before = useMemo(() => currentPercents(shown, data)?.pct ?? null, [shown, data]);
@@ -74,7 +77,7 @@ export function SolvePanel(props: Props) {
       <section className="panel col-settings col-locks">
         <LockedItems {...props} />
       </section>
-      <div className="col-results">
+      <div className="col-results" ref={resultsCol}>
       <section className="panel solve-bar">
         <div className="solve-row">
           <button type="button" className="primary" disabled={blocker !== null || running} onClick={start}
