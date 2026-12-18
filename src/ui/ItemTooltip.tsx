@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { STATS, type Stat } from '../core/types';
 import { t, tf, type Key, type Lang } from '../i18n';
 import type { CompareCell } from './compare';
@@ -45,8 +46,21 @@ export function ItemTooltip({ id, cell, slot, lang, ownHigher, now, worn }: Prop
   const diff = compare && cell?.total && (now === null || now.total)
     ? STATS.map((s) => ({ s, d: Math.round(cell.total![s]) - Math.round(now?.total?.[s] ?? 0) })).filter((x) => x.d !== 0)
     : null;
+  // Keep the whole tooltip on screen: measure once open and slide it back inside an 8 px margin.
+  const ref = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    let dx = 0;
+    if (r.right > vw - 8) dx = vw - 8 - r.right;
+    if (r.left + dx < 8) dx = 8 - r.left;
+    setShift(Math.round(dx));
+  }, []);
   return (
-    <div id={id} role="tooltip" className="item-tip">
+    <div id={id} ref={ref} role="tooltip" className="item-tip" style={shift ? { transform: `translateX(${shift}px)` } : undefined}>
       {cell ? <ItemLines cell={cell} slot={slot} ownHigher={ownHigher} worn={worn} lang={lang} /> : <div className="tip-muted">{slot}: {t('emptySlot', lang)}</div>}
       {compare && (
         <div className="tip-compare">
