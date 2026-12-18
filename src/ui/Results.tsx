@@ -1,6 +1,7 @@
+import { lockMatches } from '../solver/locks';
 import { STATS, type Position, type Stat } from '../core/types';
 import type { RatingIgnoredReason } from '../core/candidates';
-import { POSITIONS, type Candidate, type Pick, type SolveResult, type SourceKind } from '../solver/model';
+import { POSITIONS, groupOf, type Candidate, type Pick, type SolveResult, type SourceKind } from '../solver/model';
 import { t, tf, type Key, type Lang } from '../i18n';
 import type { IgnoredEntry } from './problem';
 import type { Inputs } from './state';
@@ -50,10 +51,12 @@ export interface ResultsProps {
 function PickRow({ pos, pk, locks, lang, onChange }: { pos: Position; pk: Pick; locks: Inputs['locked']; lang: Lang; onChange: (patch: Partial<Inputs>) => void }) {
   const c = pk.candidate;
   const slot = t(POS_KEY[pos], lang);
-  const locked = locks[pos] === c.id;
+  // Rings / trinkets are pooled: a lock on either position of the group, exact or item lock, may hold this pick.
+  const lockPos = groupOf(pos).positions.find((p) => { const l = locks[p]; return l !== undefined && lockMatches(l, c.id); });
+  const locked = lockPos !== undefined;
   const toggle = () => {
-    const { [pos]: _drop, ...rest } = locks;
-    onChange({ locked: locked ? rest : { ...rest, [pos]: c.id } });
+    if (locked) { const { [lockPos]: _drop, ...rest } = locks; onChange({ locked: rest }); return; }
+    onChange({ locked: { ...locks, [pos]: c.id } });
   };
   return (
     <tr data-testid="pick-row" className={locked ? 'locked' : undefined}>

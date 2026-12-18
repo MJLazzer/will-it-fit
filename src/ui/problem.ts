@@ -112,7 +112,7 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
 }
 
 /** Display name of a locked candidate id (`w:<itemId>[:pair][~cat]`, `b:<export index>[~cat]`); the id itself if unknown. */
-export function lockLabel(id: string, data: SeasonData, profile: SimcProfile | null): { name: string; catalyzed: boolean; icon: string; quality: number } {
+export function lockLabel(id: string, data: SeasonData, profile: SimcProfile | null): { name: string; catalyzed: boolean; icon: string; quality: number; anyVariant: boolean } {
   const catalyzed = id.endsWith('~cat');
   const m = /^([wb]):(\d+)/.exec(id);
   let name: string | undefined;
@@ -120,7 +120,7 @@ export function lockLabel(id: string, data: SeasonData, profile: SimcProfile | n
   if (m && m[1] === 'w') { itemId = Number(m[2]); name = data.items.find((i) => i.id === itemId)?.name; }
   if (m && m[1] === 'b' && profile) { const it = [...profile.equipped, ...profile.bags][Number(m[2])]; name = it?.name; itemId = it?.itemId; }
   const def = itemId === undefined ? undefined : data.items.find((i) => i.id === itemId);
-  return { name: name ?? id, catalyzed, icon: def?.icon ?? '', quality: def?.quality ?? 1 };
+  return { name: name ?? id, catalyzed, icon: def?.icon ?? '', quality: def?.quality ?? 1, anyVariant: isItemLock(id) };
 }
 
 function canon(v: unknown): unknown {

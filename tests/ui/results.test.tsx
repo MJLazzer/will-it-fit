@@ -126,6 +126,19 @@ describe('Results', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unlock Main hand' }));
     expect(onChange).toHaveBeenLastCalledWith({ locked: {} });
   });
+  it('row is locked by a matching item lock (pooled ring positions)', () => {
+    render(<Results result={result()} inputs={inp()} locked={{ finger2: 'w:3*', main_hand: 'w:4*' }} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    const ring = screen.getByRole('button', { name: 'Unlock Ring 1' });
+    expect(ring.getAttribute('aria-pressed')).toBe('true');
+    expect(ring.closest('tr')!.className).toBe('locked');
+    expect(screen.getByRole('button', { name: 'Unlock Main hand' })).toBeTruthy();
+  });
+  it('unlocking an item-locked row removes the item lock', () => {
+    const onChange = vi.fn();
+    render(<Results result={result()} inputs={inp()} locked={{ finger2: 'w:3*', head: 'w:1' }} lang="en" onChange={onChange} ignored={[]} equippedAvgIlvl={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock Ring 1' }));
+    expect(onChange).toHaveBeenLastCalledWith({ locked: { head: 'w:1' } });
+  });
   it('localises generic source labels, keeps instance names', () => {
     const r = result();
     r.picks.head = pick(cand('w:9', 'head', {}, { name: 'Crafted Helm', sourceLabel: 'Some Crafting Name', sourceKind: 'crafted' }));

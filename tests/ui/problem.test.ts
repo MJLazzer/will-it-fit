@@ -133,6 +133,10 @@ describe('real data: buildProblem → solve', () => {
 });
 
 describe('lockLabel', () => {
+  it('lockLabel names an item lock', () => {
+    expect(lockLabel('w:1001*', data, null)).toMatchObject({ name: 'Test Helm', catalyzed: false, anyVariant: true });
+    expect(lockLabel('w:1001', data, null)).toMatchObject({ anyVariant: false });
+  });
   it('names wishlist and bag lock ids', () => {
     expect(lockLabel('w:1001', data, null)).toMatchObject({ name: 'Test Helm', catalyzed: false });
     expect(lockLabel('w:1003:crit-haste~cat', data, null)).toMatchObject({ name: 'Test Sword', catalyzed: true });
