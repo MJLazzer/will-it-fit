@@ -38,6 +38,7 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
 | `meta.patch` | SimC | `client_data_version.inc` `CLIENT_DATA_WOW_VERSION` |
 | `meta.maxLevel` | SimC | length of `__combat_ratings` rows in `sc_scale_data.inc` |
 | `items[].id/name/slot/sockets/uniqueGroup/embellished/tierSetId` | Raidbots | `equippable-items.json`: `inventoryType` → slot, `socketInfo` → sockets, `uniqueEquipped` → `item:<id>`, `itemLimit.category == 512` (the shared "Embellished, 2" limit) → embellished, `itemSetId` of catalyst tier pieces → tierSetId |
+| `items[].icon/quality` | Raidbots | `equippable-items.json`: `icon` (bare file name, `""` if absent) and `quality`. The site shows the picture from Wowhead's image server (`wow.zamimg.com/images/wow/icons/medium/<icon>.jpg`), hot-linked, not stored; a missing picture shows a quality-coloured placeholder. |
 | `items[].alloc`, `primaryStats` | SimC | `item_data.inc` `__item_stats_data` (stat allocations; Raidbots only as fallback, used 0 times). ITEM_MOD 32 crit, 36 haste, 49 mastery, 40 vers; 3/4/5/71–74 primary |
 | `items[].specIds` | Raidbots | `specs` (client ItemSpec / ItemSpecOverride) intersected with the specs of `allowableClasses` (tier pieces = their class); unknown spec ids dropped; `null` when every spec qualifies |
 | `items[].mainHandOnly` | Raidbots | `inventoryType == 21` (INVTYPE_WEAPONMAINHAND) |
