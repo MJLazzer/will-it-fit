@@ -56,6 +56,9 @@ function rolledStats(it: SimcItem, statBonuses: SeasonData['craftedStatBonuses']
   return slots[0] && slots[1] ? [slots[0], slots[1]] : null;
 }
 
+/** The two rolled / crafted stats of a worn item, or null when it has none (see rolledStats). */
+export const wornStatPair = (it: SimcItem, data: SeasonData): [Stat, Stat] | null => rolledStats(it, data.craftedStatBonuses);
+
 interface Built {
   /** Identity: set membership, uniqueness, usability. */
   item: ItemDef; name: string; slot: Slot; alloc: Partial<StatVector>; pair: [Stat, Stat] | null; sockets: number; embellished: boolean;
