@@ -1,0 +1,49 @@
+import { describe, it, expect } from 'vitest';
+import { STATS } from '../../src/core/types';
+import { BG, CARD, STAT_COLORS, accentVars, contrast, qualityColor, qualityText } from '../../src/ui/theme';
+
+describe('contrast', () => {
+  it('black on white is 21:1', () => {
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
+  });
+});
+
+describe('class accents meet WCAG AA (4.5:1)', () => {
+  for (const classId of [null, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) {
+    it(`class ${classId}`, () => {
+      const v = accentVars(classId);
+      expect(contrast(v['--accent'], v['--accent-fg'])).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(v['--accent-text'], CARD)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(v['--accent-text'], BG)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  it('no spec gives the green default; a class gives its colour', () => {
+    expect(accentVars(null)['--accent']).toBe('#2fe39a');
+    expect(accentVars(11)['--accent']).toBe('#FF7C0A');
+  });
+});
+
+describe('quality colours', () => {
+  for (const q of [0, 1, 2, 3, 4, 5, 6, 7]) {
+    it(`quality ${q} name text is readable on a card`, () => {
+      expect(contrast(qualityText(q), CARD)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  it('keeps the exact game colour for borders and lightens only text that needs it', () => {
+    expect(qualityColor(4)).toBe('#a335ee');
+    expect(qualityText(1)).toBe('#ffffff');
+    expect(qualityText(3)).not.toBe('#0070dd');
+    expect(qualityText(4)).not.toBe('#a335ee');
+  });
+  it('an unknown quality falls back to common white', () => {
+    expect(qualityColor(99)).toBe('#ffffff');
+  });
+});
+
+describe('stat colours', () => {
+  for (const s of STATS) {
+    it(`${s} is readable on a card`, () => {
+      expect(contrast(STAT_COLORS[s], CARD)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
