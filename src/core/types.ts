@@ -13,7 +13,15 @@ export interface ItemDef { id: number; name: string; /** Icon file name (Wowhead
 export interface Track { id: string; name: string; ilvls: number[]; }
 export interface ScalingTables { budget: Record<number, Record<string, number>>; crMultiplier: Record<number, Record<'armor'|'jewelry'|'trinket'|'weapon', number>>; slotBudgetKey: Record<Slot, string>; }
 export interface DrBracket { fromPct: number; penalty: number; }
-export interface SpecDef { id: number; classId: number; className: string; name: string; armorType: ArmorType; primaryStat: PrimaryStat; basePct: StatVector; masteryCoef: number; passivePct: Partial<StatVector>; passiveRatingMult: Partial<StatVector>; weapons: { twoHand: boolean; dualWield: boolean; titansGrip: boolean; offHandTypes: string[]; mainHandTypes: string[]; }; statTalents: { nodeId: number; perRankPct: Partial<StatVector>; perRankRatingMult?: Partial<StatVector>; /** Choice node: counts only when this entry index (0-based, node entry order) was chosen. */ choiceIndex?: number; /** Tiered node: this entry gets min(max, node rank - offset) ranks. */ tier?: { offset: number; max: number }; }[]; }
+/** Share of top players per weapon category, per hand (each hand adds up to 1). */
+export interface WeaponMeta {
+  source: 'mythicstats' | 'murlok';
+  /** Day the pages were read, YYYY-MM-DD. */
+  date: string;
+  mainHand: Partial<Record<'one_hand' | 'two_hand', number>>;
+  offHand: Partial<Record<'shield' | 'held' | 'weapon', number>>;
+}
+export interface SpecDef { id: number; classId: number; className: string; name: string; armorType: ArmorType; primaryStat: PrimaryStat; basePct: StatVector; masteryCoef: number; passivePct: Partial<StatVector>; passiveRatingMult: Partial<StatVector>; weapons: { twoHand: boolean; dualWield: boolean; titansGrip: boolean; offHandTypes: string[]; mainHandTypes: string[]; }; statTalents: { nodeId: number; perRankPct: Partial<StatVector>; perRankRatingMult?: Partial<StatVector>; /** Choice node: counts only when this entry index (0-based, node entry order) was chosen. */ choiceIndex?: number; /** Tiered node: this entry gets min(max, node rank - offset) ranks. */ tier?: { offset: number; max: number }; }[]; /** What the season's top M+ players wield (data build); absent: the game rules only. */ weaponMeta?: WeaponMeta; }
 export type TimeOfDay = 'night' | 'day';
 export interface RaceDef { id: string; name: string; pct: Partial<StatVector>; ratingFlat: Partial<StatVector>; /** Fraction added to rating from gear etc. (Human 0.02). */ ratingMult: Partial<StatVector>; /** Racial % that depends on the time of day (Night Elf "Touch of Elune"); the user picks one. */ timeOfDay?: Record<TimeOfDay, Partial<StatVector>>; }
 export interface BuffDef { id: number; kind: 'flask'|'food'|'raid'; name: string; rating: Partial<StatVector>; pct: Partial<StatVector>; }
