@@ -25,6 +25,7 @@ export function TargetsForm({ inputs, data, lang, onChange }: FormProps) {
     <section className="panel" aria-labelledby="targets-title">
       <h2 id="targets-title">{t('targetsTitle', lang)}</h2>
       <p className="hint">{t('targetsHint', lang)}</p>
+      <p className="hint importance-hint">{t('weightHint', lang)}</p>
       <div className="column-toggle" role="group" aria-label={t('column', lang)}>
         {(['noBuffs', 'withBuffs'] as const).map((c) => (
           <button key={c} type="button" className={inputs.column === c ? 'active' : ''} aria-pressed={inputs.column === c}
@@ -50,7 +51,7 @@ export function TargetsForm({ inputs, data, lang, onChange }: FormProps) {
                 )}
               />
               <NumField
-                label={tf('weightLabel', lang, { stat })} value={inputs.weights[s]} parse={weightParse} error={t('errWeight', lang)}
+                label={tf('weightLabel', lang, { stat })} value={inputs.weights[s]} parse={weightParse} error={t('errWeight', lang)} emptyValue={1}
                 onValue={(v) => onChange({ ...inputs, weights: withStat(inputs.weights, s, v) })}
               />
             </div>
@@ -61,7 +62,6 @@ export function TargetsForm({ inputs, data, lang, onChange }: FormProps) {
         <small className="field-hint" data-testid="current-buffs-hint">{t('currentNoConsumables', lang)}</small>
       )}
       <AccuracyNotes inputs={inputs} data={data} lang={lang} />
-      <p className="hint">{t('weightHint', lang)}</p>
     </section>
   );
 }

@@ -27,7 +27,7 @@ export const INPUTS_KEY = 'wsp.inputs';
 export function defaultInputs(): Inputs {
   return {
     mode: 'wishlist', specId: null, raceId: null, timeOfDay: 'night', loadout: null, simcText: null,
-    targets: {}, weights: {}, column: 'withBuffs', requireSet: true, level: null,
+    targets: {}, weights: { crit: 1, haste: 1, mastery: 1, vers: 1 }, column: 'withBuffs', requireSet: true, level: null,
     countVault: true, catalystCharges: null, locked: {}, lockedFlask: null, lockedFood: null,
   };
 }
@@ -84,7 +84,8 @@ export function sanitizeInputs(raw: unknown): Inputs {
     loadout: strOrNull(raw.loadout),
     simcText: strOrNull(raw.simcText),
     targets: statPart(raw.targets, 0, 100),
-    weights: statPart(raw.weights, 0, Infinity),
+    // Importance defaults to 1 per stat (links / storage from before it was prefilled have gaps).
+    weights: { crit: 1, haste: 1, mastery: 1, vers: 1, ...statPart(raw.weights, 0, Infinity) },
     column: raw.column === 'noBuffs' ? 'noBuffs' : d.column,
     requireSet: bool(raw.requireSet, d.requireSet),
     level: numOrNull(raw.level),

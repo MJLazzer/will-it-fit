@@ -24,10 +24,12 @@ interface Props {
   onValue: (v: number | null) => void;
   hint?: string;
   after?: React.ReactNode;
+  /** Shown and reported when the user leaves the field empty. */
+  emptyValue?: number;
 }
 
 /** Text input that keeps what the user typed, shows an inline error and reports only valid values. */
-export function NumField({ label, value, parse, error, onValue, hint, after }: Props) {
+export function NumField({ label, value, parse, error, onValue, hint, after, emptyValue }: Props) {
   const id = useId();
   const [text, setText] = useState(value == null ? '' : String(value));
   const [bad, setBad] = useState(false);
@@ -44,6 +46,7 @@ export function NumField({ label, value, parse, error, onValue, hint, after }: P
       <div className="field-row">
         <input
           id={id} type="text" inputMode="decimal" autoComplete="off" value={text}
+          onBlur={() => { if (emptyValue !== undefined && text.trim() === '') { setText(String(emptyValue)); setBad(false); onValue(emptyValue); } }}
           aria-invalid={bad || undefined} aria-describedby={bad ? `${id}-err` : undefined}
           onChange={(e) => {
             const raw = e.target.value;
