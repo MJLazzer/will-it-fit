@@ -1,4 +1,4 @@
-import { wornItemInfo, wornStatPair } from '../core/candidates';
+import { shownQuality, wornItemInfo, wornStatPair } from '../core/candidates';
 import type { SimcItem, SimcProfile } from '../core/simc';
 import { STATS, type Position, type SeasonData, type Stat, type StatVector } from '../core/types';
 import type { Candidate, Pick, SolveResult } from '../solver/model';
@@ -45,7 +45,7 @@ function nowCell(w: Worn | undefined, data: SeasonData): CompareCell | null {
   const def = data.items.find((i) => i.id === w.item.itemId);
   const info = wornItemInfo(w.item, data);
   return {
-    name: w.item.name || def?.name || `#${w.item.itemId}`, icon: def?.icon ?? '', quality: def?.quality ?? 1, ilvl: w.item.ilvl,
+    name: w.item.name || def?.name || `#${w.item.itemId}`, icon: def?.icon ?? '', quality: shownQuality(data, def?.quality ?? 1, w.item.ilvl), ilvl: w.item.ilvl,
     rating: info.rating, total: sum(info.rating, [...info.gems.map((g) => g.rating), ...(info.enchant ? [info.enchant.rating] : [])]),
     gems: info.gems.map((g) => g.name), enchant: info.enchant?.name ?? null, source: null, crafted: info.pair,
     tier: def?.tierSetId != null, catalyzed: w.item.statsFrom !== undefined,

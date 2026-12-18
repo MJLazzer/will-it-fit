@@ -112,3 +112,11 @@ describe('compareGear: tooltip data', () => {
     expect(r.now).toMatchObject({ rating: null, total: null });
   });
 });
+
+describe('worn item quality', () => {
+  it('a rare-table dungeon item worn at Champion level or above shows as epic', () => {
+    const d = { ...data, items: [...data.items, def(9, 'Dungeon Helm', 'head', { quality: 3 })], tracks: [{ name: 'Champion', ilvls: [292, 295] }] } as unknown as SeasonData;
+    expect(at(compareGear(profile([worn('head', 9, 321)]), result({}), d, 'wishlist'), 'head').now!.quality).toBe(4);
+    expect(at(compareGear(profile([worn('head', 9, 282)]), result({}), d, 'wishlist'), 'head').now!.quality).toBe(3);
+  });
+});

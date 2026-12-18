@@ -60,6 +60,15 @@ function rolledStats(it: SimcItem, statBonuses: SeasonData['craftedStatBonuses']
 /** The two rolled / crafted stats of a worn item, or null when it has none (see rolledStats). */
 export const wornStatPair = (it: SimcItem, data: SeasonData): [Stat, Stat] | null => rolledStats(it, data.craftedStatBonuses);
 
+/**
+ * The quality the game shows: drops whose table quality is rare (dungeon loot) come out epic on the Champion track and
+ * above, so from the Champion track's first item level up nothing below epic is shown.
+ */
+export function shownQuality(data: SeasonData, quality: number, ilvl: number): number {
+  const champion = data.tracks?.find((t) => t.name === 'Champion');
+  return champion && ilvl >= champion.ilvls[0] && quality < 4 ? 4 : quality;
+}
+
 interface Built {
   /** Identity: set membership, uniqueness, usability. */
   item: ItemDef; name: string; slot: Slot; alloc: Partial<StatVector>; pair: [Stat, Stat] | null; sockets: number; embellished: boolean;
@@ -69,7 +78,7 @@ function build(data: SeasonData, spec: SpecDef, b: Built, baseId: string, ilvl: 
   const { item, pair } = b;
   const rating = itemRating(b.alloc, b.slot, ilvl, data.scaling);
   const c: Candidate = {
-    id: baseId, baseId, itemId: item.id, name: b.name, icon: item.icon, quality: item.quality, slot: b.slot, ilvl, rating,
+    id: baseId, baseId, itemId: item.id, name: b.name, icon: item.icon, quality: shownQuality(data, item.quality, ilvl), slot: b.slot, ilvl, rating,
     catalyzed: false, isTier: item.tierSetId !== null, uniqueGroup: item.uniqueGroup, embellished: b.embellished,
     ...socketInfo(data, b.slot, b.sockets), sourceLabel, sourceKind, weaponType: item.weaponType, mainHandOnly: item.mainHandOnly,
     ...(pair ? { craftedStats: pair } : {}),

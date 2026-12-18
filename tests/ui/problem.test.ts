@@ -300,3 +300,12 @@ describe('no 308 sources in the wishlist', () => {
     expect(p.candidates.some((c) => c.sourceKind === 'delve' || c.sourceKind === 'other')).toBe(false);
   });
 });
+
+describe('item quality as the game shows it', () => {
+  it('dungeon drops (rare in the item table) show as epic at Champion level and above', () => {
+    const p = ok(buildProblem({ ...defaultInputs(), specId: 65, raceId: 'blood_elf', targets: { crit: 25 }, sources: 'noRaid' }, real, null)).problem;
+    const dungeon = p.candidates.filter((c) => c.sourceKind === 'dungeon');
+    expect(dungeon.length).toBeGreaterThan(0);
+    for (const c of dungeon) expect(c.quality).toBe(4);
+  });
+});
