@@ -79,7 +79,9 @@ function build(data: SeasonData, spec: SpecDef, b: Built, baseId: string, ilvl: 
   // Patch 12.1: the catalyst keeps the item's stats, sockets and effects, so the twin is the same item (same itemId,
   // name, label, rating) and only differs in catalyzed / isTier.
   const tier = data.catalyst.byClass[spec.classId]?.[b.slot];
-  if (item.tierSetId === null && tier && [...data.catalyst.tierSlots, ...data.catalyst.offpieceSlots].includes(b.slot)) {
+  // Crafted gear has no upgrade track, so the catalyst does not take it.
+  const crafted = item.sources.some((s) => s.kind === 'crafted');
+  if (item.tierSetId === null && !crafted && tier && [...data.catalyst.tierSlots, ...data.catalyst.offpieceSlots].includes(b.slot)) {
     // Shown as the tier piece it becomes; without that item in the data, the icon is unknown.
     const tierDef = data.items.find((i) => i.id === tier.itemId);
     out.push({ ...c, id: `${baseId}~cat`, catalyzed: true, isTier: true, icon: tierDef?.icon ?? '', quality: tierDef?.quality ?? c.quality });
@@ -136,7 +138,8 @@ export function wishlistCandidates(data: SeasonData, spec: SpecDef, s: WishlistS
   for (const item of data.items) {
     // No plannable source (catalyst off-pieces, random-stat drops): only there to read exports.
     if (item.sources.length === 0 || !usable(item, spec, false)) continue;
-    const sources = s.noRaid ? item.sources.filter((x) => x.kind !== 'raid') : item.sources;
+    // Delves and Prey top out at 308: below anything M+ or raid gives, nobody plans endgame gear from them.
+    const sources = item.sources.filter((x) => x.kind !== 'delve' && x.kind !== 'other' && !(s.noRaid && x.kind === 'raid'));
     if (sources.length === 0) continue;
     const src = wishlistSource({ ...item, sources }, s);
     if (!src || !hasScaling(data, src.ilvl)) { skipped++; continue; }

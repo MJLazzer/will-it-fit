@@ -462,3 +462,30 @@ describe('solve: item lock on a pooled position', () => {
     expect(r.picks.finger2!.candidate.id).toBe('w:7');
   });
 });
+
+describe('Spark of Tides: crafted gear', () => {
+  const crafted = (id: string, slot: Parameters<typeof cand>[1], crit: number) => cand(id, slot, { crit }, { sourceKind: 'crafted' });
+  it('each crafted item costs 2 sparks: 2 sparks allow one crafted piece', async () => {
+    const r = await solve(problem({
+      candidates: [...fillers(['head', 'chest']), crafted('CH', 'head', 5000), crafted('CC', 'chest', 5000), cand('DH', 'head', { crit: 2000 }), cand('DC', 'chest', { crit: 2000 })],
+      targets: { crit: 30 }, sparks: 2,
+    }));
+    const ids = [r.picks.head!.candidate.id, r.picks.chest!.candidate.id];
+    expect(ids.filter((i) => i.startsWith('C')).length).toBe(1);
+  });
+  it('a crafted two-hander costs 4 sparks', async () => {
+    const twoH = spec({ weapons: { twoHand: true, dualWield: false, titansGrip: false, offHandTypes: [], mainHandTypes: ['sword_2h'] } });
+    const base = fillers(['main_hand', 'off_hand']);
+    const p = (sparks: number) => problem({ ctx: { spec: twoH, race: race(), talentRanks: {} },
+      candidates: [...base, crafted('C2H', 'two_hand', 9000), cand('D2H', 'two_hand', { crit: 1000 })], targets: { crit: 30 }, sparks });
+    expect((await solve(p(3))).picks.main_hand!.candidate.id).toBe('D2H');
+    expect((await solve(p(4))).picks.main_hand!.candidate.id).toBe('C2H');
+  });
+  it('no spark limit when sparks is null', async () => {
+    const r = await solve(problem({
+      candidates: [...fillers(['head', 'chest']), crafted('CH', 'head', 5000), crafted('CC', 'chest', 5000)], targets: { crit: 30 }, sparks: null,
+    }));
+    expect(r.picks.head!.candidate.id).toBe('CH');
+    expect(r.picks.chest!.candidate.id).toBe('CC');
+  });
+});

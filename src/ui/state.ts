@@ -16,6 +16,8 @@ export interface Inputs {
   level: number | null;
   /** Wishlist: 'noRaid' gears through M+ (and crafting) only. */
   sources: 'all' | 'noRaid';
+  /** Wishlist: Spark of Tides on hand; null = count from the season start. */
+  sparks: number | null;
   catalystCharges: number | null;
   locked: Partial<Record<Position, string>>;
   lockedFlask: number | null;
@@ -27,7 +29,7 @@ export const INPUTS_KEY = 'wsp.inputs';
 export function defaultInputs(): Inputs {
   return {
     mode: 'wishlist', specId: null, raceId: null, timeOfDay: 'night', loadout: null, simcText: null,
-    targets: {}, column: 'noBuffs', requireSet: true, level: null, sources: 'all',
+    targets: {}, column: 'noBuffs', requireSet: true, level: null, sources: 'all', sparks: null,
     catalystCharges: null, locked: {}, lockedFlask: null, lockedFood: null,
   };
 }
@@ -89,6 +91,7 @@ export function sanitizeInputs(raw: unknown): Inputs {
     requireSet: bool(raw.requireSet, d.requireSet),
     level: numOrNull(raw.level),
     sources: raw.sources === 'noRaid' ? 'noRaid' : d.sources,
+    sparks: (() => { const v = numOrNull(raw.sparks); return v === null ? null : Math.max(0, Math.floor(v)); })(),
     catalystCharges: charges === null ? null : Math.max(0, Math.floor(charges)),
     locked: dedupeLocks(locked),
     lockedFlask: numOrNull(raw.lockedFlask),

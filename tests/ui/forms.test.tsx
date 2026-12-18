@@ -349,3 +349,17 @@ describe('OptionsForm: where the gear comes from', () => {
     expect(screen.getByRole('button', { name: 'Тільки M+' })).toBeTruthy();
   });
 });
+
+describe('OptionsForm: Spark of Tides', () => {
+  it('shows the auto count and takes a number, wishlist only', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<OptionsForm inputs={inp()} data={data} lang="en" onChange={onChange} />);
+    const f = screen.getByLabelText('Spark of Tides') as HTMLInputElement;
+    expect(screen.getByText(/1 per week since the season started/)).toBeTruthy();
+    fireEvent.change(f, { target: { value: '8' } });
+    fireEvent.blur(f);
+    expect(onChange.mock.calls.at(-1)![0].sparks).toBe(8);
+    rerender(<OptionsForm inputs={inp({ mode: 'bag' })} data={data} lang="en" onChange={onChange} />);
+    expect(screen.queryByLabelText('Spark of Tides')).toBeNull();
+  });
+});

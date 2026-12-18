@@ -5,6 +5,8 @@
 import type { ArmorType, ItemSource, PrimaryStat, Slot, Track } from '../../src/core/types';
 
 export const SEASON_ID = 'midnight-s2';
+/** Midnight Season 2 launch (patch 12.1), week of 11 August 2026 (Icy Veins catalyst guide). */
+export const SEASON_START = '2026-08-11';
 export const SEASON_NAME = 'Midnight Season 2';
 /** SimulationCraft branch whose generated data matches the live client. */
 export const SIMC_BRANCH = 'midnight';

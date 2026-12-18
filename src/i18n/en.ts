@@ -70,6 +70,8 @@ export const en = {
   sourcesAll: 'M+ and raid',
   sourcesNoRaid: 'M+ only',
   sourcesHint: 'M+ only: dungeons and crafting, no raid drops. Tier pieces come through the Catalyst.',
+  sparks: 'Spark of Tides',
+  sparksHint: 'Empty = {n}: 1 per week since the season started. A crafted item needs 2, a two-hander 4.',
   levelHighest: 'Highest available',
   levelOption: '{label} (ilvl {ilvl})',
   catalystCharges: 'Catalyst charges',

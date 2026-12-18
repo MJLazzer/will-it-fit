@@ -3,9 +3,10 @@ import type { BuffDef, SeasonData } from '../core/types';
 import { t, tf, type Lang } from '../i18n';
 import { NumField, numberParser } from './NumField';
 import type { FormProps } from './TargetsForm';
-import { snapLevel } from './problem';
+import { snapLevel, sparksFor } from './problem';
 
 const chargesParse = numberParser({ min: 0, integer: true });
+const sparksParse = numberParser({ min: 0, integer: true });
 
 /** Unique ilvls over all tracks; an ilvl shared by several tracks lists every track label. */
 function levelOptions(data: SeasonData, lang: Lang): { ilvl: number; label: string }[] {
@@ -57,6 +58,8 @@ export function OptionsForm({ inputs, data, lang, onChange }: FormProps) {
               {levelOptions(data, lang).map((o) => <option key={o.ilvl} value={o.ilvl}>{o.label}</option>)}
             </select>
           </div>
+          <NumField label={t('sparks', lang)} value={inputs.sparks} parse={sparksParse} error={t('errCharges', lang)}
+            hint={tf('sparksHint', lang, { n: sparksFor({ ...inputs, sparks: null }, data) ?? '—' })} onValue={(v) => onChange({ ...inputs, sparks: v })} />
         </>
       )}
       {!wish && (

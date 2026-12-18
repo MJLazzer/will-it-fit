@@ -36,6 +36,8 @@ export interface SolveProblem {
   candidates: Candidate[]; gems: GemDef[]; enchants: EnchantDef[]; flasks: BuffDef[]; foods: BuffDef[]; raidBuffs: BuffDef[];
   ctx: Omit<StatContext, 'buffs'>; data: SeasonData; targets: Partial<StatVector>; weights: Partial<StatVector>;
   column: 'noBuffs' | 'withBuffs'; requireSet: boolean; catalystCharges: number | null;
+  /** Spark of Tides on hand: each crafted pick costs 2, a crafted two-hander 4. Null or absent: no limit. */
+  sparks?: number | null;
   locked: Partial<Record<Position, string>>; lockedFlask?: number; lockedFood?: number;
 }
 
@@ -228,6 +230,10 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
   groupedLimit((c) => c.uniqueGroup, 'unique');
   const emb = x.filter((v) => v.cand.embellished);
   if (emb.length > 2) row('embellished', emb.map((v) => [1, v.name]), '<=', 2);
+  const craftedPicks = x.filter((v) => v.cand.sourceKind === 'crafted');
+  if (p.sparks != null && craftedPicks.length) {
+    row('sparks', craftedPicks.map((v) => [v.cand.slot === 'two_hand' ? 4 : 2, v.name]), '<=', p.sparks);
+  }
   if (p.requireSet) row('tier_set', x.filter((v) => v.cand.isTier).map((v) => [1, v.name]), '>=', 4);
   if (p.catalystCharges !== null) {
     const cat = x.filter((v) => v.cand.catalyzed);

@@ -72,6 +72,8 @@ export const uk: Record<keyof typeof en, string> = {
   sourcesAll: 'M+ і рейд',
   sourcesNoRaid: 'Тільки M+',
   sourcesHint: 'Тільки M+: підземелля й крафт, без речей з рейду. Сетові речі — через Каталізатор.',
+  sparks: 'Іскри (Spark of Tides)',
+  sparksHint: 'Порожньо = {n}: 1 на тиждень від старту сезону. Крафтова річ потребує 2, дворучна — 4.',
   levelHighest: 'Найвищий доступний',
   levelOption: '{label} (ilvl {ilvl})',
   catalystCharges: 'Заряди каталізатора',

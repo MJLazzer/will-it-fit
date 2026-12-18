@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildProblem, equippedAvgIlvl, lockLabel, problemError, sameInputs } from '../../src/ui/problem';
+import { buildProblem, sparksAvailable, equippedAvgIlvl, lockLabel, problemError, sameInputs } from '../../src/ui/problem';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
 import { parseSimc } from '../../src/core/simc';
 import { talentRanksFor } from '../../src/ui/derive';
@@ -264,4 +264,39 @@ describe('where the gear comes from', () => {
     expect(res.status).toBe('optimal');
     for (const pk of Object.values(res.picks)) expect(pk!.candidate.sourceKind).not.toBe('raid');
   }, 30000);
+});
+
+describe('Spark of Tides on real data', () => {
+  const holy = (o: Partial<Inputs> = {}) => ok(buildProblem({ ...defaultInputs(), specId: 65, raceId: 'blood_elf', targets: { crit: 25 }, ...o }, real, null)).problem;
+  it('one spark per week since the season started (11 Aug 2026), the first week included', () => {
+    expect(sparksAvailable('2026-08-11', new Date('2026-08-11T12:00:00Z'))).toBe(1);
+    expect(sparksAvailable('2026-08-11', new Date('2026-08-18T12:00:00Z'))).toBe(2);
+    expect(sparksAvailable('2026-08-11', new Date('2026-12-18T12:00:00Z'))).toBe(19);
+    expect(sparksAvailable('2026-08-11', new Date('2026-08-01T12:00:00Z'))).toBe(0);
+  });
+  it('the season data knows its start', () => {
+    expect(real.meta.seasonStart).toBe('2026-08-11');
+  });
+  it('wishlist passes the sparks: auto from the date, or the number the user set', () => {
+    expect(holy().sparks).toBe(sparksAvailable('2026-08-11', new Date()));
+    expect(holy({ sparks: 6 }).sparks).toBe(6);
+  });
+  it('crafted gear has no Catalyst twin', () => {
+    const p = holy();
+    expect(p.candidates.some((c) => c.sourceKind === 'crafted' && c.catalyzed)).toBe(false);
+    expect(p.candidates.some((c) => c.sourceKind === 'dungeon' && c.catalyzed)).toBe(true);
+  });
+  it('M+ only with the user\'s targets wears at most 9 crafted pieces on 19 sparks', async () => {
+    const res = await solve(holy({ sources: 'noRaid', sparks: 19, targets: { crit: 25, haste: 27, mastery: 39, vers: 13 } }));
+    const crafted = Object.values(res.picks).filter((pk) => pk!.candidate.sourceKind === 'crafted');
+    expect(crafted.length).toBeLessThanOrEqual(9);
+    expect(res.status).toBe('optimal');
+  }, 30000);
+});
+
+describe('no 308 sources in the wishlist', () => {
+  it('Delves and Prey (308 at best) are left out', () => {
+    const p = ok(buildProblem({ ...defaultInputs(), specId: 65, raceId: 'blood_elf', targets: { crit: 25 }, sources: 'noRaid' }, real, null)).problem;
+    expect(p.candidates.some((c) => c.sourceKind === 'delve' || c.sourceKind === 'other')).toBe(false);
+  });
 });

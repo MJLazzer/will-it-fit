@@ -14,7 +14,7 @@ import { extractDr, extractRatingPerPct, extractScaling, maxLevelOf } from './ex
 import { extractCraftedStatBonuses, extractItems } from './extract-items';
 import { extractRaces, extractSpecs, extractTalentLayout, type CharacterReport } from './extract-character';
 import { extractBuffs, extractEnchants, extractGems } from './extract-consumables';
-import { ILVL_RANGE, SEASON_ID, SIMC_BRANCH, SOCKET_ADDABLE_SLOTS, TRACKS, CATALYST_CURRENCY_ID } from './season-config';
+import { ILVL_RANGE, SEASON_ID, SEASON_START, SIMC_BRANCH, SOCKET_ADDABLE_SLOTS, TRACKS, CATALYST_CURRENCY_ID } from './season-config';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT_DIR = join(ROOT, 'public', 'data');
@@ -34,7 +34,7 @@ async function main() {
   const { buffs, notes: buffNotes } = extractBuffs(simc, maxLevel);
 
   const data: SeasonData = {
-    meta: { season: SEASON_ID, patch: simc.wowVersion, generatedAt: new Date().toISOString(), maxLevel },
+    meta: { season: SEASON_ID, seasonStart: SEASON_START, patch: simc.wowVersion, generatedAt: new Date().toISOString(), maxLevel },
     items,
     tracks: TRACKS,
     scaling,

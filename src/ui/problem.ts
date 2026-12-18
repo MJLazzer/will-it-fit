@@ -32,6 +32,18 @@ export function problemError(inputs: Inputs, data: SeasonData, profile: SimcProf
   return null;
 }
 
+/** Spark of Tides gathered by `now`: one a week from the season start, the first week included (catch-up keeps you at the cap). */
+export function sparksAvailable(seasonStart: string, now: Date): number {
+  const days = Math.floor((now.getTime() - Date.parse(`${seasonStart}T00:00:00Z`)) / 86400000);
+  return days < 0 ? 0 : Math.floor(days / 7) + 1;
+}
+
+/** Sparks the wishlist may spend: the user's number, else the count since the season start; null when unknown. */
+export function sparksFor(inputs: Inputs, data: SeasonData): number | null {
+  if (inputs.sparks !== null) return inputs.sparks;
+  return data.meta.seasonStart ? sparksAvailable(data.meta.seasonStart, new Date()) : null;
+}
+
 /**
  * "Highest available": the top of the upgrade tracks, or higher where a source drops above them (the last two Mythic
  * raid bosses drop 344, "Myth 9/6"). Each item is still capped by its own source.
@@ -109,7 +121,7 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
     candidates, gems: data.gems, enchants: data.enchants, flasks, foods, raidBuffs: data.buffs.filter((b) => b.kind === 'raid'),
     ctx: { spec, race, talentRanks: talentRanksFor(inputs.loadout ?? profile?.talents ?? null, spec, data) },
     data, targets: inputs.targets, weights: {}, column: inputs.column, requireSet: inputs.requireSet,
-    catalystCharges, locked,
+    catalystCharges, locked, sparks: inputs.mode === 'wishlist' ? sparksFor(inputs, data) : null,
   };
   if (inputs.lockedFlask !== null && flasks.some((b) => b.id === inputs.lockedFlask)) problem.lockedFlask = inputs.lockedFlask;
   if (inputs.lockedFood !== null && foods.some((b) => b.id === inputs.lockedFood)) problem.lockedFood = inputs.lockedFood;

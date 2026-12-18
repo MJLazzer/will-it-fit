@@ -8,6 +8,7 @@ describe('inputs state', () => {
     const d = defaultInputs();
     expect(d.column).toBe('noBuffs');
     expect(d.sources).toBe('all');
+    expect(d.sparks).toBeNull();
     expect(d.requireSet).toBe(true);
     expect('countVault' in d).toBe(false);
     expect(d.column).toBe('noBuffs');
