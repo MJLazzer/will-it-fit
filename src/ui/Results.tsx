@@ -97,6 +97,7 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
   const rows = POSITIONS.flatMap((pos) => { const pk = result.picks[pos]; return pk ? [{ pos, pk }] : []; });
   const hasSet = rows.length > 0;
   const weaker = hasSet && equippedAvgIlvl !== null && result.avgIlvl < equippedAvgIlvl - 1e-9;
+  const weaponMeta = data?.specs.find((s) => s.id === inputs.specId)?.weaponMeta;
   return (
     <section className="panel results" aria-labelledby="results-title">
       <h2 id="results-title">{t('resultsTitle', lang)}</h2>
@@ -127,6 +128,11 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
             </table>
           </div>
           <small className="field-hint">{t('lockHint', lang)}</small>
+          {weaponMeta && (
+            <small className="field-hint">
+              {tf('weaponMetaNote', lang, { source: weaponMeta.source === 'mythicstats' ? 'mythicstats.com' : 'murlok.io', date: weaponMeta.date })}
+            </small>
+          )}
 
           <ul className="result-facts">
             {inputs.column === 'withBuffs' && result.flask && <li>{t('flask', lang)}: {result.flask.name}</li>}

@@ -99,6 +99,7 @@ export const en = {
   colStat: 'Stat',
   colTarget: 'Target',
   colDeviation: 'Deviation',
+  weaponMetaNote: 'Weapons follow what top M+ players wear ({source}, {date}).',
   devOver: 'over',
   devUnder: 'under',
   posHead: 'Head',

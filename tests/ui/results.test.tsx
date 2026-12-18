@@ -4,7 +4,7 @@ import { render, screen, cleanup, fireEvent, within } from '@testing-library/rea
 import { Results, devClass, missedStats } from '../../src/ui/Results';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
 import type { SolveResult, Pick, Candidate } from '../../src/solver/model';
-import type { Position } from '../../src/core/types';
+import type { Position, SeasonData } from '../../src/core/types';
 import { cand } from '../solver/fixtures';
 import { qualityText } from '../../src/ui/theme';
 
@@ -91,6 +91,20 @@ describe('Results', () => {
     cleanup();
     render(<Results result={result({ deviation: { crit: 0.2, vers: 5 } })} inputs={inp({ targets: { crit: 30, vers: 0 } })} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(cells()[0]).toBe('0.00%');
+  });
+  it('names the weapon meta source under the picks, only when the spec has one', () => {
+    const spec = { id: 72, weaponMeta: { source: 'mythicstats', date: '2026-12-18', mainHand: {}, offHand: {} } };
+    const withMeta = { specs: [spec] } as unknown as SeasonData;
+    render(<Results result={result()} inputs={inp({ specId: 72 })} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} data={withMeta} />);
+    expect(screen.getByText('Weapons follow what top M+ players wear (mythicstats.com, 2026-12-18).')).toBeTruthy();
+    cleanup();
+    render(<Results result={result()} inputs={inp({ specId: 72 })} locked={{}} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null}
+      data={{ specs: [{ ...spec, weaponMeta: { ...spec.weaponMeta, source: 'murlok' } }] } as unknown as SeasonData} />);
+    expect(screen.getByText('Зброя — як у топ-гравців M+ (murlok.io, 2026-12-18).')).toBeTruthy();
+    cleanup();
+    render(<Results result={result()} inputs={inp({ specId: 72 })} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null}
+      data={{ specs: [{ id: 72 }] } as unknown as SeasonData} />);
+    expect(screen.queryByText(/Weapons follow/)).toBeNull();
   });
   it('shows chosen flask and food in the with-buffs column only', () => {
     render(<Results result={result()} inputs={inp({ column: 'withBuffs' })} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);

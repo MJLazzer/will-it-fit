@@ -26,6 +26,12 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
   spec restrictions. Terms: Raidbots publishes no terms of use for these files (no terms page found; `robots.txt` disallows
   only `/wowapi/`, `/api/` and character deep links, not `/static/`). We download each file once per patch and cache it,
   and credit Raidbots here. Re-check this before any commercial use.
+- **Weapon meta** (`scripts/data/extract-meta.ts`): which weapon and off-hand categories the season's top M+ players wear,
+  per spec. Read from `https://mythicstats.com/spec/<spec>-<class>` (shares over the top 800 M+ logs of the last two
+  weeks); when that page fails or has no weapon rows, from `https://murlok.io/<class>/<spec>/m+` (top 50 players). Both
+  `robots.txt` files allow all paths. Items are matched by their Wowhead item id. One page per spec per data update,
+  cached like the other downloads; a spec whose pages both fail keeps the game rules. The site names the source under
+  the results.
 - **Blizzard Game Data API**: not used, so no fetcher was written. Everything it would provide (journal loot tables, item
   stats) is covered by the two sources above.
 - **Hand-maintained** (`scripts/data/season-config.ts`): season facts that exist in no machine-readable file (upgrade

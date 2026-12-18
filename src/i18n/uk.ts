@@ -101,6 +101,7 @@ export const uk: Record<keyof typeof en, string> = {
   colStat: 'Характеристика',
   colTarget: 'Ціль',
   colDeviation: 'Відхилення',
+  weaponMetaNote: 'Зброя — як у топ-гравців M+ ({source}, {date}).',
   devOver: 'понад ціль',
   devUnder: 'недобір',
   posHead: 'Голова',

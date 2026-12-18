@@ -3,7 +3,7 @@
  * mythicstats.com (shares of the top M+ logs of the last two weeks) first, murlok.io (top 50 players) as the fallback.
  * Both pages link every item to Wowhead, so items are matched by id.
  */
-import type { ItemDef, WeaponMeta } from '../../src/core/types';
+import type { ItemDef, SpecDef, WeaponMeta } from '../../src/core/types';
 
 export interface MetaRow { id: number; weight: number }
 export interface MetaRows { mainHand: MetaRow[]; offHand: MetaRow[] }
@@ -37,24 +37,56 @@ export function parseMurlok(html: string): MetaRows | null {
   return rowsOrNull({ mainHand: rows('Main Hand'), offHand: rows('Off Hand') });
 }
 
-/** Shares per category, each hand normalised to 1; items not in the season data are skipped. Null when nothing matched. */
-export function weaponMetaFrom(rows: MetaRows, items: ItemDef[], source: WeaponMeta['source'], date: string): WeaponMeta | null {
+/**
+ * Shares per category over all players. Main hand: share of the main-hand row. Off hand: share within the off-hand row
+ * (mythicstats counts that row among players who have an off hand) times the share of players whose off hand is free:
+ * one-hander users, or everyone with Titan's Grip. So a 1% dual-wield minority of a two-hander spec stays about 1%.
+ * Items not in the season data are skipped. Null when nothing matched.
+ */
+export function weaponMetaFrom(rows: MetaRows, items: ItemDef[], titansGrip: boolean, source: WeaponMeta['source'], date: string): WeaponMeta | null {
   const byId = new Map(items.map((i) => [i.id, i]));
-  const tally = <K extends string>(list: MetaRow[], kind: (it: ItemDef) => K): Partial<Record<K, number>> => {
+  const shares = <K extends string>(list: MetaRow[], kind: (it: ItemDef) => K): Partial<Record<K, number>> => {
     const out: Partial<Record<K, number>> = {};
     let total = 0;
     for (const r of list) {
       const it = byId.get(r.id);
       if (!it) continue;
-      const k = kind(it);
-      out[k] = (out[k] ?? 0) + r.weight;
+      out[kind(it)] = (out[kind(it)] ?? 0) + r.weight;
       total += r.weight;
     }
     for (const k of Object.keys(out) as K[]) out[k] = out[k]! / total;
     return out;
   };
-  const mainHand = tally(rows.mainHand, (it) => (it.slot === 'two_hand' ? 'two_hand' : 'one_hand'));
-  const offHand = tally(rows.offHand, (it) => (it.weaponType === 'shield' ? 'shield' : it.weaponType === 'held_in_off_hand' ? 'held' : 'weapon'));
+  const mainHand = shares(rows.mainHand, (it) => (it.slot === 'two_hand' ? 'two_hand' : 'one_hand'));
+  const offHand = shares(rows.offHand, (it) => (it.weaponType === 'shield' ? 'shield' : it.weaponType === 'held_in_off_hand' ? 'held' : 'weapon'));
   if (!Object.keys(mainHand).length && !Object.keys(offHand).length) return null;
+  const free = titansGrip || !Object.keys(mainHand).length ? 1 : (mainHand.one_hand ?? 0);
+  for (const k of Object.keys(offHand) as (keyof typeof offHand)[]) offHand[k] = offHand[k]! * free;
   return { source, date, mainHand, offHand };
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/'/g, '').replace(/\s+/g, '-');
+
+/** mythicstats and murlok pages of a spec, built from its class and spec names. */
+export function metaUrls(spec: SpecDef): { mythicstats: string; murlok: string } {
+  return {
+    mythicstats: `https://mythicstats.com/spec/${slug(spec.name)}-${slug(spec.className)}`,
+    murlok: `https://murlok.io/${slug(spec.className)}/${slug(spec.name)}/m+`,
+  };
+}
+
+/** mythicstats first, murlok when that page fails or has no weapon rows; null (game rules only) when both fail. */
+export async function fetchWeaponMeta(spec: SpecDef, items: ItemDef[], get: (url: string) => Promise<string>, date: string): Promise<WeaponMeta | null> {
+  const urls = metaUrls(spec);
+  const tries: [WeaponMeta['source'], string, (html: string) => MetaRows | null][] = [
+    ['mythicstats', urls.mythicstats, parseMythicstats], ['murlok', urls.murlok, parseMurlok],
+  ];
+  for (const [source, url, parse] of tries) {
+    try {
+      const rows = parse(await get(url));
+      const meta = rows && weaponMetaFrom(rows, items, spec.weapons.titansGrip, source, date);
+      if (meta) return meta;
+    } catch { /* try the next source */ }
+  }
+  return null;
 }
