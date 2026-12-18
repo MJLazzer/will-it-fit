@@ -152,3 +152,14 @@ describe('GearCompare: item tooltip', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });
+
+describe('GearCompare: crafted items', () => {
+  it('marks a crafted pick in the target doll and says so in its label', () => {
+    const crafted = { ...picks, head: cand('w:1001', 'head', {}, { itemId: 1001, name: 'Test Helm', ilvl: 331, sourceKind: 'crafted' }) };
+    const { container } = render(<GearCompare profile={null} result={result(crafted)} data={data} mode="wishlist" lang="en" equippedAvg={null} />);
+    const head = container.querySelector('button[data-pos="head"]')!;
+    expect(head.querySelector('.craft-mark')).toBeTruthy();
+    expect(head.getAttribute('aria-label')).toMatch(/crafted/i);
+    expect(container.querySelector('button[data-pos="finger1"] .craft-mark')).toBeNull();
+  });
+});

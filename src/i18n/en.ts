@@ -116,6 +116,8 @@ export const en = {
   posMainHand: 'Main hand',
   posOffHand: 'Off hand',
   catalystBadge: '→ Catalyst',
+  craftedBadge: 'Crafted',
+  craftedLabel: 'crafted',
   craftWith: 'Craft with {a} / {b}',
   addedSocket: 'added socket',
   lock: 'Lock',

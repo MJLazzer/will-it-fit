@@ -185,3 +185,21 @@ describe('miss hint', () => {
     expect(screen.getByTestId('miss-hint').textContent).toMatch(/закріпи потрібну річ/);
   });
 });
+
+describe('Results: crafted badge', () => {
+  it('a crafted pick shows its source as a Crafting badge, others do not', () => {
+    const r = result();
+    r.picks.head = pick(cand('w:9', 'head', {}, { name: 'Crafted Helm', sourceLabel: 'Crafting', sourceKind: 'crafted' }));
+    render(<Results result={r} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    const badges = [...document.querySelectorAll('.badge.craft')];
+    expect(badges).toHaveLength(1);
+    expect(badges[0].textContent).toBe('Crafting');
+    expect(badges[0].closest('tr')!.textContent).toMatch(/Crafted Helm/);
+  });
+  it('Ukrainian badge', () => {
+    const r = result();
+    r.picks.head = pick(cand('w:9', 'head', {}, { name: 'Crafted Helm', sourceLabel: 'Crafting', sourceKind: 'crafted' }));
+    render(<Results result={r} inputs={inp()} locked={{}} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    expect(document.querySelector('.badge.craft')!.textContent).toBe('Крафт');
+  });
+});

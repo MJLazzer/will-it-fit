@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { ItemTooltip } from '../../src/ui/ItemTooltip';
 
-const cell = { name: 'Helm', icon: '', quality: 4, ilvl: 289, rating: null, total: null, gems: [], enchant: null, source: null, crafted: null, tier: false, catalyzed: false };
+const cell = { name: 'Helm', icon: '', quality: 4, ilvl: 289, rating: null, total: null, gems: [], enchant: null, source: null, crafted: null, tier: false, catalyzed: false, craftedItem: false };
 const rect = (left: number, width: number) => ({ left, right: left + width, width, top: 0, bottom: 100, height: 100, x: left, y: 0, toJSON: () => ({}) });
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });

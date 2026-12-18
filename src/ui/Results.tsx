@@ -79,7 +79,7 @@ function PickRow({ pos, pk, locks, lang, onChange }: { pos: Position; pk: Pick; 
         )}
       </td>
       <td className="num" data-label={t('colIlvl', lang)}>{c.ilvl}</td>
-      <td data-label={t('colSource', lang)}>{sourceText(c, lang)}</td>
+      <td data-label={t('colSource', lang)}>{c.sourceKind === 'crafted' ? <span className="badge craft">{sourceText(c, lang)}</span> : sourceText(c, lang)}</td>
       <td data-label={t('colGems', lang)} className={pk.gems.length ? undefined : 'empty'}>{pk.gems.length > 0 && <>{pk.gems.map((g) => g.name).join(', ')}{pk.addedSocket && ` (${t('addedSocket', lang)})`}</>}</td>
       <td data-label={t('colEnchant', lang)} className={pk.enchant ? undefined : 'empty'}>{pk.enchant?.name}</td>
       <td className="lock-cell">

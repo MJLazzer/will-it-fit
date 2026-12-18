@@ -10,6 +10,8 @@ export interface CompareCell {
   /** The item's own secondary rating (null when the data cannot rate it); total adds gems and enchant. */
   rating: StatVector | null; total: StatVector | null;
   gems: string[]; enchant: string | null; source: string | null; crafted: [Stat, Stat] | null; tier: boolean; catalyzed: boolean;
+  /** Made by a profession (Spark of Tides gear). */
+  craftedItem: boolean;
 }
 const sum = (base: StatVector | null, parts: Partial<StatVector>[]): StatVector | null =>
   base && Object.fromEntries(STATS.map((s) => [s, base[s] + parts.reduce((a, p) => a + (p[s] ?? 0), 0)])) as StatVector;
@@ -48,7 +50,7 @@ function nowCell(w: Worn | undefined, data: SeasonData): CompareCell | null {
     name: w.item.name || def?.name || `#${w.item.itemId}`, icon: def?.icon ?? '', quality: shownQuality(data, def?.quality ?? 1, w.item.ilvl), ilvl: w.item.ilvl,
     rating: info.rating, total: sum(info.rating, [...info.gems.map((g) => g.rating), ...(info.enchant ? [info.enchant.rating] : [])]),
     gems: info.gems.map((g) => g.name), enchant: info.enchant?.name ?? null, source: null, crafted: info.pair,
-    tier: def?.tierSetId != null, catalyzed: w.item.statsFrom !== undefined,
+    tier: def?.tierSetId != null, catalyzed: w.item.statsFrom !== undefined, craftedItem: def?.sources.some((s) => s.kind === 'crafted') ?? false,
   };
 }
 /** Cell for a result pick: the candidate plus the gems and enchant the solver chose. */
@@ -59,7 +61,7 @@ export function pickCell(pk: Pick | undefined): CompareCell | null {
     name: c.name, icon: c.icon, quality: c.quality, ilvl: c.ilvl, rating: c.rating,
     total: sum(c.rating, [...pk.gems.map((g) => g.rating), ...(pk.enchant ? [pk.enchant.rating] : [])]),
     gems: pk.gems.map((g) => g.name), enchant: pk.enchant?.name ?? null, source: c.sourceLabel, crafted: c.craftedStats ?? null,
-    tier: c.isTier, catalyzed: c.catalyzed,
+    tier: c.isTier, catalyzed: c.catalyzed, craftedItem: c.sourceKind === 'crafted',
   };
 }
 

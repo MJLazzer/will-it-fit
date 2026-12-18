@@ -17,7 +17,7 @@ const WEAPONS: Position[] = ['main_hand', 'off_hand'];
 
 interface Props { profile: SimcProfile | null; result: SolveResult; data: SeasonData; mode: Inputs['mode']; lang: Lang; equippedAvg: number | null; }
 
-const cellText = (c: CompareCell | null, lang: Lang) => (c ? `${c.name} ${c.ilvl}` : t('emptySlot', lang));
+const cellText = (c: CompareCell | null, lang: Lang) => (c ? `${c.name} ${c.ilvl}${c.craftedItem ? `, ${t('craftedLabel', lang)}` : ''}` : t('emptySlot', lang));
 
 function Cell({ row, side, compared, lang }: { row: SlotCompare; side: 'now' | 'next'; compared: boolean; lang: Lang }) {
   const tipId = useId();
@@ -41,6 +41,7 @@ function Cell({ row, side, compared, lang }: { row: SlotCompare; side: 'now' | '
     <>
       {c ? <ItemIcon icon={c.icon} quality={c.quality} /> : <span className="item-icon placeholder empty" aria-hidden="true" />}
       {c && <span className="il" aria-hidden="true">{c.ilvl}</span>}
+      {c?.craftedItem && <span className="craft-mark" aria-hidden="true" title={t('craftedBadge', lang)}>⚒</span>}
       {mark && <span className="dot" aria-hidden="true" />}
     </>
   );
