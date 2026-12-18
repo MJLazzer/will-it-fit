@@ -32,9 +32,14 @@ export function problemError(inputs: Inputs, data: SeasonData, profile: SimcProf
   return null;
 }
 
-/** Highest item level over all upgrade tracks ("highest available"). */
+/**
+ * "Highest available": the top of the upgrade tracks, or higher where a source drops above them (the last two Mythic
+ * raid bosses drop 344, "Myth 9/6"). Each item is still capped by its own source.
+ */
 export function maxTrackIlvl(data: SeasonData): number {
-  const all = data.tracks.flatMap((t) => t.ilvls);
+  // A source above the tracks counts only where the data can rate items at that level.
+  const above = data.items.flatMap((i) => i.sources.map((s) => s.maxIlvl)).filter((l) => data.scaling.budget[l] !== undefined && data.scaling.crMultiplier[l] !== undefined);
+  const all = [...data.tracks.flatMap((t) => t.ilvls), ...above];
   return all.length ? Math.max(...all) : Infinity;
 }
 

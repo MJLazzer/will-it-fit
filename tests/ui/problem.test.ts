@@ -228,3 +228,18 @@ describe('wishlist never counts the Great Vault', () => {
     for (const x of p.candidates) if (/Delve/i.test(x.sourceLabel)) expect(delveIds.has(x.itemId), x.name).toBe(true);
   });
 });
+
+describe('344 from the last two Mythic bosses', () => {
+  const holy = (o: Partial<Inputs> = {}) => ok(buildProblem({ ...defaultInputs(), specId: 65, raceId: 'blood_elf', targets: { crit: 25 }, ...o }, real, null)).problem;
+  const fromTop = (p: ReturnType<typeof holy>) => p.candidates.filter((c) => /The Venomous Abyss: (The Coiled Altar|Ula'tek)$/.test(c.sourceLabel) && !c.catalyzed);
+  it('"highest available" offers them at 344, other raid items stay at 334', () => {
+    const p = holy();
+    expect(fromTop(p).length).toBeGreaterThan(0);
+    for (const c of fromTop(p)) expect(c.ilvl).toBe(344);
+    expect(p.candidates.some((c) => c.sourceLabel === "The Venomous Abyss: Nek'zali the Soulcoiler" && c.ilvl === 334)).toBe(true);
+    expect(Math.max(...p.candidates.map((c) => c.ilvl))).toBe(344);
+  });
+  it('a chosen level of 334 caps them at 334', () => {
+    for (const c of fromTop(holy({ level: 334 }))) expect(c.ilvl).toBe(334);
+  });
+});
