@@ -10,6 +10,22 @@ const picked = (r: SolveResult): Candidate[] => Object.values(r.picks).map((p) =
 const pickedIds = (r: SolveResult) => picked(r).map((c) => c.id);
 
 describe('solve: objective', () => {
+  it('prefers the higher item level when it misses by a hair', async () => {
+    const r = await solve(problem({
+      candidates: [...fillers(['head']), cand('L', 'head', { crit: 21000 }, { ilvl: 289 }), cand('H', 'head', { crit: 21070 }, { ilvl: 302 })],
+      targets: { crit: 30 },
+    }));
+    expect(r.picks.head!.candidate.id).toBe('H');
+    expect(r.deviation.crit!).toBeLessThan(0.13);
+  });
+  it('still takes the lower item level when the higher one misses by a lot', async () => {
+    const r = await solve(problem({
+      candidates: [...fillers(['head']), cand('L', 'head', { crit: 21000 }, { ilvl: 289 }), cand('H', 'head', { crit: 22400 }, { ilvl: 302 })],
+      targets: { crit: 30 },
+    }));
+    expect(r.picks.head!.candidate.id).toBe('L');
+  });
+
   it('picks the pair that hits crit 30 exactly over a pair giving 31', async () => {
     const r = await solve(problem({
       candidates: [...fillers(['head', 'chest']), cand('A', 'head', { crit: 10500 }), cand('B', 'head', { crit: 11200 }),

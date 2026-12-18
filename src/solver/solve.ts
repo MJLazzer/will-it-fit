@@ -47,7 +47,7 @@ export interface SolveOptions {
 export async function solve(p: SolveProblem, opts: SolveOptions = {}): Promise<SolveResult> {
   const info = buildModelInfo(p);
   const highs = await getHighs();
-  const res = highs.solve(info.lp, { output_flag: false, time_limit: opts.timeLimitSec ?? DEFAULT_TIME_LIMIT_SEC,
+  const res = highs.solve(info.lp, { output_flag: false, presolve: 'off', time_limit: opts.timeLimitSec ?? DEFAULT_TIME_LIMIT_SEC,
     mip_abs_gap: opts.mipAbsGap ?? info.absGap,
   });
 

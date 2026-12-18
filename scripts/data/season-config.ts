@@ -34,6 +34,8 @@ export interface SourceRule {
   skipEncounters?: number[];
   /** For Raidbots meta-instances (-1 = Mythic+), the encounter id is the dungeon's instance id. */
   encounterIsInstance?: boolean;
+  /** Not a planning source: items that drop only here are kept with sources: [] (readable from an export). */
+  exportOnly?: boolean;
 }
 export const SOURCES: SourceRule[] = [
   // Raid: Mythic drops on the Myth track (max 334); the last two bosses drop 344 ("Myth 9/6").
@@ -43,8 +45,9 @@ export const SOURCES: SourceRule[] = [
   { instanceId: 1324, kind: 'raid', maxIlvl: 334, vaultIlvl: 334 },
   // Mythic+ rotation: end-of-dungeon loot is Hero track (max 321); the Great Vault gives Myth 1/6 (max 334).
   { instanceId: -1, kind: 'dungeon', maxIlvl: 321, vaultIlvl: 334, encounterIsInstance: true },
-  // Heroic-only dungeons: Adventurer 4/6 loot (max 282), vault Veteran 4/6 (max 295).
-  { instanceId: -32, kind: 'dungeon', maxIlvl: 282, vaultIlvl: 295, encounterIsInstance: true },
+  // Heroic-only dungeons: last season's Mythic+ dungeons, at most 282 now. Not a planning source; their items are kept
+  // only so an export that wears them can be read.
+  { instanceId: -32, kind: 'dungeon', maxIlvl: 282, encounterIsInstance: true, exportOnly: true },
   // Delves: bountiful tier 8 = Champion 2/6 (max 308); vault tier 8 = Hero 1/6 (max 321).
   { instanceId: -98, kind: 'delve', name: 'Delves', maxIlvl: 308, vaultIlvl: 321 },
   // Prey (Nightmare) = Champion 1/6 (max 308).

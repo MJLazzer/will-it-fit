@@ -26,7 +26,7 @@ const WAND = 19;
 export interface ItemReport {
   skipped: Record<string, string[]>; allocFromRaidbots: number; socketPenaltyItems: string[]; specRestricted: number; classRestricted: number;
   /** Items kept with `sources: []` (read from exports only): catalyst off-pieces and random-stat drops. */
-  exportOnly: { catalystOffpiece: number; randomStats: number; skippedEncounter: number };
+  exportOnly: { catalystOffpiece: number; randomStats: number; skippedEncounter: number; lastSeasonDungeon: number };
 }
 
 const INVTYPE_WEAPONMAINHAND = 21;
@@ -51,7 +51,7 @@ export function slotOf(it: { inventoryType?: number; itemClass: number; itemSubC
 export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbInstance[]) {
   const report: ItemReport = {
     skipped: {}, allocFromRaidbots: 0, socketPenaltyItems: [], specRestricted: 0, classRestricted: 0,
-    exportOnly: { catalystOffpiece: 0, randomStats: 0, skippedEncounter: 0 },
+    exportOnly: { catalystOffpiece: 0, randomStats: 0, skippedEncounter: 0, lastSeasonDungeon: 0 },
   };
   const skip = (why: string, it: RbItem) => (report.skipped[why] ??= []).push(`${it.id} ${it.name}`);
   const inst = new Map(instances.map((i) => [i.id, i]));
@@ -85,7 +85,7 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
     const out: ItemSource[] = [];
     for (const s of it.sources ?? []) {
       const rule = rules.get(s.instanceId);
-      if (!rule || rule.skipEncounters?.includes(s.encounterId)) continue;
+      if (!rule || rule.exportOnly || rule.skipEncounters?.includes(s.encounterId)) continue;
       out.push(sourceOf(it, s, rule));
     }
     // A dungeon in the M+ rotation is also listed as a heroic dungeon: keep only the better entry.
@@ -115,7 +115,8 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
       const offpiece = !isTier && !!it.sources?.some((s) => s.instanceId === CATALYST_INSTANCE);
       const skippedEnc = !!it.sources?.some((s) => rules.has(s.instanceId));
       if (!offpiece && !skippedEnc) continue;
-      if (offpiece) report.exportOnly.catalystOffpiece++; else report.exportOnly.skippedEncounter++;
+      const lastSeason = !!it.sources?.some((s) => rules.get(s.instanceId)?.exportOnly);
+      if (offpiece) report.exportOnly.catalystOffpiece++; else if (lastSeason) report.exportOnly.lastSeasonDungeon++; else report.exportOnly.skippedEncounter++;
     }
     if (it.cosmetic) { skip('cosmetic', it); continue; }
     const slot = slotOf(it);

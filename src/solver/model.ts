@@ -3,6 +3,11 @@ import { STATS } from '../core/types';
 import type { BuffDef, EnchantDef, GemDef, ItemSource, Position, SeasonData, Slot, SpecDef, Stat, StatVector } from '../core/types';
 import type { StatContext } from '../core/stats';
 
+/** Objective cost, in percentage points of miss, of each item level a pick is below the best candidate (13 levels = 0.13%). */
+export const ILVL_PENALTY = 0.01;
+/** A catalyst charge is spent only when it helps: a tiny cost per catalysed pick breaks ties toward the native piece. */
+export const CATALYST_PENALTY = 0.001;
+
 export interface Candidate {
   id: string;
   /** Candidates sharing a baseId are one physical item (e.g. an item and its catalysed twin): at most one is picked. */
@@ -343,6 +348,14 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
     const w = p.weights[s] ?? 1;
     objective.push([w, `u_${s}`], [w, `v_${s}`]);
     absGap += 0.5 * w * k.mult * (segs[0]?.slope ?? 0);
+  }
+
+  // Prefer stronger items: each pick costs ILVL_PENALTY % of miss per item level below the best candidate. A player would
+  // not wear a 321 item over a 334 one to avoid overshooting a stat by a tenth of a percent.
+  const topIlvl = maxOf(p.candidates, (c) => c.ilvl);
+  for (const v of x) {
+    const cost = (targeted.length ? ILVL_PENALTY * (topIlvl - v.cand.ilvl) : 0) + (v.cand.catalyzed ? CATALYST_PENALTY : 0);
+    if (cost > 0) objective.push([cost, v.name]);
   }
 
   const wrap = (names: string[]) => {
