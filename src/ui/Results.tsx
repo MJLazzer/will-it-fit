@@ -1,5 +1,7 @@
+import { GearCompare } from './GearCompare';
+import type { SimcProfile } from '../core/simc';
 import { lockMatches } from '../solver/locks';
-import { STATS, type Position, type Stat } from '../core/types';
+import { STATS, type Position, type SeasonData, type Stat, type StatVector } from '../core/types';
 import type { RatingIgnoredReason } from '../core/candidates';
 import { POSITIONS, groupOf, type Candidate, type Pick, type SolveResult, type SourceKind } from '../solver/model';
 import { t, tf, type Key, type Lang } from '../i18n';
@@ -36,6 +38,8 @@ const fmtDev = (d: number) => `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}`;
 const fmtPct = (v: number) => `${v.toFixed(2)}%`;
 
 export interface ResultsProps {
+  /** Season data, the export the result was computed with and its "now" percentages: the comparison needs them. */
+  data?: SeasonData; profile?: SimcProfile | null; before?: StatVector | null;
   result: SolveResult;
   /** The inputs the result was computed from (targets, column shown next to it). */
   inputs: Inputs;
@@ -83,7 +87,7 @@ function PickRow({ pos, pk, locks, lang, onChange }: { pos: Position; pk: Pick; 
   );
 }
 
-export function Results({ result, inputs, locked, lang, onChange, ignored, equippedAvgIlvl }: ResultsProps) {
+export function Results({ result, inputs, locked, lang, onChange, ignored, equippedAvgIlvl, data, profile = null, before = null }: ResultsProps) {
   const rows = POSITIONS.flatMap((pos) => { const pk = result.picks[pos]; return pk ? [{ pos, pk }] : []; });
   const hasSet = rows.length > 0;
   const weaker = hasSet && equippedAvgIlvl !== null && result.avgIlvl < equippedAvgIlvl - 1e-9;
@@ -101,6 +105,7 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
 
       {hasSet && (
         <>
+          {data && <GearCompare profile={profile} result={result} data={data} mode={inputs.mode} lang={lang} equippedAvg={equippedAvgIlvl} />}
           <div className="table-wrap">
             <table className="picks cards">
               <thead>
@@ -124,7 +129,7 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
             <li>{tf('avgIlvl', lang, { n: result.avgIlvl.toFixed(1) })}</li>
           </ul>
 
-          <StatBars values={result.percents[inputs.column]} targets={inputs.targets} lang={lang} />
+          <StatBars values={result.percents[inputs.column]} targets={inputs.targets} before={before} lang={lang} />
           <div className="table-wrap">
             <table className="stats">
               <thead>

@@ -119,7 +119,42 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
 /* stat bars (src/ui/StatBars.tsx); --c = stat colour */
 .stat-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: end; height: 150px; margin: 14px 0 6px; padding: 14px 14px 0; background: var(--field); border: 1px solid var(--line); border-radius: 14px; }
 .stat-bars .bar { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.stat-bars .pair { height: 100%; display: flex; gap: 3px; align-items: flex-end; }
 .stat-bars .fill { width: 6px; border-radius: 3px 3px 0 0; background: var(--c); }
+.stat-bars .fill.old { background: #4a4a55; }
+.stat-bars.with-before .tgt { width: 21px; }
+.stat-bars.with-before .lbl { left: 22px; }
+.stat-bars .was { color: var(--muted); text-decoration: line-through; }
+.bars-legend, .doll-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 4px 0 10px; color: var(--muted); font-size: .8rem; }
+.bars-legend span, .doll-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: linear-gradient(90deg, #c34dff, #3bd5ff); }
+.sw.old { background: #4a4a55; }
+.sw.tg { background: #ffffff; height: 2px; }
+
+/* Now -> target paper dolls (mockup layout A). */
+.gear-compare { margin: 6px 0 14px; }
+.dolls { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.doll { background: var(--field); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.doll-title { font-family: var(--head); font-weight: 700; font-size: .75rem; text-transform: uppercase; text-align: center; margin-bottom: 8px; color: #c8c8d0; }
+.doll-grid { display: flex; gap: 10px; }
+.doll-col { display: flex; flex-direction: column; gap: 6px; }
+.doll-mid { width: 110px; border-radius: 10px; display: flex; align-items: flex-end; justify-content: center; padding: 0 6px 8px; text-align: center;
+  color: var(--muted); font-size: .75rem; background: radial-gradient(60% 50% at 50% 40%, color-mix(in srgb, var(--accent) 25%, transparent), transparent), #0b0b0d; }
+.doll-weapons { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.doll .cell { position: relative; width: 40px; height: 40px; }
+.doll .cell .item-icon { width: 40px; height: 40px; }
+.doll .cell .item-icon.empty { --q: #3a3a44; }
+.doll .cell .il { position: absolute; right: 2px; bottom: 1px; font-size: 10px; font-weight: 800; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
+.doll .cell.dim { opacity: .45; }
+.doll .cell.rep .item-icon, .doll .cell.cat .item-icon { box-shadow: 0 0 0 2px var(--bg, #050506), 0 0 0 4px var(--accent); }
+.doll .cell.upg .item-icon { box-shadow: 0 0 0 2px var(--bg, #050506), 0 0 0 4px #facc15; }
+.doll .cell .dot { position: absolute; top: -3px; right: -3px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.dot.rep { background: var(--accent); }
+.dot.upg { background: #facc15; }
+.dot.cat { background: var(--accent); box-shadow: inset 0 0 0 2px #050506; }
+.dot.none { background: transparent; border: 1px solid var(--muted); }
+.doll-arrow { font-size: 28px; color: var(--accent-text, var(--accent)); }
 .stat-bars .tgt { position: absolute; left: -3px; width: 12px; height: 2px; background: #ffffff; }
 .stat-bars .lbl { position: absolute; left: 14px; bottom: 4px; font-size: .75rem; line-height: 1.2; display: flex; flex-direction: column; overflow-wrap: normal; white-space: nowrap; }
 .stat-bars .lbl b { font-weight: 800; color: var(--c); font-size: .9rem; }
@@ -132,6 +167,11 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
   .item-icon { width: 28px; height: 28px; }
   .craft { padding-left: 38px; }
   /* Two columns so the longest UA stat name (Універсальність) fits beside its bar. */
+  .dolls { flex-direction: column; }
+  .doll-arrow { transform: rotate(90deg); }
+  .doll { padding: 10px; }
+  .doll-mid { width: 64px; }
+  .doll .cell, .doll .cell .item-icon { width: 36px; height: 36px; }
   .stat-bars { grid-template-columns: repeat(2, 1fr); height: 220px; row-gap: 14px; padding: 10px 10px 4px; }
   table.cards, table.cards tbody, table.cards tr, table.cards th, table.cards td { display: block; width: 100%; }
   table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

@@ -8,6 +8,7 @@ import type { WorkerLike } from '../../src/ui/useSolve';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
 import type { SeasonData } from '../../src/core/types';
 import type { SolveResult } from '../../src/solver/model';
+import { currentPercents } from '../../src/ui/derive';
 
 const data = JSON.parse(readFileSync('tests/fixtures/season.min.json', 'utf8')) as SeasonData;
 const base = (o: Partial<Inputs> = {}): Inputs => ({ ...defaultInputs(), specId: 72, raceId: 'human', level: 280, targets: { crit: 20 }, ...o });
@@ -119,5 +120,22 @@ describe('SolvePanel: talent warning next to the results', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
     act(() => workers[0].onmessage!({ data: { type: 'result', result: fakeResult } } as MessageEvent));
     expect(screen.getByText(/may differ from the game/)).toBeTruthy();
+  });
+});
+
+describe('SolvePanel: comparison with what you wear', () => {
+  it('solvePanel passes the current percentages as before, and shows two dolls', () => {
+    const normal = readFileSync('tests/fixtures/simc/normal.txt', 'utf8');
+    const workers: FakeWorker[] = [];
+    const inputs = base({ simcText: normal, column: 'noBuffs' });
+    const { container } = render(<Harness initial={inputs} workers={workers} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+    const head = { candidate: { id: 'w:1001', baseId: 'w:1001', itemId: 1001, name: 'Test Helm', slot: 'head', ilvl: 280, rating: { crit: 0, haste: 0, mastery: 0, vers: 0 },
+      catalyzed: false, isTier: false, uniqueGroup: null, embellished: false, sockets: 0, canAddSocket: false, sourceLabel: 'R', weaponType: null, mainHandOnly: false, icon: '', quality: 4 },
+      gems: [], addedSocket: false, enchant: null };
+    act(() => workers[0].onmessage!({ data: { type: 'result', result: { ...fakeResult, picks: { head } } } } as MessageEvent));
+    const crit = currentPercents(inputs, data)!.pct.crit;
+    expect(container.querySelector('.stat-bars .was')!.textContent).toBe(`${crit.toFixed(2)}%`);
+    expect(container.querySelectorAll('.doll')).toHaveLength(2);
   });
 });

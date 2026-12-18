@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { Position, SeasonData } from '../core/types';
 import { POSITIONS } from '../solver/model';
 import { t, tf, type Lang } from '../i18n';
-import { tryParseSimc } from './derive';
+import { currentPercents, tryParseSimc } from './derive';
 import { ItemPicker } from './ItemPicker';
 import { equippedAvgIlvl, lockLabel, sameInputs } from './problem';
 import { POS_KEY, Results } from './Results';
@@ -55,7 +55,10 @@ export function SolvePanel(props: Props) {
   const stale = result !== null && resultInputs !== null && !sameInputs(inputs, resultInputs);
   // The result is shown with the inputs it was computed from, so a stale result does not mix old and new values.
   const shown = resultInputs ?? inputs;
-  const equippedAvg = useMemo(() => { const p = tryParseSimc(shown.simcText); return p ? equippedAvgIlvl(p, data) : null; }, [shown.simcText, data]);
+  const shownProfile = useMemo(() => tryParseSimc(shown.simcText), [shown.simcText]);
+  const equippedAvg = useMemo(() => (shownProfile ? equippedAvgIlvl(shownProfile, data) : null), [shownProfile, data]);
+  // "Now" stats for the bars: the same values as next to the targets, for the inputs the result was computed with.
+  const before = useMemo(() => currentPercents(shown, data)?.pct ?? null, [shown, data]);
 
   const start = () => {
     const dropped = run();
@@ -92,7 +95,8 @@ export function SolvePanel(props: Props) {
       </section>
       {stale && <p className="banner warn" role="status">{t('staleResult', lang)}</p>}
       {result && <AccuracyNotes inputs={shown} data={data} lang={lang} />}
-      {result && <Results result={result} inputs={shown} locked={inputs.locked} lang={lang} onChange={onChange} ignored={ignored} equippedAvgIlvl={equippedAvg} />}
+      {result && <Results result={result} inputs={shown} locked={inputs.locked} lang={lang} onChange={onChange} ignored={ignored} equippedAvgIlvl={equippedAvg}
+        data={data} profile={shownProfile} before={before} />}
     </>
   );
 }

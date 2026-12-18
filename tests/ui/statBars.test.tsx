@@ -39,3 +39,17 @@ describe('StatBars', () => {
     for (const f of container.querySelectorAll<HTMLElement>('.fill')) expect(f.style.height).toBe('0%');
   });
 });
+
+describe('StatBars with before values', () => {
+  const before = { crit: 25, haste: 60, mastery: 40, vers: 5 };
+  it('draws a before bar per stat and scales to include it', () => {
+    const { container } = render(<StatBars values={values} targets={{}} before={before} lang="en" />);
+    expect(container.querySelectorAll('.fill.old')).toHaveLength(4);
+    expect([...container.querySelectorAll('.was')].map((e) => e.textContent)).toEqual(['25.00%', '60.00%', '40.00%', '5.00%']);
+    expect(barScale(values, {}, before)).toBeCloseTo(69, 9);
+  });
+  it('no before bars without before values', () => {
+    const { container } = render(<StatBars values={values} targets={{}} lang="en" />);
+    expect(container.querySelectorAll('.fill.old, .was')).toHaveLength(0);
+  });
+});
