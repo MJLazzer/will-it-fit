@@ -31,6 +31,7 @@ export function StatBars({ values, targets, before, deviation, lang }:
               {typeof target === 'number' && (
                 <div className="tgt" style={{ bottom: pct(target, scale) }}>
                   {target / scale >= LABEL_ZONE && <span>{t('barsTarget', lang)} {target.toFixed(2)}%</span>}
+                  {typeof deviation?.[s] === 'number' && <span className={`dev ${devClass(deviation[s]!)}${target / scale < LABEL_ZONE ? ' above' : ''}`}>{devText(deviation[s]!, lang)}</span>}
                 </div>
               )}
               <div className="pair">
@@ -44,9 +45,6 @@ export function StatBars({ values, targets, before, deviation, lang }:
               <div className="lbl">
                 {before && <span className="was">{before[s].toFixed(2)}%</span>}
                 <b>{values[s].toFixed(2)}%</b><span>{t(STAT_KEY[s], lang)}</span>
-                {typeof target === 'number' && typeof deviation?.[s] === 'number' && (
-                  <span className={`dev ${devClass(deviation[s]!)}`}>{devText(deviation[s]!, lang)}</span>
-                )}
               </div>
             </div>
           );

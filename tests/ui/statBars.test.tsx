@@ -94,3 +94,18 @@ describe('StatBars: gap to the target in the bars window', () => {
     expect(container.querySelector('.bar .dev')!.textContent).toMatch(/^\+0\.50 \S+/);
   });
 });
+
+describe('StatBars: the gap sits by the target line, at the top of the bar', () => {
+  it('each deviation is inside its target tick, not in the label at the bottom', () => {
+    const { container } = render(<StatBars values={values} targets={{ crit: 30, haste: 20 }} lang="en" deviation={{ crit: -0.07, haste: 0.22 }} />);
+    expect(container.querySelectorAll('.tgt .dev')).toHaveLength(2);
+    expect(container.querySelectorAll('.lbl .dev')).toHaveLength(0);
+  });
+});
+describe('StatBars: a low target', () => {
+  it('a target near the bottom puts the gap above its tick, clear of the value label', () => {
+    const { container } = render(<StatBars values={values} targets={{ vers: 5, mastery: 40 }} lang="en" deviation={{ vers: 0, mastery: 0 }} />);
+    const devs = [...container.querySelectorAll('.tgt .dev')];
+    expect(devs.map((d) => d.classList.contains('above'))).toEqual([false, true]);
+  });
+});
