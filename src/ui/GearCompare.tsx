@@ -2,7 +2,7 @@ import { t, tf, type Key, type Lang } from '../i18n';
 import type { SimcProfile } from '../core/simc';
 import type { Position, SeasonData } from '../core/types';
 import type { SolveResult } from '../solver/model';
-import { compareGear, DOLL_ORDER, type CompareCell, type CompareStatus, type SlotCompare } from './compare';
+import { compareGear, DOLL_ORDER, pickCell, type CompareCell, type CompareStatus, type SlotCompare } from './compare';
 import { ItemIcon } from './ItemIcon';
 import { POS_KEY } from './Results';
 import type { Inputs } from './state';
@@ -58,8 +58,7 @@ export function GearCompare({ profile, result, data, mode, lang, equippedAvg }: 
   const rows: SlotCompare[] = profile
     ? compareGear(profile, result, data, mode)
     : DOLL_ORDER.filter((p) => p !== 'off_hand' || result.picks[p]).map((pos) => {
-      const c = result.picks[pos]?.candidate;
-      return { pos, now: null, next: c ? { name: c.name, icon: c.icon, quality: c.quality, ilvl: c.ilvl } : null, status: 'keep', ownHigher: null };
+      return { pos, now: null, next: pickCell(result.picks[pos]), status: 'keep', ownHigher: null };
     });
   const compared = profile !== null;
   return (

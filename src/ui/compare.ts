@@ -1,11 +1,18 @@
-import { wornStatPair } from '../core/candidates';
+import { wornItemInfo, wornStatPair } from '../core/candidates';
 import type { SimcItem, SimcProfile } from '../core/simc';
-import type { Position, SeasonData, Stat } from '../core/types';
-import type { Candidate, SolveResult } from '../solver/model';
+import { STATS, type Position, type SeasonData, type Stat, type StatVector } from '../core/types';
+import type { Candidate, Pick, SolveResult } from '../solver/model';
 import type { Inputs } from './state';
 
 export type CompareStatus = 'keep' | 'upgrade' | 'catalyse' | 'replace';
-export interface CompareCell { name: string; icon: string; quality: number; ilvl: number; }
+export interface CompareCell {
+  name: string; icon: string; quality: number; ilvl: number;
+  /** The item's own secondary rating (null when the data cannot rate it); total adds gems and enchant. */
+  rating: StatVector | null; total: StatVector | null;
+  gems: string[]; enchant: string | null; source: string | null; crafted: [Stat, Stat] | null; tier: boolean; catalyzed: boolean;
+}
+const sum = (base: StatVector | null, parts: Partial<StatVector>[]): StatVector | null =>
+  base && Object.fromEntries(STATS.map((s) => [s, base[s] + parts.reduce((a, p) => a + (p[s] ?? 0), 0)])) as StatVector;
 export interface SlotCompare { pos: Position; now: CompareCell | null; next: CompareCell | null; status: CompareStatus; ownHigher: number | null; }
 
 /** Paper-doll order: left column, right column, then the weapons. */
@@ -36,9 +43,25 @@ function status(w: Worn, c: Candidate, data: SeasonData, mode: Inputs['mode']): 
 function nowCell(w: Worn | undefined, data: SeasonData): CompareCell | null {
   if (!w) return null;
   const def = data.items.find((i) => i.id === w.item.itemId);
-  return { name: w.item.name || def?.name || `#${w.item.itemId}`, icon: def?.icon ?? '', quality: def?.quality ?? 1, ilvl: w.item.ilvl };
+  const info = wornItemInfo(w.item, data);
+  return {
+    name: w.item.name || def?.name || `#${w.item.itemId}`, icon: def?.icon ?? '', quality: def?.quality ?? 1, ilvl: w.item.ilvl,
+    rating: info.rating, total: sum(info.rating, [...info.gems.map((g) => g.rating), ...(info.enchant ? [info.enchant.rating] : [])]),
+    gems: info.gems.map((g) => g.name), enchant: info.enchant?.name ?? null, source: null, crafted: info.pair,
+    tier: def?.tierSetId != null, catalyzed: w.item.statsFrom !== undefined,
+  };
 }
-const nextCell = (c: Candidate | undefined): CompareCell | null => (c ? { name: c.name, icon: c.icon, quality: c.quality, ilvl: c.ilvl } : null);
+/** Cell for a result pick: the candidate plus the gems and enchant the solver chose. */
+export function pickCell(pk: Pick | undefined): CompareCell | null {
+  if (!pk) return null;
+  const c = pk.candidate;
+  return {
+    name: c.name, icon: c.icon, quality: c.quality, ilvl: c.ilvl, rating: c.rating,
+    total: sum(c.rating, [...pk.gems.map((g) => g.rating), ...(pk.enchant ? [pk.enchant.rating] : [])]),
+    gems: pk.gems.map((g) => g.name), enchant: pk.enchant?.name ?? null, source: c.sourceLabel, crafted: c.craftedStats ?? null,
+    tier: c.isTier, catalyzed: c.catalyzed,
+  };
+}
 
 /** Per-slot comparison of the export's equipped gear with the result, in doll order. Ring and trinket pairs are matched first. */
 export function compareGear(profile: SimcProfile, result: SolveResult, data: SeasonData, mode: Inputs['mode']): SlotCompare[] {
@@ -49,7 +72,7 @@ export function compareGear(profile: SimcProfile, result: SolveResult, data: Sea
   const row = (pos: Position, w: Worn | undefined): SlotCompare => {
     const c = pick(pos);
     const s = w && c ? status(w, c, data, mode) : { status: (w || c ? 'replace' : 'keep') as CompareStatus, ownHigher: null };
-    return { pos, now: nowCell(w, data), next: nextCell(c), ...s };
+    return { pos, now: nowCell(w, data), next: pickCell(result.picks[pos]), ...s };
   };
   for (const group of PAIRS) {
     const free = group.map((p) => wornAt[p]).filter((w): w is Worn => w !== undefined);

@@ -1,5 +1,5 @@
 import { STATS, zeroStats } from './types';
-import type { ItemDef, SeasonData, Slot, SpecDef, Stat, StatVector } from './types';
+import type { EnchantDef, GemDef, ItemDef, SeasonData, Slot, SpecDef, Stat, StatVector } from './types';
 import { itemRating } from './itemRating';
 import type { SimcItem, SimcProfile } from './simc';
 import { candidateGroups } from '../solver/model';
@@ -167,30 +167,41 @@ export function bagCandidates(data: SeasonData, spec: SpecDef, profile: SimcProf
 
 export type RatingIgnoredReason = IgnoredReason | 'unknown_gem' | 'unknown_enchant';
 
+export interface WornItemInfo { rating: StatVector | null; pair: [Stat, Stat] | null; gems: GemDef[]; enchant: EnchantDef | null; reason: RatingIgnoredReason | null; unknownGems: number[]; unknownEnchant: number | null; }
+
+/** One worn item's own rating (null when it cannot be rated), its stat pair, and its known gems / enchant. */
+export function wornItemInfo(it: SimcItem, data: SeasonData): WornItemInfo {
+  const byId = new Map(data.items.map((i) => [i.id, i]));
+  const r = resolve(it, byId, data.craftedStatBonuses);
+  let rating: StatVector | null = null;
+  let reason: RatingIgnoredReason | null = null;
+  if (typeof r === 'string') reason = r;
+  else if (it.ilvl <= 0 || !hasScaling(data, it.ilvl)) reason = 'unknown_ilvl';
+  else rating = itemRating(r.alloc, r.slot, it.ilvl, data.scaling);
+  const gems: GemDef[] = [];
+  const unknownGems: number[] = [];
+  for (const gid of it.gemIds) { const g = data.gems.find((x) => x.id === gid); if (g) gems.push(g); else unknownGems.push(gid); }
+  const enchant = it.enchantId === null ? null : data.enchants.find((e) => e.id === it.enchantId) ?? null;
+  return { rating, pair: typeof r === 'string' ? null : r.pair, gems, enchant, reason, unknownGems,
+    unknownEnchant: it.enchantId !== null && !enchant ? it.enchantId : null };
+}
+
 /** Rating of what the character wears: items at their level, plus gems and enchants looked up by SimC id. */
 export function equippedRating(profile: SimcProfile, data: SeasonData): { rating: StatVector; ignored: { name: string; itemId: number; reason: RatingIgnoredReason }[] } {
   const rating = zeroStats();
   const ignored: { name: string; itemId: number; reason: RatingIgnoredReason }[] = [];
   const add = (r: Partial<StatVector>) => { for (const s of STATS) rating[s] += r[s] ?? 0; };
-  const byId = new Map(data.items.map((i) => [i.id, i]));
-  const gems = new Map(data.gems.map((g) => [g.id, g]));
-  const enchants = new Map(data.enchants.map((e) => [e.id, e]));
   for (const it of profile.equipped) {
-    const r = resolve(it, byId, data.craftedStatBonuses);
-    if (typeof r === 'string') ignored.push({ name: it.name, itemId: it.itemId, reason: r });
-    else if (it.ilvl <= 0 || !hasScaling(data, it.ilvl)) ignored.push({ name: it.name, itemId: it.itemId, reason: 'unknown_ilvl' });
-    else add(itemRating(r.alloc, r.slot, it.ilvl, data.scaling));
-    for (const gid of it.gemIds) {
-      const g = gems.get(gid);
-      if (g) add(g.rating); else ignored.push({ name: `gem ${gid}`, itemId: gid, reason: 'unknown_gem' });
-    }
-    if (it.enchantId !== null) {
-      const e = enchants.get(it.enchantId);
-      if (e) add(e.rating); else ignored.push({ name: `enchant ${it.enchantId}`, itemId: it.enchantId, reason: 'unknown_enchant' });
-    }
+    const w = wornItemInfo(it, data);
+    if (w.rating) add(w.rating); else ignored.push({ name: it.name, itemId: it.itemId, reason: w.reason! });
+    for (const g of w.gems) add(g.rating);
+    for (const gid of w.unknownGems) ignored.push({ name: `gem ${gid}`, itemId: gid, reason: 'unknown_gem' });
+    if (w.enchant) add(w.enchant.rating);
+    if (w.unknownEnchant !== null) ignored.push({ name: `enchant ${w.unknownEnchant}`, itemId: w.unknownEnchant, reason: 'unknown_enchant' });
   }
   return { rating, ignored };
 }
+
 
 /** Charges of this season's catalyst currency in the export; null when the export has none. */
 export function catalystChargesFrom(profile: SimcProfile, data: SeasonData): number | null {

@@ -13,6 +13,9 @@ const data = {
   items: [def(1, 'Helm', 'head'), def(2, 'Ring A', 'finger'), def(3, 'Ring B', 'finger'), def(4, 'Woven Legs', 'legs', { crafted: true }),
     def(5, 'Cloak', 'back'), def(6, 'Tier Cloak', 'back', { tierSetId: 7, icon: 'icon_tier' }), def(8, 'Sword', 'main_hand')],
   craftedStatBonuses: {},
+  gems: [{ id: 50, name: 'Deadly Gem', rating: { crit: 40 }, uniqueLimit: null }],
+  enchants: [{ id: 60, name: 'Head Enchant', slot: 'head', rating: { vers: 10 } }],
+  scaling: { budget: {}, crMultiplier: {} },
 } as unknown as SeasonData;
 
 const worn = (position: Position, itemId: number, ilvl: number, o: Partial<SimcItem> = {}): SimcItem =>
@@ -89,5 +92,23 @@ describe('compareGear', () => {
       'finger1', 'finger2', 'trinket1', 'trinket2', 'main_hand']);
     const r2 = compareGear(profile([worn('off_hand', 8, 289)]), result({}), data, 'wishlist');
     expect(at(r2, 'off_hand')).toMatchObject({ status: 'replace', next: null });
+  });
+});
+
+describe('compareGear: tooltip data', () => {
+  it('cells carry ratings, gems and enchant', () => {
+    const c = w('w:1', 1, 'head', 289, { rating: { crit: 100, haste: 0, mastery: 0, vers: 50 }, sourceLabel: 'Raid: Boss', isTier: true });
+    const res = result({ head: c });
+    res.picks.head = { ...res.picks.head!, gems: [{ id: 50, name: 'Deadly Gem', rating: { crit: 40 }, uniqueLimit: null }],
+      enchant: { id: 60, name: 'Head Enchant', slot: 'head', rating: { vers: 10 } } };
+    const r = at(compareGear(profile([worn('head', 1, 276, { gemIds: [50], enchantId: 60 })]), res, data, 'wishlist'), 'head');
+    expect(r.next).toMatchObject({ gems: ['Deadly Gem'], enchant: 'Head Enchant', source: 'Raid: Boss', tier: true,
+      rating: { crit: 100, vers: 50 }, total: { crit: 140, haste: 0, mastery: 0, vers: 60 } });
+    // No scaling for 276 in this stub: the worn item cannot be rated, its gem and enchant are still named.
+    expect(r.now).toMatchObject({ gems: ['Deadly Gem'], enchant: 'Head Enchant', rating: null, total: null, source: null });
+  });
+  it('unknown worn item has no stat lines', () => {
+    const r = at(compareGear(profile([worn('neck', 4242, 289)]), result({}), data, 'wishlist'), 'neck');
+    expect(r.now).toMatchObject({ rating: null, total: null });
   });
 });
