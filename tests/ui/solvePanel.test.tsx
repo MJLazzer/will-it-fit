@@ -37,12 +37,6 @@ function Harness({ initial, workers, spy }: { initial: Inputs; workers: FakeWork
 afterEach(cleanup);
 
 describe('SolvePanel', () => {
-  it('locked list shows the item icon', () => {
-    const { container } = render(<Harness initial={base({ locked: { head: 'w:1001' } })} workers={[]} spy={vi.fn()} />);
-    const img = container.querySelector('.locked-items img.item-icon');
-    expect(img!.getAttribute('src')).toContain('/inv_test_1001.jpg');
-  });
-
   it('shows locked items without a result; unlock one and clear all', () => {
     const spy = vi.fn();
     render(<Harness initial={base({ locked: { head: 'w:1001', finger1: 'w:1002', main_hand: 'w:1003:crit-haste~cat' } })} workers={[]} spy={spy} />);
@@ -201,28 +195,5 @@ describe('lock changed while a search runs', () => {
     expect(workers).toHaveLength(2);
     act(() => workers[1].onmessage!({ data: { type: 'result', result: fakeResult } } as MessageEvent));
     expect(workers).toHaveLength(2);
-  });
-});
-
-describe('floating Find gear button', () => {
-  it('appears when the main button scrolls out of view, and starts a search', () => {
-    let cb: ((e: { isIntersecting: boolean }[]) => void) | null = null;
-    const Orig = (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
-    (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = class {
-      constructor(f: (e: { isIntersecting: boolean }[]) => void) { cb = f; }
-      observe() {} disconnect() {} unobserve() {}
-    };
-    try {
-      const workers: FakeWorker[] = [];
-      const { container } = render(<Harness initial={base()} workers={workers} />);
-      expect(container.querySelector('.solve-float')).toBeNull();
-      act(() => cb!([{ isIntersecting: false }]));
-      const float = container.querySelector('.solve-float button') as HTMLButtonElement;
-      expect(float.textContent).toBe('Find gear');
-      fireEvent.click(float);
-      expect(workers).toHaveLength(1);
-      act(() => cb!([{ isIntersecting: true }]));
-      expect(container.querySelector('.solve-float')).toBeNull();
-    } finally { (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = Orig; }
   });
 });

@@ -7,6 +7,8 @@ export const en = {
   retry: 'Retry',
   language: 'Language',
   modeLabel: 'Mode',
+  controlBarLabel: 'Search settings',
+  lockedChipsLabel: 'Locked',
   modeWishlist: 'Season wishlist',
   modeBag: 'From bags',
   modeWishlistHint: 'Choose from all gear available this season.',

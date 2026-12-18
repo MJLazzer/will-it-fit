@@ -25,15 +25,6 @@ export function TargetsForm({ inputs, data, lang, onChange }: FormProps) {
     <section className="panel" aria-labelledby="targets-title">
       <h2 id="targets-title">{t('targetsTitle', lang)}</h2>
       <p className="hint">{t('targetsHint', lang)}</p>
-      <div className="column-toggle" role="group" aria-label={t('column', lang)}>
-        {(['noBuffs', 'withBuffs'] as const).map((c) => (
-          <button key={c} type="button" className={inputs.column === c ? 'active' : ''} aria-pressed={inputs.column === c}
-            onClick={() => onChange({ ...inputs, column: c })}>
-            {t(c === 'noBuffs' ? 'colNoBuffs' : 'colWithBuffs', lang)}
-          </button>
-        ))}
-      </div>
-      <small className="field-hint">{t('columnHint', lang)}</small>
       <div className="stat-grid">
         {STATS.map((s) => {
           const stat = t(STAT_KEY[s], lang);

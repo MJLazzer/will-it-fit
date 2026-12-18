@@ -8,6 +8,8 @@ export const uk: Record<keyof typeof en, string> = {
   loadErrorHint: 'Подробиці:',
   retry: 'Спробувати знову',
   language: 'Мова',
+  controlBarLabel: 'Налаштування пошуку',
+  lockedChipsLabel: 'Закріплено',
   modeLabel: 'Режим',
   modeWishlist: 'Вішліст сезону',
   modeBag: 'Зі сумок',

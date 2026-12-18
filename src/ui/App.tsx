@@ -78,13 +78,6 @@ export function App() {
       {load.status === 'ready' && (
         <>
           <DataBanner meta={load.data.meta} lang={lang} />
-          <div className="tabs" role="tablist" aria-label={t('modeLabel', lang)}>
-            {(['wishlist', 'bag'] as const).map((m) => (
-              <button key={m} type="button" role="tab" aria-selected={inputs.mode === m} className={inputs.mode === m ? 'active' : ''} onClick={() => update({ mode: m })}>
-                {t(m === 'wishlist' ? 'modeWishlist' : 'modeBag', lang)}
-              </button>
-            ))}
-          </div>
           {/* Wide screens: settings on the left, Find gear and results on the right (see .layout in app.css). */}
           <main className="layout">
             <div className="col-settings">

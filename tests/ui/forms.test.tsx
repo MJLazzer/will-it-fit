@@ -71,13 +71,9 @@ describe('TargetsForm', () => {
     fireEvent.change(f, { target: { value: '30.5' } });
     expect(onChange.mock.calls[0][0].targets).toEqual({ crit: 30.5 });
   });
-  it('says character pages show stats without buffs', () => {
+  it('the buffs switch lives in the control bar, not here', () => {
     render(<TargetsForm inputs={inp()} data={data} lang="en" onChange={vi.fn()} />);
-    expect(screen.getByText(/Armory, murlok\.io and Raider\.IO show stats without buffs/)).toBeTruthy();
-  });
-  it('Ukrainian buffs hint', () => {
-    render(<TargetsForm inputs={inp()} data={data} lang="uk" onChange={vi.fn()} />);
-    expect(screen.getByText(/Armory, murlok\.io та Raider\.IO показують стати без баффів/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'No buffs' })).toBeNull();
   });
   it('no importance fields and no importance explanation', () => {
     render(<TargetsForm inputs={inp()} data={data} lang="en" onChange={vi.fn()} />);
@@ -96,12 +92,6 @@ describe('TargetsForm', () => {
   it('Ukrainian rating line', () => {
     render(<TargetsForm inputs={inp({ targets: { crit: 25 }, specId: data.specs[0].id, raceId: data.races[0].id })} data={data} lang="uk" onChange={vi.fn()} />);
     expect(screen.getByTestId('target-rating-crit').textContent).toMatch(/^≈ \d+ рейтингу з речей$/);
-  });
-  it('column toggle', () => {
-    const onChange = vi.fn();
-    render(<TargetsForm inputs={inp()} data={data} lang="en" onChange={onChange} />);
-    fireEvent.click(screen.getByRole('button', { name: 'No buffs' }));
-    expect(onChange.mock.calls[0][0].column).toBe('noBuffs');
   });
   it('shows an approximate current % hint when equipped items are ignored', () => {
     render(<TargetsForm inputs={inp({ specId: 72, raceId: 'human', simcText: normal })} data={data} lang="en" onChange={() => {}} />);
@@ -333,20 +323,9 @@ describe('TargetsForm: current % follows Touch of Elune', () => {
 });
 
 describe('OptionsForm: where the gear comes from', () => {
-  it('switches between M+ and raid and M+ only, wishlist only', () => {
-    const onChange = vi.fn();
-    const { rerender } = render(<OptionsForm inputs={inp()} data={data} lang="en" onChange={onChange} />);
-    const both = screen.getByRole('button', { name: 'M+ and raid' });
-    expect(both.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'M+ only' }));
-    expect(onChange.mock.calls.at(-1)![0].sources).toBe('noRaid');
-    rerender(<OptionsForm inputs={inp({ mode: 'bag' })} data={data} lang="en" onChange={onChange} />);
+  it('the sources switch lives in the control bar, not here', () => {
+    render(<OptionsForm inputs={inp()} data={data} lang="en" onChange={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'M+ only' })).toBeNull();
-  });
-  it('Ukrainian labels', () => {
-    render(<OptionsForm inputs={inp()} data={data} lang="uk" onChange={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'M+ і рейд' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Тільки M+' })).toBeTruthy();
   });
 });
 

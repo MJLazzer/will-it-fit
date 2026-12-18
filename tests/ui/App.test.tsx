@@ -102,7 +102,9 @@ describe('App', () => {
     const inLeft = (el: Element) => left.some((l) => l.contains(el));
     expect(inLeft(screen.getByLabelText('Crit target (%)'))).toBe(true);
     expect(inLeft(screen.getByRole('button', { name: '+ Add item' }))).toBe(true);
-    expect(right.contains(screen.getByRole('button', { name: 'Find gear' }))).toBe(true);
+    const bar = screen.getByRole('region', { name: 'Search settings' });
+    expect(bar.contains(screen.getByRole('button', { name: 'Find gear' }))).toBe(true);
+    expect(inLeft(bar) || right.contains(bar)).toBe(false);
     expect(inLeft(right) || left.some((l) => right.contains(l))).toBe(false);
   });
 });
