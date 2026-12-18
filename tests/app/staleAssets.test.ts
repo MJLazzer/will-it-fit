@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 // it then asks for missing files and shows bare text. The page reloads itself once, fresh, when that happens.
 const html = readFileSync('index.html', 'utf8');
 const page = () => {
-  const dom = new JSDOM(html.replace(/<script type="module"[^>]*><\/script>/, ''), { url: 'https://mjlazzer.github.io/will-it-fit/#s=abc', runScripts: 'dangerously' });
+  const dom = new JSDOM(html.replace(/<script type="module"[^>]*><\/script>/, ''), { url: 'https://gearonome.io/#s=abc', runScripts: 'dangerously' });
   const asked: string[] = [];
   (dom.window as unknown as { __wifReload: (u: string) => void }).__wifReload = (u) => asked.push(u);
   return { dom, asked };
@@ -21,15 +21,15 @@ const fail = (dom: ReturnType<typeof page>['dom'], tag: 'link' | 'script', src: 
 describe('stale page after a deploy', () => {
   it('a missing own stylesheet reloads once, fresh, keeping the hash', () => {
     const { dom, asked } = page();
-    fail(dom, 'link', '/will-it-fit/assets/index-OLD.css');
+    fail(dom, 'link', '/assets/index-OLD.css');
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatch(/^\/will-it-fit\/\?fresh=\d+#s=abc$/);
-    fail(dom, 'link', '/will-it-fit/assets/index-OLD2.css');
+    expect(asked[0]).toMatch(/^\/\?fresh=\d+#s=abc$/);
+    fail(dom, 'link', '/assets/index-OLD2.css');
     expect(asked).toHaveLength(1);
   });
   it('a missing own script reloads too', () => {
     const { dom, asked } = page();
-    fail(dom, 'script', '/will-it-fit/assets/worker-OLD.js');
+    fail(dom, 'script', '/assets/worker-OLD.js');
     expect(asked).toHaveLength(1);
   });
   it('a failed font from another site does not reload', () => {
