@@ -9,7 +9,7 @@ import { candidateGroups, groupOf, POSITIONS } from '../solver/model';
 import type { SolveProblem } from '../solver/model';
 import type { Key } from '../i18n';
 import { talentRanksFor } from './derive';
-import { isItemLock, lockItemKey, lockMatches } from '../solver/locks';
+import { isItemLock, lockMatches } from '../solver/locks';
 import { dedupeLocks, type Inputs } from './state';
 
 export interface IgnoredEntry { name: string; itemId: number; reason: RatingIgnoredReason; }
@@ -95,7 +95,7 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
     if (ok) fits[pos] = id;
   }
   // Item locks collapse with any lock of the same item; exact locks keep the candidate's baseId (crafted pairs differ).
-  const locked = dedupeLocks(fits, (id) => (isItemLock(id) ? lockItemKey(id) : byId.get(id)!.baseId));
+  const locked = dedupeLocks(fits, (id) => (isItemLock(id) ? id.slice(0, -1).replace(/~cat$/, '') : byId.get(id)!.baseId));
   const droppedLocks = POSITIONS.filter((pos) => inputs.locked[pos] !== undefined && locked[pos] === undefined);
 
   const flasks = data.buffs.filter((b) => b.kind === 'flask');

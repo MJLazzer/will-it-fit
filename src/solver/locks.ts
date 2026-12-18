@@ -14,8 +14,7 @@ export function lockMatches(lock: string, candidateId: string): boolean {
 
 /** Physical-item key: every variant of one item (and an item lock on it) shares it. */
 export function lockItemKey(lock: string): string {
-  if (isItemLock(lock)) return lock.slice(0, -1);
-  return lock.replace(/~cat$/, '').replace(/:[a-z]+-[a-z]+$/, '');
+  return lock.replace(/\*$/, '').replace(/~cat$/, '').replace(/:[a-z]+-[a-z]+$/, '');
 }
 
 export const itemLockFor = (candidateId: string): string => `${lockItemKey(candidateId)}*`;

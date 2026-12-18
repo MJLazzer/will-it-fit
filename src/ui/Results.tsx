@@ -14,7 +14,7 @@ export const POS_KEY: Record<Position, Key> = {
   hands: 'posHands', waist: 'posWaist', legs: 'posLegs', feet: 'posFeet', finger1: 'posFinger1', finger2: 'posFinger2',
   trinket1: 'posTrinket1', trinket2: 'posTrinket2', main_hand: 'posMainHand', off_hand: 'posOffHand',
 };
-const STAT_KEY: Record<Stat, Key> = { crit: 'statCrit', haste: 'statHaste', mastery: 'statMastery', vers: 'statVers' };
+export const STAT_KEY: Record<Stat, Key> = { crit: 'statCrit', haste: 'statHaste', mastery: 'statMastery', vers: 'statVers' };
 const REASON_KEY: Record<RatingIgnoredReason, Key> = {
   unknown_item: 'reasonUnknownItem', not_usable: 'reasonNotUsable', unknown_ilvl: 'reasonUnknownIlvl',
   unknown_stats: 'reasonUnknownStats', unknown_gem: 'reasonUnknownGem', unknown_enchant: 'reasonUnknownEnchant',

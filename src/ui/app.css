@@ -97,6 +97,18 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
 .locked-items li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 0; overflow-wrap: anywhere; font-weight: 700; }
 .locked-items li .muted { font-weight: 400; }
 .locked-items li button.small { margin-top: 0; }
+.picker { margin: 8px 0; }
+.picker-panel { margin-top: 8px; padding: 12px; border: 1px solid #26262c; border-radius: 12px; background: #0b0b0d; }
+.picker-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.picker-controls input[type=search] { flex: 1 1 12rem; min-width: 0; }
+.picker-list { list-style: none; padding: 0; margin: 8px 0 0; max-height: 22rem; overflow-y: auto; }
+.picker-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid #1c1c21; }
+.picker-list li:first-child { border-top: 0; }
+.picker-name { font-weight: 700; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.picker-meta { white-space: nowrap; font-size: 0.85em; }
+.picker-list li button.small, .picker-controls button.small { margin-top: 0; }
+.picker-variant { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-weight: 700; }
+.picker-variant label { font-weight: 400; }
 .results, .panel { min-width: 0; overflow-wrap: anywhere; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -115,6 +127,7 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
 /* Phones: pick rows become stacked cards; the stats table stays a table inside its scroll box. */
 @media (max-width: 600px) {
   .app { padding: 10px 8px 32px; }
+  .picker-list li { flex-wrap: wrap; }
   .app-header { padding: 16px 12px; flex-wrap: wrap; }
   .item-icon { width: 28px; height: 28px; }
   .craft { padding-left: 38px; }

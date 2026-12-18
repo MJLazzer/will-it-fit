@@ -3,6 +3,7 @@ import type { Position, SeasonData } from '../core/types';
 import { POSITIONS } from '../solver/model';
 import { t, tf, type Lang } from '../i18n';
 import { tryParseSimc } from './derive';
+import { ItemPicker } from './ItemPicker';
 import { equippedAvgIlvl, lockLabel, sameInputs } from './problem';
 import { POS_KEY, Results } from './Results';
 import { AccuracyNotes } from './AccuracyNotes';
@@ -21,27 +22,28 @@ interface Props {
 function LockedItems({ inputs, data, lang, onChange }: Props) {
   const profile = useMemo(() => tryParseSimc(inputs.simcText), [inputs.simcText]);
   const locked = POSITIONS.filter((p) => inputs.locked[p] !== undefined);
-  if (locked.length === 0) return null;
   const remove = (pos: Position) => { const { [pos]: _drop, ...rest } = inputs.locked; onChange({ locked: rest }); };
   return (
     <div className="locked-items">
       <h3 id="locked-title">{t('lockedTitle', lang)}</h3>
-      <ul aria-labelledby="locked-title">
+      {locked.length > 0 && <ul aria-labelledby="locked-title">
         {locked.map((pos) => {
-          const { name, catalyzed, icon, quality } = lockLabel(inputs.locked[pos]!, data, profile);
+          const { name, catalyzed, icon, quality, anyVariant } = lockLabel(inputs.locked[pos]!, data, profile);
           const slot = t(POS_KEY[pos], lang);
           return (
             <li key={pos}>
               <span className="muted">{slot}:</span> <ItemIcon icon={icon} quality={quality} /><span style={{ color: qualityText(quality) }}>{name}</span>
-              {catalyzed && <> <span className="badge">{t('catalystBadge', lang)}</span></>}{' '}
+              {catalyzed && <> <span className="badge">{t('catalystBadge', lang)}</span></>}
+              {anyVariant && <> <span className="muted">({t('anyVariant', lang)})</span></>}{' '}
               <button type="button" className="small" aria-label={tf('removeLockAria', lang, { slot })} onClick={() => remove(pos)}>
                 {t('unlock', lang)}
               </button>
             </li>
           );
         })}
-      </ul>
-      <button type="button" className="small" onClick={() => onChange({ locked: {} })}>{t('clearLocks', lang)}</button>
+      </ul>}
+      <ItemPicker inputs={inputs} data={data} lang={lang} onChange={onChange} />
+      {locked.length > 0 && <button type="button" className="small" onClick={() => onChange({ locked: {} })}>{t('clearLocks', lang)}</button>}
     </div>
   );
 }
