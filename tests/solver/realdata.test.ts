@@ -62,3 +62,20 @@ describe('solve on real season data', () => {
     expect(Object.values(r.picks).filter((x) => x!.candidate.isTier).length).toBeGreaterThanOrEqual(4);
   }, 30000);
 });
+
+describe('solve on real season data: hard with-buffs case (Holy, dwarf, talents)', () => {
+  it('returns an optimal miss within seconds, then the strongest items that keep it', async () => {
+    const { buildProblem } = await import('../../src/ui/problem');
+    const { defaultInputs } = await import('../../src/ui/state');
+    const r0 = buildProblem({ ...defaultInputs(), specId: 65, raceId: 'dwarf', column: 'withBuffs', targets: { crit: 24, haste: 27, mastery: 39, vers: 15 },
+      loadout: 'CEEAzbn3egSOtoSwvPw1U1vTLAAAALAwMAADWGwMzyMzsMjZMsY2MziZaihxMzMGzWGAGA2AbsZmBABAMzsssYZmhN2YGsBMjBGAzMAMjxoB' }, data, null);
+    if ('error' in r0) throw new Error(r0.error);
+    const t0 = performance.now();
+    const r = await solve(r0.problem);
+    const ms = performance.now() - t0;
+    expect(r.status).toBe('optimal');
+    expect(ms).toBeLessThan(12000);
+    const miss = STATS.reduce((t, s) => t + Math.abs(r.deviation[s] ?? 0), 0);
+    expect(miss).toBeLessThan(0.0435 + 0.1 + 0.01);
+  }, 60000);
+});

@@ -3,10 +3,12 @@ import { STATS } from '../core/types';
 import type { BuffDef, EnchantDef, GemDef, ItemSource, Position, SeasonData, Slot, SpecDef, Stat, StatVector } from '../core/types';
 import type { StatContext } from '../core/stats';
 
-/** Objective cost, in percentage points of miss, of each item level a pick is below the best candidate (13 levels = 0.13%). */
+/** Step 2 cost per item level a pick is below the best candidate. */
 export const ILVL_PENALTY = 0.01;
-/** A catalyst charge is spent only when it helps: a tiny cost per catalysed pick breaks ties toward the native piece. */
+/** Step 2 cost per catalysed pick: a charge is spent only when it helps. */
 export const CATALYST_PENALTY = 0.001;
+/** Step 2 may give up this much weighted miss (percentage points, all stats together) for stronger items. */
+export const PREFER_SLACK = 0.1;
 
 export interface Candidate {
   id: string;
@@ -149,7 +151,13 @@ function expr(terms: Term[]): string {
 export interface XVar { name: string; cand: Candidate; group: string; }
 export interface StatPct { stat: Stat; pctConst: number; terms: Term[]; }
 export interface ModelInfo {
+  /** Step 1: minimise the weighted miss only. */
   lp: string;
+  /**
+   * Step 2: among sets whose weighted miss is at most `cap`, prefer higher item levels (and native tier pieces over
+   * catalysed ones). Null when there is nothing to prefer.
+   */
+  preferLp: ((cap: number) => string) | null;
   x: XVar[];
   gems: { name: string; gem: GemDef }[];
   enchants: { name: string; enchant: EnchantDef; group: string }[];
@@ -350,12 +358,13 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
     absGap += 0.5 * w * k.mult * (segs[0]?.slope ?? 0);
   }
 
-  // Prefer stronger items: each pick costs ILVL_PENALTY % of miss per item level below the best candidate. A player would
-  // not wear a 321 item over a 334 one to avoid overshooting a stat by a tenth of a percent.
+  // Step 2's objective: a player would not wear a 321 item over a 334 one to avoid overshooting a stat by a tenth of a
+  // percent. Solved apart from the miss: in one objective the two made the search far slower (no proof in 30 s).
   const topIlvl = maxOf(p.candidates, (c) => c.ilvl);
+  const prefer: Term[] = [];
   for (const v of x) {
-    const cost = (targeted.length ? ILVL_PENALTY * (topIlvl - v.cand.ilvl) : 0) + (v.cand.catalyzed ? CATALYST_PENALTY : 0);
-    if (cost > 0) objective.push([cost, v.name]);
+    const cost = ILVL_PENALTY * (topIlvl - v.cand.ilvl) + (v.cand.catalyzed ? CATALYST_PENALTY : 0);
+    if (cost > 0) prefer.push([cost, v.name]);
   }
 
   const wrap = (names: string[]) => {
@@ -363,10 +372,11 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
     for (let i = 0; i < names.length; i += 10) out.push(` ${names.slice(i, i + 10).join(' ')}`);
     return out;
   };
-  const lp = [
+  const render = (obj: Term[], extra: string[]) => [
     'Minimize',
-    ` obj: ${expr(objective)} + 0 zero`,
+    ` obj: ${expr(obj)} + 0 zero`,
     'Subject To',
+    ...extra,
     ...rows.map((r) => ` ${r}`),
     'Bounds',
     ...bounds.map((b) => ` ${b}`),
@@ -375,5 +385,9 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
     'End',
     '',
   ].join('\n');
-  return { lp, x, gems: gemVars, enchants: enchVars, addSockets, flasks, foods, pct, absGap };
+  const lp = render(objective, []);
+  const preferLp = targeted.length && prefer.length
+    ? (cap: number) => render(prefer, [` c_miss_cap: ${expr(objective)} <= ${fmt(cap)}`])
+    : null;
+  return { lp, preferLp, x, gems: gemVars, enchants: enchVars, addSockets, flasks, foods, pct, absGap };
 }
