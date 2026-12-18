@@ -80,7 +80,7 @@ describe('Results', () => {
     expect(stats.getByText('29.80%')).toBeTruthy();
   });
   it('shows chosen flask and food in the with-buffs column only', () => {
-    render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    render(<Results result={result()} inputs={inp({ column: 'withBuffs' })} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(screen.getByText(/Flask A/)).toBeTruthy();
     expect(screen.getByText(/Food B/)).toBeTruthy();
     cleanup();

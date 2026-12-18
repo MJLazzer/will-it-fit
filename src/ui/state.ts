@@ -25,7 +25,7 @@ export const INPUTS_KEY = 'wsp.inputs';
 export function defaultInputs(): Inputs {
   return {
     mode: 'wishlist', specId: null, raceId: null, timeOfDay: 'night', loadout: null, simcText: null,
-    targets: {}, column: 'withBuffs', requireSet: true, level: null,
+    targets: {}, column: 'noBuffs', requireSet: true, level: null,
     catalystCharges: null, locked: {}, lockedFlask: null, lockedFood: null,
   };
 }
@@ -83,7 +83,7 @@ export function sanitizeInputs(raw: unknown): Inputs {
     simcText: strOrNull(raw.simcText),
     targets: statPart(raw.targets, 0, 100),
     // Old links and storage may carry importance weights; they are dropped (every stat now counts the same).
-    column: raw.column === 'noBuffs' ? 'noBuffs' : d.column,
+    column: raw.column === 'withBuffs' ? 'withBuffs' : d.column,
     requireSet: bool(raw.requireSet, d.requireSet),
     level: numOrNull(raw.level),
     catalystCharges: charges === null ? null : Math.max(0, Math.floor(charges)),

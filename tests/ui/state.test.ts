@@ -6,9 +6,10 @@ describe('inputs state', () => {
   afterEach(() => localStorage.clear());
   it('defaults', () => {
     const d = defaultInputs();
-    expect(d.column).toBe('withBuffs');
+    expect(d.column).toBe('noBuffs');
     expect(d.requireSet).toBe(true);
     expect('countVault' in d).toBe(false);
+    expect(d.column).toBe('noBuffs');
     expect(d.mode).toBe('wishlist');
   });
   it('round-trips without simcText', () => {

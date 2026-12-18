@@ -58,7 +58,7 @@ describe('buildProblem (wishlist)', () => {
     expect(problem.candidates.find((c) => c.itemId === 1001)!.ilvl).toBe(283);
   });
   it('splits buffs, passes targets, equal weights, column, requireSet; unlimited catalyst', () => {
-    const { problem, ignored } = ok(buildProblem(inp({ requireSet: false, catalystCharges: 3 }), data, null));
+    const { problem, ignored } = ok(buildProblem(inp({ requireSet: false, catalystCharges: 3, column: 'withBuffs' }), data, null));
     expect(problem.flasks.map((b) => b.id)).toEqual([10]);
     expect(problem.foods.map((b) => b.id)).toEqual([11]);
     expect(problem.raidBuffs.map((b) => b.id)).toEqual([1126]);
@@ -124,7 +124,7 @@ describe('equippedAvgIlvl', () => {
 describe('real data: buildProblem → solve', () => {
   it('wishlist, crit 30 / haste 25 returns a set', async () => {
     const spec = real.specs.find((s) => s.id === 72)!;
-    const r = ok(buildProblem(inp({ specId: spec.id, raceId: 'human', targets: { crit: 30, haste: 25 } }), real, null));
+    const r = ok(buildProblem(inp({ specId: spec.id, raceId: 'human', targets: { crit: 30, haste: 25 }, column: 'withBuffs' }), real, null));
     const res = await solve(r.problem);
     expect(['optimal', 'time_limit']).toContain(res.status);
     expect(Object.keys(res.picks).length).toBeGreaterThan(10);

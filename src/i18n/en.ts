@@ -54,6 +54,7 @@ export const en = {
   statVers: 'Versatility',
   targetLabel: '{stat} target (%)',
   currentPct: 'Current: {value}% · {rating} rating',
+  columnHint: 'Armory, murlok.io and Raider.IO show stats without buffs: to copy someone\'s stats from there, keep "No buffs".',
   targetRating: '≈ {n} rating from gear',
   currentNoConsumables: 'Current % is without the flask / food set to Auto (they are picked when you search).',
   noTalentsWarning: 'No talents given: talent stat bonuses are not counted, so these percentages may differ from the game. Add a talent loadout or a SimC export.',

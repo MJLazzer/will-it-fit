@@ -71,6 +71,14 @@ describe('TargetsForm', () => {
     fireEvent.change(f, { target: { value: '30.5' } });
     expect(onChange.mock.calls[0][0].targets).toEqual({ crit: 30.5 });
   });
+  it('says character pages show stats without buffs', () => {
+    render(<TargetsForm inputs={inp()} data={data} lang="en" onChange={vi.fn()} />);
+    expect(screen.getByText(/Armory, murlok\.io and Raider\.IO show stats without buffs/)).toBeTruthy();
+  });
+  it('Ukrainian buffs hint', () => {
+    render(<TargetsForm inputs={inp()} data={data} lang="uk" onChange={vi.fn()} />);
+    expect(screen.getByText(/Armory, murlok\.io та Raider\.IO показують стати без баффів/)).toBeTruthy();
+  });
   it('no importance fields and no importance explanation', () => {
     render(<TargetsForm inputs={inp()} data={data} lang="en" onChange={vi.fn()} />);
     expect(screen.queryByLabelText(/importance/i)).toBeNull();
@@ -248,7 +256,7 @@ describe('OptionsForm', () => {
     const onChange = vi.fn();
     const { rerender } = render(<OptionsForm inputs={inp({ column: 'noBuffs' })} data={data} lang="en" onChange={onChange} />);
     expect(screen.queryByLabelText('Flask')).toBeNull();
-    rerender(<OptionsForm inputs={inp({ lockedFlask: 10 })} data={data} lang="en" onChange={onChange} />);
+    rerender(<OptionsForm inputs={inp({ lockedFlask: 10, column: 'withBuffs' })} data={data} lang="en" onChange={onChange} />);
     const flask = screen.getByLabelText('Flask') as HTMLSelectElement;
     expect(flask.value).toBe('10');
     expect(screen.getByRole('option', { name: 'Food B' })).toBeTruthy();

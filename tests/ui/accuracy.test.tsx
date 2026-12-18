@@ -51,7 +51,7 @@ describe('accuracy notes on the page', () => {
 
 describe('current % and Auto flask / food', () => {
   it('says the current % leaves out Auto flask / food in the with-buffs column only', () => {
-    const { rerender } = render(<TargetsForm inputs={inp({ simcText: normal })} data={real} lang="en" onChange={() => {}} />);
+    const { rerender } = render(<TargetsForm inputs={inp({ simcText: normal, column: 'withBuffs' })} data={real} lang="en" onChange={() => {}} />);
     expect(screen.getByTestId('current-buffs-hint').textContent).toMatch(/without .*flask/i);
     rerender(<TargetsForm inputs={inp({ simcText: normal, column: 'noBuffs' })} data={real} lang="en" onChange={() => {}} />);
     expect(screen.queryByTestId('current-buffs-hint')).toBeNull();

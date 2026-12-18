@@ -33,6 +33,7 @@ export function TargetsForm({ inputs, data, lang, onChange }: FormProps) {
           </button>
         ))}
       </div>
+      <small className="field-hint">{t('columnHint', lang)}</small>
       <div className="stat-grid">
         {STATS.map((s) => {
           const stat = t(STAT_KEY[s], lang);

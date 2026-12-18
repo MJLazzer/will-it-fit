@@ -56,6 +56,7 @@ export const uk: Record<keyof typeof en, string> = {
   statVers: 'Універсальність',
   targetLabel: '{stat}: ціль (%)',
   currentPct: 'Зараз: {value}% · {rating} рейтингу',
+  columnHint: 'Armory, murlok.io та Raider.IO показують стати без баффів: щоб повторити чиїсь стати звідти, лиши «Без баффів».',
   targetRating: '≈ {n} рейтингу з речей',
   currentNoConsumables: 'Поточні % — без флакона / їжі, що стоять на «Авто» (їх підбирають під час пошуку).',
   noTalentsWarning: 'Таланти не вказано: бонуси до характеристик від талантів не враховано, тож відсотки можуть відрізнятися від гри. Додайте рядок талантів або експорт SimC.',
