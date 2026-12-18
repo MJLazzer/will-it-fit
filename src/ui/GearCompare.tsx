@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { t, tf, type Key, type Lang } from '../i18n';
 import { ItemTooltip } from './ItemTooltip';
 import type { SimcProfile } from '../core/simc';
@@ -22,6 +22,16 @@ const cellText = (c: CompareCell | null, lang: Lang) => (c ? `${c.name} ${c.ilvl
 function Cell({ row, side, compared, lang }: { row: SlotCompare; side: 'now' | 'next'; compared: boolean; lang: Lang }) {
   const tipId = useId();
   const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  // The pointer that started the current press: a button gets focus on pointerdown, before its click.
+  const pressedBy = useRef<string | null>(null);
+  // A tap elsewhere closes the tooltip (a tapped button is not always focused, so blur alone is not enough).
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
   const c = row[side];
   const changed = compared && row.status !== 'keep';
   const mark = side === 'next' && changed ? MARK[row.status] : '';
@@ -45,15 +55,20 @@ function Cell({ row, side, compared, lang }: { row: SlotCompare; side: 'now' | '
   };
   if (side === 'now') {
     // The now doll is hidden from assistive tech; its items are in the target cells' labels and tooltips.
-    return <div className="cell-wrap" {...hover}><span className={cls} data-pos={row.pos}>{body}</span>{tip}</div>;
+    return <div className="cell-wrap" ref={wrap} {...hover}><span className={cls} data-pos={row.pos}>{body}</span>{tip}</div>;
   }
   const label = compared
     ? `${slot}: ${cellText(row.now, lang)} → ${cellText(row.next, lang)}, ${t(STATUS_KEY[row.status], lang)}`
     : `${slot}: ${cellText(row.next, lang)}`;
   return (
-    <div className="cell-wrap" {...hover}>
+    <div className="cell-wrap" ref={wrap} {...hover}>
       <button type="button" className={cls} data-pos={row.pos} aria-label={label} aria-describedby={open ? tipId : undefined}
-        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen((o) => !o)}
+        onPointerDown={(e) => { pressedBy.current = e.pointerType || 'mouse'; }}
+        // Focus opens only from the keyboard; a press is handled by its click.
+        onFocus={() => { if (pressedBy.current === null) setOpen(true); }}
+        onBlur={() => setOpen(false)}
+        // Mouse: hover already opened it, a click keeps it. Touch, pen, keyboard Enter: toggle.
+        onClick={() => { const by = pressedBy.current; pressedBy.current = null; setOpen((o) => (by === 'mouse' ? true : !o)); }}
         onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}>
         {body}
       </button>

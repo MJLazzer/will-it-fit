@@ -128,4 +128,27 @@ describe('GearCompare: item tooltip', () => {
     expect(now).toContain('Catalysed');
     expect(now).not.toContain('→ Catalyst');
   });
+  it('a real tap (pointerdown, focus, click) opens the tooltip', () => {
+    render(<GearCompare profile={null} result={res()} data={data} mode="wishlist" lang="en" equippedAvg={null} />);
+    fireEvent.pointerDown(cell(), { pointerType: 'touch' });
+    fireEvent.focus(cell());
+    fireEvent.click(cell());
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+  });
+  it('a mouse click on a hovered cell keeps the tooltip open', () => {
+    render(<GearCompare profile={null} result={res()} data={data} mode="wishlist" lang="en" equippedAvg={null} />);
+    fireEvent.pointerEnter(cell(), { pointerType: 'mouse' });
+    fireEvent.pointerDown(cell(), { pointerType: 'mouse' });
+    fireEvent.focus(cell());
+    fireEvent.click(cell());
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+  });
+  it('tapping elsewhere closes an open tooltip', () => {
+    render(<GearCompare profile={null} result={res()} data={data} mode="wishlist" lang="en" equippedAvg={null} />);
+    fireEvent.pointerDown(cell(), { pointerType: 'touch' });
+    fireEvent.click(cell());
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
 });
