@@ -76,3 +76,21 @@ describe('target mark low on the bar', () => {
     expect(ticks.map((t) => t.textContent)).toEqual(['target 30.00%', '']);
   });
 });
+
+describe('StatBars: gap to the target in the bars window', () => {
+  it('shows each targeted stat\'s deviation with the table\'s colours and words', () => {
+    const { container } = render(<StatBars values={values} targets={{ crit: 30, haste: 20, mastery: 40 }} lang="en"
+      deviation={{ crit: -0.07, haste: 0.22, mastery: -1.5 }} />);
+    const devs = [...container.querySelectorAll('.bar .dev')];
+    expect(devs.map((d) => d.textContent)).toEqual(['−0.07', '+0.22 over', '−1.50 under']);
+    expect(devs.map((d) => d.className)).toEqual(['dev dev-good', 'dev dev-over', 'dev dev-bad']);
+  });
+  it('no deviation line for a stat without a target', () => {
+    const { container } = render(<StatBars values={values} targets={{ crit: 30 }} lang="en" deviation={{ crit: 0 }} />);
+    expect(container.querySelectorAll('.bar .dev')).toHaveLength(1);
+  });
+  it('Ukrainian words', () => {
+    const { container } = render(<StatBars values={values} targets={{ crit: 30 }} lang="uk" deviation={{ crit: 0.5 }} />);
+    expect(container.querySelector('.bar .dev')!.textContent).toMatch(/^\+0\.50 \S+/);
+  });
+});

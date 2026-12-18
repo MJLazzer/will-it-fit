@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { STATS, type Stat, type StatVector } from '../core/types';
 import { t, type Key, type Lang } from '../i18n';
 import { STAT_COLORS } from './theme';
+import { devClass, devText, HIT_PP } from './deviation';
 
 const STAT_KEY: Record<Stat, Key> = { crit: 'statCrit', haste: 'statHaste', mastery: 'statMastery', vers: 'statVers' };
 
@@ -12,14 +13,13 @@ export function barScale(values: StatVector, targets: Partial<StatVector>, befor
   return Math.max(1e-9, ...all) * 1.15;
 }
 
-/** Within ±HIT_PP percentage points the target counts as hit (as in the stats table). */
-const HIT_PP = 0.1;
 /** The value label fills the lowest third of a bar: a target tick below that gets no text (the table still has it). */
 const LABEL_ZONE = 0.35;
 const pct = (v: number, scale: number) => `${Math.max(0, (v / scale) * 100)}%`;
 
 /** Visual summary of the result (grey "now" bars when `before` is given); the stats table next to it is the accessible record. */
-export function StatBars({ values, targets, before, lang }: { values: StatVector; targets: Partial<StatVector>; before?: StatVector | null; lang: Lang }) {
+export function StatBars({ values, targets, before, deviation, lang }:
+  { values: StatVector; targets: Partial<StatVector>; before?: StatVector | null; deviation?: Partial<StatVector>; lang: Lang }) {
   const scale = barScale(values, targets, before);
   return (
     <>
@@ -44,6 +44,9 @@ export function StatBars({ values, targets, before, lang }: { values: StatVector
               <div className="lbl">
                 {before && <span className="was">{before[s].toFixed(2)}%</span>}
                 <b>{values[s].toFixed(2)}%</b><span>{t(STAT_KEY[s], lang)}</span>
+                {typeof target === 'number' && typeof deviation?.[s] === 'number' && (
+                  <span className={`dev ${devClass(deviation[s]!)}`}>{devText(deviation[s]!, lang)}</span>
+                )}
               </div>
             </div>
           );

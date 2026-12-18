@@ -183,6 +183,7 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
   background: repeating-linear-gradient(135deg, #facc15 0 3px, color-mix(in srgb, #facc15 35%, transparent) 3px 6px); }
 .stat-bars .lbl { position: absolute; left: 14px; bottom: 4px; font-size: .75rem; line-height: 1.2; display: flex; flex-direction: column; overflow-wrap: normal; white-space: nowrap; }
 .stat-bars .lbl b { font-weight: 800; color: var(--c); font-size: .9rem; }
+.stat-bars .lbl .dev { margin-top: 2px; font-size: .75rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 
 /* The control bar: what is clicked most, Find gear and the locked items, always at the top of the screen. */
 .control-bar { position: sticky; top: 0; z-index: 30; padding: 10px 12px; margin: 12px 0; display: flex; flex-direction: column; gap: 8px;

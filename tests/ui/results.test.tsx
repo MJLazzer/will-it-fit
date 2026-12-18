@@ -72,8 +72,9 @@ describe('Results', () => {
     expect(devClass(0.13)).toBe('dev-over');
     expect(devClass(5)).toBe('dev-over');
     expect(devClass(-0.3)).toBe('dev-bad');
-    render(<Results result={result({ deviation: { crit: 0.05, haste: -1.5, mastery: 0.13 } })} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
-    const cell = (re: RegExp) => screen.getByText(re).closest('span')!;
+    const { container } = render(<Results result={result({ deviation: { crit: 0.05, haste: -1.5, mastery: 0.13 } })} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    const table = within(container.querySelector('table.stats') as HTMLElement);
+    const cell = (re: RegExp) => table.getByText(re).closest('span')!;
     expect(cell(/^\+0\.05$/).className).toContain('dev-good');
     expect(cell(/\+0\.13 over/).className).toContain('dev-over');
     expect(cell(/−1\.50 under/).className).toContain('dev-bad');

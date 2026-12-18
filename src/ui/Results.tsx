@@ -1,4 +1,5 @@
 import { GearCompare } from './GearCompare';
+import { devClass, devText, fmtDev } from './deviation';
 import type { SimcProfile } from '../core/simc';
 import { lockMatches } from '../solver/locks';
 import { STATS, type Position, type SeasonData, type Stat, type StatVector } from '../core/types';
@@ -29,13 +30,7 @@ function sourceText(c: Candidate, lang: Lang): string {
   return key ? t(key, lang) : c.sourceLabel;
 }
 
-/** Within ±HIT_PP percentage points the target counts as hit. */
-const HIT_PP = 0.1;
-/** Colour class by deviation in percentage points: a hit is green, over the target yellow, under it red. */
-export function devClass(dev: number): 'dev-good' | 'dev-over' | 'dev-bad' {
-  return Math.abs(dev) <= HIT_PP + 1e-9 ? 'dev-good' : dev > 0 ? 'dev-over' : 'dev-bad';
-}
-const fmtDev = (d: number) => `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}`;
+export { devClass };
 const fmtPct = (v: number) => `${v.toFixed(2)}%`;
 
 /** Targeted stats the result misses by more than `threshold` percentage points, in stat order. */
@@ -114,7 +109,7 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
         <>
           <div className="result-top">
             {data && <GearCompare profile={profile} result={result} data={data} mode={inputs.mode} lang={lang} equippedAvg={equippedAvgIlvl} />}
-            <StatBars values={result.percents[inputs.column]} targets={inputs.targets} before={before} lang={lang} />
+            <StatBars values={result.percents[inputs.column]} targets={inputs.targets} before={before} deviation={result.deviation} lang={lang} />
           </div>
           <div className="table-wrap">
             <table className="picks cards">
@@ -164,7 +159,7 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
                       <td className="num">{typeof target === 'number' ? fmtPct(target) : '—'}</td>
                       <td className="num">{fmtPct(result.percents.noBuffs[s])}</td>
                       <td className="num">{fmtPct(result.percents.withBuffs[s])}</td>
-                      <td className="num">{typeof dev === 'number' ? <span className={devClass(dev)}>{fmtDev(dev)}{devClass(dev) === 'dev-over' ? ` ${t('devOver', lang)}` : devClass(dev) === 'dev-bad' ? ` ${t('devUnder', lang)}` : ''}</span> : '—'}</td>
+                      <td className="num">{typeof dev === 'number' ? <span className={devClass(dev)}>{devText(dev, lang)}</span> : '—'}</td>
                     </tr>
                   );
                 })}
