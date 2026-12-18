@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type Ref } from 'react';
 import type { Position, SeasonData } from '../core/types';
 import { POSITIONS } from '../solver/model';
 import { t, tf, type Key, type Lang } from '../i18n';
@@ -15,6 +15,7 @@ interface Props {
   onSolve: () => void;
   running: boolean;
   blocker: Key | null;
+  barRef?: Ref<HTMLElement>;
 }
 
 /** A two- or three-way switch: one pressed button per value. */
@@ -36,12 +37,12 @@ function Switch<V extends string>({ label, hint, value, options, onPick }:
  * The sticky bar: what is clicked most (mode, buffs, sources), Find gear, and every locked item as a chip.
  * SolvePanel searches again when one of these switches changes after a result is shown.
  */
-export function ControlBar({ inputs, data, lang, onChange, onSolve, running, blocker }: Props) {
+export function ControlBar({ inputs, data, lang, onChange, onSolve, running, blocker, barRef }: Props) {
   const profile = useMemo(() => tryParseSimc(inputs.simcText), [inputs.simcText]);
   const locked = POSITIONS.filter((p) => inputs.locked[p] !== undefined);
   const remove = (pos: Position) => { const { [pos]: _drop, ...rest } = inputs.locked; onChange({ locked: rest }); };
   return (
-    <section className="panel control-bar" aria-label={t('controlBarLabel', lang)}>
+    <section ref={barRef} className="panel control-bar" aria-label={t('controlBarLabel', lang)}>
       <div className="bar-row">
         <div className="switches">
           <Switch label={t('modeLabel', lang)} value={inputs.mode} onPick={(mode) => onChange({ mode })}

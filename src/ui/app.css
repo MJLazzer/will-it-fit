@@ -33,12 +33,11 @@ button.active { background: var(--accent); border-color: var(--accent); color: v
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-family: var(--head); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; border-radius: 14px; min-height: 48px; padding: 10px 18px; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 button.small { align-self: flex-start; min-height: 28px; padding: 2px 12px; font-size: .8rem; margin-top: 4px; }
-.lang-switch, .column-toggle, .tabs { display: flex; gap: 4px; padding: 4px; background: var(--field); border: 1px solid var(--line); border-radius: 999px; }
+.lang-switch, .column-toggle { display: flex; gap: 4px; padding: 4px; background: var(--field); border: 1px solid var(--line); border-radius: 999px; }
 .lang-switch { flex-shrink: 0; }
-.lang-switch button, .column-toggle button, .tabs button { border: 0; background: transparent; min-height: 32px; }
-.lang-switch button.active, .column-toggle button.active, .tabs button.active { background: var(--accent); color: var(--accent-fg); }
-.tabs { margin: 12px 0; }
-.tabs button, .column-toggle button { flex: 1; }
+.lang-switch button, .column-toggle button { border: 0; background: transparent; min-height: 32px; }
+.lang-switch button.active, .column-toggle button.active { background: var(--accent); color: var(--accent-fg); }
+.column-toggle button { flex: 1; }
 .column-toggle { margin-bottom: 12px; }
 
 /* banners and status */
@@ -73,7 +72,6 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 
 /* solve + results */
 .solve-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.solve-bar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .table-wrap { overflow-x: auto; margin: 10px 0; }
 table { border-collapse: collapse; width: 100%; font-size: .9rem; }
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -186,18 +184,59 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
 .stat-bars .lbl { position: absolute; left: 14px; bottom: 4px; font-size: .75rem; line-height: 1.2; display: flex; flex-direction: column; overflow-wrap: normal; white-space: nowrap; }
 .stat-bars .lbl b { font-weight: 800; color: var(--c); font-size: .9rem; }
 
+/* The control bar: what is clicked most, Find gear and the locked items, always at the top of the screen. */
+.control-bar { position: sticky; top: 0; z-index: 30; padding: 10px 12px; margin: 12px 0; display: flex; flex-direction: column; gap: 8px;
+  background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.control-bar .bar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.control-bar .switches { display: flex; gap: 10px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.control-bar .bar-switch { display: flex; align-items: center; gap: 6px; }
+.control-bar .column-toggle { margin: 0; }
+.control-bar .column-toggle button { white-space: nowrap; padding: 0 12px; }
+.control-bar .help { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); color: var(--muted); font-size: .75rem; cursor: help; flex: none; }
+.control-bar .bar-solve { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.control-bar .bar-solve .primary { min-width: 140px; }
+.control-bar .lock-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.control-bar .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); font-weight: 700; font-size: .85rem; max-width: 100%; }
+.control-bar .chip .item-icon { width: 24px; height: 24px; border-radius: 50%; }
+.control-bar .chip-x { border: 0; background: transparent; color: var(--muted); min-height: 24px; width: 24px; padding: 0; border-radius: 50%; font-size: 1rem; line-height: 1; }
+.control-bar .chip-x:hover { color: var(--fg); background: var(--line); }
+
+/* Narrow screens: one column, the bar first even though it comes after the settings in the page. */
+main.layout { display: flex; flex-direction: column; }
+main.layout > * { min-width: 0; }
+main.layout > .control-bar { order: -1; }
+
 /* Wide screens: settings column on the left, results on the right; the results stay in view while the settings scroll. */
 @media (min-width: 1100px) {
-  .app { max-width: 1500px; }
-  main.layout { display: grid; grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 16px; align-items: start; }
+  .app { max-width: 1800px; }
+  main.layout { display: grid; grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 16px; align-items: start; }
+  main.layout > .control-bar { grid-column: 1 / -1; grid-row: 1; }
   main.layout > .col-settings { grid-column: 1; }
-  main.layout > .col-locks { grid-row: 2; }
-  main.layout > .col-results { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 12px; min-width: 0; } /* top is set by useStickyTop */
+  main.layout > .col-locks { grid-row: 3; }
+  main.layout > .col-results { grid-column: 2; grid-row: 2 / span 2; position: sticky; top: 12px; min-width: 0; } /* top is set by useStickyTop */
+}
+/* Very wide screens: the two dolls and the stat bars side by side; the pick table full width below. */
+@media (min-width: 1600px) {
+  .result-top { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+  .result-top .gear-compare { margin: 0; }
+  .result-top .stat-bars { margin: 0; height: 100%; min-height: 200px; }
 }
 
 /* Phones: pick rows become stacked cards; the stats table stays a table inside its scroll box. */
 @media (max-width: 600px) {
   .app { padding: 10px 8px 32px; }
+  .control-bar { padding: 8px; margin: 8px -4px; border-radius: 12px; }
+  .control-bar .bar-row { flex-wrap: nowrap; gap: 8px; }
+  .control-bar .switches { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .control-bar .switches::-webkit-scrollbar { display: none; }
+  .control-bar .help { display: none; }
+  .control-bar .bar-solve .primary { min-width: 0; min-height: 38px; padding: 0 12px; font-size: .8rem; }
+  .control-bar .column-toggle button { min-height: 30px; padding: 0 10px; font-size: .85rem; }
+  .control-bar .lock-chips { padding-top: 6px; gap: 4px; }
+  .control-bar .lock-chips > .muted { display: none; }
+  .control-bar .lock-chips > button.small { min-height: 26px; padding: 0 8px; font-size: .75rem; }
+  .control-bar .bar-solve [role="status"] { display: none; }
+  .control-bar .bar-solve .field-hint { position: absolute; left: 8px; right: 8px; top: 100%; padding: 4px 8px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
   .picker-list li { flex-wrap: wrap; }
   .app-header { padding: 16px 12px; flex-wrap: wrap; }
   .item-icon { width: 28px; height: 28px; }
@@ -225,9 +264,5 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
   table.stats th, table.stats td { padding: 4px; }
 }
 
-/* Narrow screens: a copy of the Find gear button stays at the bottom while the main one is scrolled away. */
-.solve-float { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; gap: 12px; align-items: center; justify-content: center;
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg, #050506) 88%, transparent);
-  backdrop-filter: blur(6px); border-top: 1px solid var(--line); }
-@media (min-width: 1100px) { .solve-float { display: none; } }
+
 

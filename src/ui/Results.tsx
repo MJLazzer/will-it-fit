@@ -112,7 +112,10 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
 
       {hasSet && (
         <>
-          {data && <GearCompare profile={profile} result={result} data={data} mode={inputs.mode} lang={lang} equippedAvg={equippedAvgIlvl} />}
+          <div className="result-top">
+            {data && <GearCompare profile={profile} result={result} data={data} mode={inputs.mode} lang={lang} equippedAvg={equippedAvgIlvl} />}
+            <StatBars values={result.percents[inputs.column]} targets={inputs.targets} before={before} lang={lang} />
+          </div>
           <div className="table-wrap">
             <table className="picks cards">
               <thead>
@@ -141,7 +144,6 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
             <li>{tf('avgIlvl', lang, { n: result.avgIlvl.toFixed(1) })}</li>
           </ul>
 
-          <StatBars values={result.percents[inputs.column]} targets={inputs.targets} before={before} lang={lang} />
           <div className="table-wrap">
             <table className="stats">
               <thead>

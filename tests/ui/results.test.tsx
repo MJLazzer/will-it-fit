@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { Results, devClass, missedStats } from '../../src/ui/Results';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
@@ -228,5 +229,18 @@ describe('Results: crafted badge', () => {
     r.picks.head = pick(cand('w:9', 'head', {}, { name: 'Crafted Helm', sourceLabel: 'Crafting', sourceKind: 'crafted' }));
     render(<Results result={r} inputs={inp()} locked={{}} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     expect(document.querySelector('.badge.craft')!.textContent).toBe('Крафт');
+  });
+});
+
+describe('result top: dolls and stat bars together', () => {
+  it('dolls and stat bars sit together above the pick table', () => {
+    const fixture = JSON.parse(readFileSync('tests/fixtures/season.min.json', 'utf8')) as SeasonData;
+    const { container } = render(<Results result={result()} inputs={inp({ specId: 72 })} locked={{}} lang="en" onChange={vi.fn()} ignored={[]}
+      equippedAvgIlvl={null} data={fixture} profile={null} before={null} />);
+    const top = container.querySelector('.result-top')!;
+    expect(top.querySelector('.gear-compare')).toBeTruthy();
+    expect(top.querySelector('.stat-bars')).toBeTruthy();
+    const table = container.querySelector('table.picks')!;
+    expect(top.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

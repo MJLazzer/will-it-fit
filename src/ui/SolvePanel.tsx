@@ -37,7 +37,8 @@ export function SolvePanel(props: Props) {
   const shown = resultInputs ?? inputs;
   const shownProfile = useMemo(() => tryParseSimc(shown.simcText), [shown.simcText]);
   const resultsCol = useRef<HTMLDivElement>(null);
-  useStickyTop(resultsCol);
+  const bar = useRef<HTMLElement>(null);
+  useStickyTop(resultsCol, bar);
   const equippedAvg = useMemo(() => (shownProfile ? equippedAvgIlvl(shownProfile, data) : null), [shownProfile, data]);
   // "Now" stats for the bars: the same values as next to the targets, for the inputs the result was computed with.
   const before = useMemo(() => currentPercents(shown, data)?.pct ?? null, [shown, data]);
@@ -63,7 +64,7 @@ export function SolvePanel(props: Props) {
 
   return (
     <>
-      <ControlBar inputs={inputs} data={data} lang={lang} onChange={onChange} onSolve={start} running={running} blocker={blocker} />
+      <ControlBar inputs={inputs} data={data} lang={lang} onChange={onChange} onSolve={start} running={running} blocker={blocker} barRef={bar} />
       <section className="panel col-settings col-locks">
         <LockedItems {...props} />
       </section>
