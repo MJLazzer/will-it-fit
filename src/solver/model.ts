@@ -383,7 +383,9 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
   const ilvlCost: Term[] = [];
   const catalystCost: Term[] = [];
   for (const v of x) {
-    const cost = ILVL_PENALTY * (topIlvl - v.cand.ilvl);
+    // A two-hander in the main hand leaves the off hand empty (unless Titan's Grip): it stands for both hands, as in the average.
+    const hands = v.cand.slot === 'two_hand' && !spec.weapons.titansGrip ? 2 : 1;
+    const cost = hands * ILVL_PENALTY * (topIlvl - v.cand.ilvl);
     if (cost > 0) ilvlCost.push([cost, v.name]);
     if (v.cand.catalyzed) catalystCost.push([CATALYST_PENALTY, v.name]);
   }

@@ -200,6 +200,17 @@ describe('solve: weapons (Review Focus 4)', () => {
     expect(r.percents.noBuffs.crit).toBeCloseTo(20, 6);
   });
 
+  it('a two-hander counts its item level for both hands: 1H 344 + shield 331 beat a 2H 332 that hits a hair closer', async () => {
+    const sp = spec({ weapons: { twoHand: true, dualWield: false, titansGrip: false, mainHandTypes: ['sword_1h', 'sword_2h'], offHandTypes: ['shield'] } });
+    const r = await solve(problem({
+      candidates: [...noHands(), cand('2H', 'two_hand', { crit: 14000 }, { ilvl: 332 }), cand('S1', 'main_hand', { crit: 7000 }, { ilvl: 344 }),
+        cand('SH', 'off_hand', { crit: 6965 }, { ilvl: 331 })],
+      ctx: { spec: sp, race: race(), talentRanks: {} }, targets: { crit: 20 },
+    }));
+    expect(r.picks.main_hand!.candidate.id).toBe('S1');
+    expect(r.picks.off_hand!.candidate.id).toBe('SH');
+  });
+
   it('Titan\'s Grip spec may pick two two-handers', async () => {
     const sp = spec({ weapons: { twoHand: false, dualWield: true, titansGrip: true, mainHandTypes: ['sword_1h', 'sword_2h'], offHandTypes: ['sword_1h', 'sword_2h'] } });
     const r = await solve(problem({
