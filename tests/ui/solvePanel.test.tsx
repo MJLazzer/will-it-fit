@@ -139,3 +139,10 @@ describe('SolvePanel: comparison with what you wear', () => {
     expect(container.querySelectorAll('.doll')).toHaveLength(2);
   });
 });
+
+describe('Locked items: what it is for', () => {
+  it('explains the panel in plain words, also with nothing locked', () => {
+    render(<Harness initial={base()} workers={[]} />);
+    expect(screen.getByText(/Want a specific item.*builds the rest of the set around it/)).toBeTruthy();
+  });
+});

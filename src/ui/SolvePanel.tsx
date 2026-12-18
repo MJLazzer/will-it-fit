@@ -27,6 +27,7 @@ function LockedItems({ inputs, data, lang, onChange }: Props) {
   return (
     <div className="locked-items">
       <h3 id="locked-title">{t('lockedTitle', lang)}</h3>
+      <p className="hint">{t('lockedHint', lang)}</p>
       {locked.length > 0 && <ul aria-labelledby="locked-title">
         {locked.map((pos) => {
           const { name, catalyzed, icon, quality, anyVariant } = lockLabel(inputs.locked[pos]!, data, profile);

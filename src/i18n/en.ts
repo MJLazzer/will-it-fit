@@ -141,6 +141,7 @@ export const en = {
   reasonUnknownGem: 'unknown gem',
   reasonUnknownEnchant: 'unknown enchant',
   lockedTitle: 'Locked items',
+  lockedHint: 'Want a specific item, like a trinket you already have or are farming? Add it here and the site builds the rest of the set around it. You can also press Lock next to an item in the results.',
   removeLockAria: 'Remove lock: {slot}',
   clearLocks: 'Clear all locks',
   droppedLocksOne: '{n} locked item is not available with these settings and was unlocked.',
