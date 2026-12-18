@@ -1,5 +1,5 @@
 export const en = {
-  appTitle: 'Will it fit?',
+  appTitle: 'Gearonome',
   appSubtitle: 'Pick the gear that lands closest to your target secondary stats.',
   loading: 'Loading season data…',
   loadError: 'Could not load season data',
