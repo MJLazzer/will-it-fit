@@ -1,4 +1,6 @@
+import { useId, useState } from 'react';
 import { t, tf, type Key, type Lang } from '../i18n';
+import { ItemTooltip } from './ItemTooltip';
 import type { SimcProfile } from '../core/simc';
 import type { Position, SeasonData } from '../core/types';
 import type { SolveResult } from '../solver/model';
@@ -18,21 +20,44 @@ interface Props { profile: SimcProfile | null; result: SolveResult; data: Season
 const cellText = (c: CompareCell | null, lang: Lang) => (c ? `${c.name} ${c.ilvl}` : t('emptySlot', lang));
 
 function Cell({ row, side, compared, lang }: { row: SlotCompare; side: 'now' | 'next'; compared: boolean; lang: Lang }) {
+  const tipId = useId();
+  const [open, setOpen] = useState(false);
   const c = row[side];
   const changed = compared && row.status !== 'keep';
   const mark = side === 'next' && changed ? MARK[row.status] : '';
   const cls = ['cell', mark, side === 'now' && changed ? 'dim' : ''].filter(Boolean).join(' ');
   const slot = t(POS_KEY[row.pos], lang);
-  let title = c?.name ?? t('emptySlot', lang);
-  if (side === 'next' && row.ownHigher !== null) title += ` (${tf('ownHigher', lang, { n: row.ownHigher })})`;
-  const label = side === 'next'
-    ? (compared ? `${slot}: ${cellText(row.now, lang)} → ${cellText(row.next, lang)}, ${t(STATUS_KEY[row.status], lang)}` : `${slot}: ${cellText(row.next, lang)}`)
-    : undefined;
-  return (
-    <div className={cls} data-pos={row.pos} title={title} {...(label ? { role: 'img', 'aria-label': label } : {})}>
+  const body = (
+    <>
       {c ? <ItemIcon icon={c.icon} quality={c.quality} /> : <span className="item-icon placeholder empty" aria-hidden="true" />}
       {c && <span className="il" aria-hidden="true">{c.ilvl}</span>}
       {mark && <span className="dot" aria-hidden="true" />}
+    </>
+  );
+  const tip = open && (
+    <ItemTooltip id={tipId} cell={c} slot={slot} lang={lang}
+      {...(side === 'next' ? { ownHigher: row.ownHigher, ...(compared ? { now: row.now } : {}) } : {})} />
+  );
+  // Hover opens for a mouse only: a tap would fire enter and then click, opening and closing at once.
+  const hover = {
+    onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType !== 'touch') setOpen(true); },
+    onPointerLeave: (e: React.PointerEvent) => { if (e.pointerType !== 'touch') setOpen(false); },
+  };
+  if (side === 'now') {
+    // The now doll is hidden from assistive tech; its items are in the target cells' labels and tooltips.
+    return <div className="cell-wrap" {...hover}><span className={cls} data-pos={row.pos}>{body}</span>{tip}</div>;
+  }
+  const label = compared
+    ? `${slot}: ${cellText(row.now, lang)} → ${cellText(row.next, lang)}, ${t(STATUS_KEY[row.status], lang)}`
+    : `${slot}: ${cellText(row.next, lang)}`;
+  return (
+    <div className="cell-wrap" {...hover}>
+      <button type="button" className={cls} data-pos={row.pos} aria-label={label} aria-describedby={open ? tipId : undefined}
+        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}>
+        {body}
+      </button>
+      {tip}
     </div>
   );
 }

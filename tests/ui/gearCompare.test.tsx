@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { wornItemInfo } from '../../src/core/candidates';
 import { GearCompare } from '../../src/ui/GearCompare';
 import type { SimcItem, SimcProfile } from '../../src/core/simc';
 import type { Position, SeasonData, Slot } from '../../src/core/types';
@@ -54,5 +55,69 @@ describe('GearCompare', () => {
     render(<GearCompare profile={me} result={result(picks)} data={data} mode="wishlist" lang="uk" equippedAvg={280} />);
     expect(screen.getByText('Зараз на тобі')).toBeTruthy();
     expect(screen.getByText('Ціль')).toBeTruthy();
+  });
+});
+
+describe('GearCompare: item tooltip', () => {
+  const helm = cand('w:1001', 'head', { crit: 500, haste: 0, mastery: 0, vers: 0 }, { itemId: 1001, name: 'Test Helm', ilvl: 289, sourceLabel: 'Raid: Boss' });
+  const res = () => result({ head: helm });
+  const cell = () => document.querySelectorAll('.doll')[document.querySelectorAll('.doll').length - 1].querySelector('[data-pos="head"]') as HTMLElement;
+
+  it('hover shows name, ilvl and ratings', () => {
+    render(<GearCompare profile={null} result={res()} data={data} mode="wishlist" lang="en" equippedAvg={null} />);
+    fireEvent.pointerEnter(cell(), { pointerType: 'mouse' });
+    const tip = screen.getByRole('tooltip').textContent!;
+    expect(tip).toContain('Test Helm');
+    expect(tip).toContain('Item Level 289');
+    expect(tip).toContain('+500 Critical Strike');
+    expect(tip).toContain('Raid: Boss');
+    expect(tip).not.toContain('Haste');
+    fireEvent.pointerLeave(cell(), { pointerType: 'mouse' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+  it('target tooltip compares with the worn item', () => {
+    const worn280 = profile([worn('head', 1001, 280)]);
+    const before = wornItemInfo(worn280.equipped[0], data).rating!;
+    render(<GearCompare profile={worn280} result={res()} data={data} mode="wishlist" lang="en" equippedAvg={280} />);
+    fireEvent.pointerEnter(cell(), { pointerType: 'mouse' });
+    const tip = screen.getByRole('tooltip');
+    expect(tip.textContent).toContain('Now on you');
+    const diffs = [...tip.querySelectorAll('.tip-diff li')].map((li) => [li.className, li.textContent]);
+    const exp: [string, string][] = [];
+    for (const [s, name] of [['crit', 'Critical Strike'], ['haste', 'Haste'], ['mastery', 'Mastery'], ['vers', 'Versatility']] as const) {
+      const d = (s === 'crit' ? 500 : 0) - before[s];
+      if (d !== 0) exp.push([d > 0 ? 'up' : 'down', `${d > 0 ? '+' : '−'}${Math.abs(d)} ${name}`]);
+    }
+    expect(exp.length).toBeGreaterThan(0);
+    expect(diffs).toEqual(exp);
+  });
+  it('focus opens, Escape closes', () => {
+    render(<GearCompare profile={null} result={res()} data={data} mode="wishlist" lang="en" equippedAvg={null} />);
+    fireEvent.focus(cell());
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    expect(cell().getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip').id);
+    fireEvent.keyDown(cell(), { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+  it('tap toggles the tooltip', () => {
+    render(<GearCompare profile={null} result={res()} data={data} mode="wishlist" lang="en" equippedAvg={null} />);
+    fireEvent.pointerEnter(cell(), { pointerType: 'touch' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.click(cell());
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    fireEvent.click(cell());
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+  it('no compare block without a profile', () => {
+    render(<GearCompare profile={null} result={res()} data={data} mode="wishlist" lang="en" equippedAvg={null} />);
+    fireEvent.pointerEnter(cell(), { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip').querySelector('.tip-diff')).toBeNull();
+    expect(screen.getByRole('tooltip').textContent).not.toContain('Now on you');
+  });
+  it('Ukrainian long stat names', () => {
+    render(<GearCompare profile={null} result={res()} data={data} mode="wishlist" lang="uk" equippedAvg={null} />);
+    fireEvent.pointerEnter(cell(), { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip').textContent).toContain('+500 Критичний удар');
+    expect(screen.getByRole('tooltip').textContent).toContain('Рівень предмета 289');
   });
 });

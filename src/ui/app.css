@@ -146,6 +146,25 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
 .doll .cell .item-icon.empty { --q: #3a3a44; }
 .doll .cell .il { position: absolute; right: 2px; bottom: 1px; font-size: 10px; font-weight: 800; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
 .doll .cell.dim { opacity: .45; }
+.doll .cell-wrap { position: relative; }
+.doll button.cell { display: block; padding: 0; margin: 0; border: 0; background: none; min-height: 0; border-radius: 8px; cursor: pointer; }
+.doll button.cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.doll span.cell { display: block; }
+.item-tip { position: absolute; z-index: 20; top: 0; left: calc(100% + 10px); width: 270px; padding: 10px 12px; text-align: left;
+  background: #0d0d12f2; border: 1px solid #3a3a46; border-radius: 10px; box-shadow: 0 8px 24px #000a; font-size: .82rem; line-height: 1.35; pointer-events: none; }
+.doll-col:last-child .item-tip { left: auto; right: calc(100% + 10px); }
+.tip-name { font-weight: 800; font-size: .95rem; }
+.tip-ilvl { color: #ffd100; }
+.tip-muted { color: var(--muted); }
+.tip-flags { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0; }
+.tip-set { color: #ffd100; font-weight: 700; }
+.tip-stats, .tip-diff { list-style: none; padding: 0; margin: 4px 0; }
+.tip-stats li { color: #1eff00; }
+.tip-gem, .tip-enchant { color: #1eff00; }
+.tip-compare { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a2a33; }
+.tip-head { font-family: var(--head); font-size: .7rem; text-transform: uppercase; color: #c8c8d0; margin: 4px 0; }
+.tip-diff li.up { color: #1eff00; }
+.tip-diff li.down { color: #ff4d4d; }
 .doll .cell.rep .item-icon, .doll .cell.cat .item-icon { box-shadow: 0 0 0 2px var(--bg, #050506), 0 0 0 4px var(--accent); }
 .doll .cell.upg .item-icon { box-shadow: 0 0 0 2px var(--bg, #050506), 0 0 0 4px #facc15; }
 .doll .cell .dot { position: absolute; top: -3px; right: -3px; }
@@ -168,6 +187,7 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
   .craft { padding-left: 38px; }
   /* Two columns so the longest UA stat name (Універсальність) fits beside its bar. */
   .dolls { flex-direction: column; }
+  .item-tip, .doll-col:last-child .item-tip { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 60vh; overflow: auto; }
   .doll-arrow { transform: rotate(90deg); }
   .doll { padding: 10px; }
   .doll-mid { width: 64px; }
