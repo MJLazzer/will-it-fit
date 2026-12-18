@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useStickyTop } from './useStickyTop';
 import type { SeasonData } from '../core/types';
+import { POSITIONS } from '../solver/model';
 import { t, tf, type Lang } from '../i18n';
 import { currentPercents, tryParseSimc } from './derive';
 import { ItemPicker } from './ItemPicker';
@@ -43,28 +44,36 @@ export function SolvePanel(props: Props) {
   // "Now" stats for the bars: the same values as next to the targets, for the inputs the result was computed with.
   const before = useMemo(() => currentPercents(shown, data)?.pct ?? null, [shown, data]);
 
-  const start = () => {
+  // The bar's switches and the locks, as one string; slots in a fixed order, so lock order does not matter.
+  const barKey = (i: Inputs) => JSON.stringify([POSITIONS.map((p) => i.locked[p] ?? null), i.mode, i.column, i.sources]);
+  const lastRunKey = useRef<string | null>(null);
+  // Locks the last search left out but kept (it was started by a switch or lock change, not by Find gear).
+  const keptDropped = useRef(false);
+
+  /** `prune`: Find gear unlocks what is not available; a search started by a switch only leaves it out, so flipping back brings it back. */
+  const start = (prune = true) => {
+    lastRunKey.current = barKey(inputs);
     const dropped = run();
-    if (dropped.length) {
+    keptDropped.current = !prune && dropped.length > 0;
+    if (prune && dropped.length) {
       const locked = { ...inputs.locked };
       for (const pos of dropped) delete locked[pos];
+      lastRunKey.current = barKey({ ...inputs, locked }); // the unlocking is part of this search, not a new change
       onChange({ locked });
     }
   };
 
   // Locks and the bar's switches (mode, buffs, sources) are flipped to see the new set: once a result is shown,
   // search again at once. Other edits still wait for the button, so typing a number does not start a search per key.
-  const barKey = (i: Inputs) => JSON.stringify([i.locked, i.mode, i.column, i.sources]);
   const liveKey = barKey(inputs);
-  const resultKey = resultInputs ? barKey(resultInputs) : null;
   useEffect(() => {
-    if (result !== null && !running && error === null && blocker === null && resultKey !== null && liveKey !== resultKey) start();
+    if (result !== null && !running && error === null && blocker === null && lastRunKey.current !== null && liveKey !== lastRunKey.current) start(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveKey, running]);
 
   return (
     <>
-      <ControlBar inputs={inputs} data={data} lang={lang} onChange={onChange} onSolve={start} running={running} blocker={blocker} barRef={bar} />
+      <ControlBar inputs={inputs} data={data} lang={lang} onChange={onChange} onSolve={() => start()} running={running} blocker={blocker} barRef={bar} />
       <section className="panel col-settings col-locks">
         <LockedItems {...props} />
       </section>
@@ -77,7 +86,7 @@ export function SolvePanel(props: Props) {
       )}
       {droppedLocks.length > 0 && (
         <p className="banner warn" role="status">
-          {tf(droppedLocks.length === 1 ? 'droppedLocksOne' : 'droppedLocksMany', lang, { n: droppedLocks.length })}
+          {tf(keptDropped.current ? (droppedLocks.length === 1 ? 'droppedLocksKeptOne' : 'droppedLocksKeptMany') : (droppedLocks.length === 1 ? 'droppedLocksOne' : 'droppedLocksMany'), lang, { n: droppedLocks.length })}
         </p>
       )}
       {stale && <p className="banner warn" role="status">{t('staleResult', lang)}</p>}

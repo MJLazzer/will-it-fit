@@ -28,7 +28,7 @@ function Switch<V extends string>({ label, hint, value, options, onPick }:
           <button key={v} type="button" className={value === v ? 'active' : ''} aria-pressed={value === v} onClick={() => onPick(v)}>{text}</button>
         ))}
       </div>
-      {hint && <span className="help" title={hint} aria-label={hint} role="img">?</span>}
+      {hint && <span className="help" title={hint} aria-label={hint} role="img" tabIndex={0}>?</span>}
     </div>
   );
 }

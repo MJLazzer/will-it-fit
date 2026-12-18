@@ -149,6 +149,8 @@ export const en = {
   lockedHint: 'Want a specific item, like a trinket you already have or are farming? Add it here and the site builds the rest of the set around it. You can also press Lock next to an item in the results.',
   removeLockAria: 'Remove lock: {slot}',
   clearLocks: 'Clear all locks',
+  droppedLocksKeptOne: '{n} locked item is not available with these settings: left out of this search, still locked.',
+  droppedLocksKeptMany: '{n} locked items are not available with these settings: left out of this search, still locked.',
   droppedLocksOne: '{n} locked item is not available with these settings and was unlocked.',
   droppedLocksMany: '{n} locked items are not available with these settings and were unlocked.',
   staleResult: 'Inputs changed since this result. Press "Find gear" again to update it.',

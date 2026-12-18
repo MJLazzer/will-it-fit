@@ -192,6 +192,7 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
 .control-bar .bar-switch { display: flex; align-items: center; gap: 6px; }
 .control-bar .column-toggle { margin: 0; }
 .control-bar .column-toggle button { white-space: nowrap; padding: 0 12px; }
+.control-bar .help:focus-visible { outline: 2px solid var(--accent); }
 .control-bar .help { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); color: var(--muted); font-size: .75rem; cursor: help; flex: none; }
 .control-bar .bar-solve { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .control-bar .bar-solve .primary { min-width: 140px; }
@@ -232,7 +233,9 @@ main.layout > .control-bar { order: -1; }
   .control-bar .help { display: none; }
   .control-bar .bar-solve .primary { min-width: 0; min-height: 38px; padding: 0 12px; font-size: .8rem; }
   .control-bar .column-toggle button { min-height: 30px; padding: 0 10px; font-size: .85rem; }
-  .control-bar .lock-chips { padding-top: 6px; gap: 4px; }
+  .control-bar .lock-chips { padding-top: 6px; gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .control-bar .lock-chips::-webkit-scrollbar { display: none; }
+  .control-bar .chip, .control-bar .lock-chips > button { flex: none; }
   .control-bar .lock-chips > .muted { display: none; }
   .control-bar .lock-chips > button.small { min-height: 26px; padding: 0 8px; font-size: .75rem; }
   .control-bar .bar-solve [role="status"] { display: none; }
@@ -263,6 +266,3 @@ main.layout > .control-bar { order: -1; }
   table.stats { font-size: .8rem; }
   table.stats th, table.stats td { padding: 4px; }
 }
-
-
-

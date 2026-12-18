@@ -124,3 +124,65 @@ describe('control bar', () => {
     expect(workers).toHaveLength(0);
   });
 });
+
+describe('control bar: re-search edge cases', () => {
+  function LockH({ workers, spy }: { workers: FakeWorker[]; spy?: (i: Inputs) => void }) {
+    const [inputs, setInputs] = useState(base());
+    const onChange = (patch: Partial<Inputs>) => setInputs((prev) => { const next = { ...prev, ...patch }; spy?.(next); return next; });
+    return (
+      <>
+        <button type="button" onClick={() => onChange({ locked: { ...inputs.locked, finger1: 'w:1002' } })}>lock ring</button>
+        <button type="button" onClick={() => onChange({ locked: { ...inputs.locked, head: 'w:1001' } })}>lock helm</button>
+        <SolvePanel inputs={inputs} data={data} lang="en" onChange={onChange} createWorker={() => { const w = new FakeWorker(); workers.push(w); return w; }} />
+      </>
+    );
+  }
+  it('locks added out of slot order search once, not forever', () => {
+    const workers: FakeWorker[] = [];
+    render(<LockH workers={workers} />);
+    fireEvent.click(bar().getByRole('button', { name: 'Find gear' }));
+    answer(workers[0]);
+    fireEvent.click(screen.getByText('lock ring'));
+    answer(workers[1]);
+    fireEvent.click(screen.getByText('lock helm'));
+    answer(workers[2]);
+    expect(workers).toHaveLength(3);
+  });
+  it('a switch flipped to try it keeps locks that do not fit: flipping back brings them back', () => {
+    const workers: FakeWorker[] = [];
+    let last: Inputs | null = null;
+    render(<LockH workers={workers} spy={(i) => { last = i; }} />);
+    fireEvent.click(bar().getByRole('button', { name: 'Find gear' }));
+    answer(workers[0]);
+    fireEvent.click(screen.getByText('lock helm')); // Test Helm drops in the raid
+    answer(workers[1]);
+    fireEvent.click(bar().getByRole('button', { name: 'M+ only' }));
+    answer(workers[2]);
+    expect(last!.locked.head).toBe('w:1001');
+    expect(screen.getByText(/left out of this search/)).toBeTruthy();
+    fireEvent.click(bar().getByRole('button', { name: 'M+ and raid' }));
+    expect(workers).toHaveLength(4);
+    answer(workers[3]);
+    expect(workers).toHaveLength(4);
+  });
+});
+
+describe('control bar: Find gear unlocking', () => {
+  it('Find gear unlocks what is not available and does not search a second time', () => {
+    const workers: FakeWorker[] = [];
+    let last: Inputs | null = null;
+    render(<H initial={base({ sources: 'noRaid', locked: { head: 'w:1001' } })} workers={workers} spy={(i) => { last = i; }} />);
+    fireEvent.click(bar().getByRole('button', { name: 'Find gear' }));
+    expect(last!.locked).toEqual({});
+    answer(workers[0]);
+    expect(workers).toHaveLength(1);
+    expect(screen.getByText(/was unlocked/)).toBeTruthy();
+  });
+});
+
+describe('control bar: hints', () => {
+  it('the "?" hints can be reached with the keyboard', () => {
+    render(<H initial={base()} workers={[]} />);
+    for (const h of bar().getAllByRole('img')) expect(h.getAttribute('tabindex')).toBe('0');
+  });
+});
