@@ -309,3 +309,21 @@ describe('item quality as the game shows it', () => {
     for (const c of dungeon) expect(c.quality).toBe(4);
   });
 });
+
+describe('weapon meta in buildProblem', () => {
+  const holyMeta = { source: 'mythicstats' as const, date: 'd', mainHand: { one_hand: 1 }, offHand: { shield: 1 } };
+  const withMeta: SeasonData = { ...real, specs: real.specs.map((s) => (s.id === 65 ? { ...s, weaponMeta: holyMeta } : s)) };
+  const holy = (o: Partial<Inputs> = {}) => ({ ...defaultInputs(), specId: 65, raceId: 'human', targets: { crit: 20 }, ...o });
+  const heldId = real.items.find((i) => i.weaponType === 'held_in_off_hand' && i.sources.some((s) => s.kind === 'dungeon'))!.id;
+  it('Holy with a shields-only meta gets no held items and no two-handers', () => {
+    const p = ok(buildProblem(holy(), withMeta, null)).problem;
+    expect(p.candidates.some((c) => c.weaponType === 'held_in_off_hand')).toBe(false);
+    expect(p.candidates.some((c) => c.slot === 'two_hand')).toBe(false);
+    expect(p.candidates.some((c) => c.weaponType === 'shield')).toBe(true);
+  });
+  it('a locked held item stays and the lock is kept', () => {
+    const r = ok(buildProblem(holy({ locked: { off_hand: `w:${heldId}*` } }), withMeta, null));
+    expect(r.droppedLocks).toEqual([]);
+    expect(r.problem.candidates.some((c) => c.itemId === heldId)).toBe(true);
+  });
+});

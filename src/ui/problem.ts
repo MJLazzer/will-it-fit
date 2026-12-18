@@ -4,6 +4,7 @@ import { bagCandidates, catalystChargesFrom, equippedRating, wishlistCandidates 
 import type { RatingIgnoredReason } from '../core/candidates';
 import type { SimcProfile } from '../core/simc';
 import { STATS } from '../core/types';
+import { applyWeaponMeta } from '../core/weaponMeta';
 import type { Position, SeasonData } from '../core/types';
 import { candidateGroups, groupOf, POSITIONS } from '../solver/model';
 import type { SolveProblem } from '../solver/model';
@@ -114,6 +115,10 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
   // Item locks collapse with any lock of the same item; exact locks keep the candidate's baseId (crafted pairs differ).
   const locked = dedupeLocks(fits, (id) => (isItemLock(id) ? id.slice(0, -1).replace(/~cat$/, '') : byId.get(id)!.baseId));
   const droppedLocks = POSITIONS.filter((pos) => inputs.locked[pos] !== undefined && locked[pos] === undefined);
+
+  // Weapons outside what top players wear are left out; locked items always stay.
+  const lockIds = Object.values(locked) as string[];
+  candidates = applyWeaponMeta(candidates, spec, (c) => lockIds.some((id) => (isItemLock(id) ? lockMatches(id, c.id) : id === c.id)));
 
   const flasks = data.buffs.filter((b) => b.kind === 'flask');
   const foods = data.buffs.filter((b) => b.kind === 'food');
