@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { addLock, pickerCandidates, pickerOptions, variantLock } from '../../src/ui/picker';
+import { addLock, pickerCandidates, pickerOptions, variantControls, variantLock } from '../../src/ui/picker';
 import { defaultInputs } from '../../src/ui/state';
 import { cand, spec } from '../solver/fixtures';
-import type { SeasonData } from '../../src/core/types';
+import type { SeasonData, Stat } from '../../src/core/types';
 
 const data = JSON.parse(readFileSync('tests/fixtures/season.min.json', 'utf8')) as SeasonData;
 const twin = (id: string, slot: Parameters<typeof cand>[1], o = {}) => cand(`${id}~cat`, slot, {}, { baseId: id, catalyzed: true, isTier: true, ...o });
@@ -79,5 +79,19 @@ describe('variantLock', () => {
     expect(variantLock('w:4', ['crit', 'haste'], null)).toBe('w:4:crit-haste*');
     expect(variantLock('w:4', null, false)).toBe('w:4');
     expect(variantLock('b:2', null, true)).toBe('b:2~cat');
+  });
+});
+
+describe('fixes from the branch review', () => {
+  it('Titan\'s Grip keeps the off-hand lock when a two-hander goes in the main hand', () => {
+    expect(addLock({ off_hand: 'w:9*' }, 'main_hand', 'w:3*', true, true)).toEqual({ locked: { off_hand: 'w:9*', main_hand: 'w:3*' }, clearedOffHand: false });
+  });
+  it('a crafted catalysable item offers the catalyst choice only once its stats are fixed', () => {
+    const opt = { key: 'w:4', name: 'x', icon: '', quality: 4, ilvl: 1, source: '', twoHand: false,
+      pairs: [['crit', 'haste'], ['crit', 'vers']] as [Stat, Stat][], canCatalyse: true };
+    expect(variantControls(opt, 'wishlist', null)).toEqual({ stats: true, catalyst: false });
+    expect(variantControls(opt, 'wishlist', ['crit', 'haste'])).toEqual({ stats: true, catalyst: true });
+    expect(variantControls({ ...opt, pairs: [] }, 'wishlist', null)).toEqual({ stats: false, catalyst: true });
+    expect(variantControls(opt, 'bag', null)).toEqual({ stats: false, catalyst: true });
   });
 });

@@ -52,9 +52,9 @@ export function pickerOptions(cands: Candidate[], spec: SpecDef, slot: PickerSlo
 
 /**
  * Add a picked item's lock. Ring / trinket: first free position of the pair, else the second. Any earlier lock on the
- * same item is replaced. A two-hander in the main hand removes an off-hand lock (reported).
+ * same item is replaced. A two-hander in the main hand removes an off-hand lock (reported), except with Titan's Grip.
  */
-export function addLock(locked: Inputs['locked'], slot: PickerSlot, lock: string, twoHand: boolean): { locked: Inputs['locked']; clearedOffHand: boolean } {
+export function addLock(locked: Inputs['locked'], slot: PickerSlot, lock: string, twoHand: boolean, titansGrip = false): { locked: Inputs['locked']; clearedOffHand: boolean } {
   const key = lockItemKey(lock);
   const next: Inputs['locked'] = {};
   for (const [pos, id] of Object.entries(locked) as [Position, string][]) if (lockItemKey(id) !== key) next[pos] = id;
@@ -62,7 +62,7 @@ export function addLock(locked: Inputs['locked'], slot: PickerSlot, lock: string
   const pos = positions.find((p) => next[p] === undefined) ?? positions[positions.length - 1];
   next[pos] = lock;
   let clearedOffHand = false;
-  if (twoHand && slot === 'main_hand' && next.off_hand !== undefined) { delete next.off_hand; clearedOffHand = true; }
+  if (twoHand && !titansGrip && slot === 'main_hand' && next.off_hand !== undefined) { delete next.off_hand; clearedOffHand = true; }
   return { locked: dedupeLocks(next), clearedOffHand };
 }
 
@@ -71,4 +71,14 @@ export function variantLock(key: string, pair: [Stat, Stat] | null, catalyse: bo
   const base = pair ? `${key}:${pair[0]}-${pair[1]}` : key;
   if (catalyse === null) return `${base}*`;
   return catalyse ? `${base}~cat` : base;
+}
+
+/**
+ * Which variant selects the picker shows. Stats: crafted items with a choice, wishlist only (in bags the export fixes the
+ * pair). Catalyst: catalysable items; for a crafted item only once its stats are fixed, because "any pair, catalyst
+ * fixed" has no lock id (every variant id carries its pair).
+ */
+export function variantControls(o: PickerOption, mode: Inputs['mode'], pair: [Stat, Stat] | null): { stats: boolean; catalyst: boolean } {
+  const stats = mode !== 'bag' && o.pairs.length > 1;
+  return { stats, catalyst: o.canCatalyse && (o.pairs.length === 0 || mode === 'bag' || pair !== null) };
 }

@@ -428,3 +428,14 @@ describe('solve: item locks (any variant)', () => {
     expect(r.picks.legs!.candidate.id).toBe('w:9~cat');
   });
 });
+
+describe('solve: item lock on a pooled position', () => {
+  it('an item-locked ring is reported in the position it was locked in', async () => {
+    const r = await solve(problem({
+      candidates: [...fillers(['finger']), cand('w:7', 'finger', { crit: 700 }), cand('w:5', 'finger'), cand('w:6', 'finger')],
+      targets: { crit: 1 }, locked: { finger1: 'w:5*' },
+    }));
+    expect(r.picks.finger1!.candidate.id).toBe('w:5');
+    expect(r.picks.finger2!.candidate.id).toBe('w:7');
+  });
+});

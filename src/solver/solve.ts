@@ -1,3 +1,4 @@
+import { lockMatches } from './locks';
 import { computePercents } from '../core/stats';
 import { STATS, zeroStats } from '../core/types';
 import type { BuffDef, EnchantDef, GemDef, Position, StatVector } from '../core/types';
@@ -110,9 +111,11 @@ function decode(p: SolveProblem, info: ModelInfo, cols: Record<string, HighsColu
     // Every group but the off hand is always full in a valid set; anything else is no incumbent.
     if (chosen.length > g.positions.length || (g.name !== 'off_hand' && chosen.length < g.positions.length)) return null;
     // Locked candidates go to the position they were locked in (rings / trinkets are pooled in the model).
-    const free = g.positions.filter((pos) => !chosen.some((c) => c.id === p.locked[pos]));
+    // Exact or item locks (`lockMatches`): only positions change, never numbers.
+    const holds = (pos: Position, c: Candidate) => p.locked[pos] !== undefined && lockMatches(p.locked[pos]!, c.id);
+    const free = g.positions.filter((pos) => !chosen.some((c) => holds(pos, c)));
     for (const c of chosen) {
-      const pos = g.positions.find((q) => p.locked[q] === c.id && !picks[q]) ?? free.shift()!;
+      const pos = g.positions.find((q) => holds(q, c) && !picks[q]) ?? free.shift()!;
       picks[pos] = { candidate: c, gems: [], addedSocket: false, enchant: null };
     }
   }

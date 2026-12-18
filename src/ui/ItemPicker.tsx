@@ -4,7 +4,7 @@ import { tryParseSimc } from './derive';
 import type { SeasonData, Stat } from '../core/types';
 import { lockItemKey } from '../solver/locks';
 import { ItemIcon } from './ItemIcon';
-import { addLock, pickerCandidates, pickerOptions, PICKER_SLOTS, variantLock, type PickerOption, type PickerSlot } from './picker';
+import { addLock, pickerCandidates, pickerOptions, PICKER_SLOTS, variantControls, variantLock, type PickerOption, type PickerSlot } from './picker';
 import { POS_KEY, STAT_KEY } from './Results';
 import type { Inputs } from './state';
 import { qualityText } from './theme';
@@ -34,7 +34,7 @@ export function ItemPicker({ inputs, data, lang, onChange }: Props) {
   const options = useMemo(() => (spec ? pickerOptions(cands, spec, slot, query) : []), [cands, spec, slot, query]);
 
   const choose = (o: PickerOption) => {
-    const r = addLock(inputs.locked, slot, variantLock(o.key, null, null), o.twoHand);
+    const r = addLock(inputs.locked, slot, variantLock(o.key, null, null), o.twoHand, spec?.weapons.titansGrip ?? false);
     setChosen(o); setPair(null); setCat(null); setClearedOffHand(r.clearedOffHand);
     onChange({ locked: r.locked });
   };
@@ -45,7 +45,8 @@ export function ItemPicker({ inputs, data, lang, onChange }: Props) {
     setPair(p); setCat(c);
     onChange({ locked: { ...inputs.locked, [chosenPos]: variantLock(chosen.key, p, c) } });
   };
-  const showStats = chosen !== null && inputs.mode !== 'bag' && chosen.pairs.length > 1;
+  const controls = chosen ? variantControls(chosen, inputs.mode, pair) : { stats: false, catalyst: false };
+  const showStats = controls.stats;
 
   return (
     <div className="picker">
@@ -79,18 +80,18 @@ export function ItemPicker({ inputs, data, lang, onChange }: Props) {
         </div>
       )}
       {clearedOffHand && <p className="banner warn" role="status">{t('pickerOffHandCleared', lang)}</p>}
-      {chosen && chosenPos && (showStats || chosen.canCatalyse) && (
+      {chosen && chosenPos && (controls.stats || controls.catalyst) && (
         <div className="picker-variant">
           <span style={{ color: qualityText(chosen.quality) }}>{chosen.name}</span>
           {showStats && <>
             <label htmlFor={`${ids}-pair`}>{t('pickerStats', lang)}</label>
             <select id={`${ids}-pair`} value={pair ? pairValue(pair) : ''}
-              onChange={(e) => rewrite(chosen.pairs.find((p) => pairValue(p) === e.target.value) ?? null, cat)}>
+              onChange={(e) => { const p = chosen.pairs.find((x) => pairValue(x) === e.target.value) ?? null; rewrite(p, p ? cat : null); }}>
               <option value="">{t('pickerSiteChooses', lang)}</option>
               {chosen.pairs.map((p) => <option key={pairValue(p)} value={pairValue(p)}>{t(STAT_KEY[p[0]], lang)} / {t(STAT_KEY[p[1]], lang)}</option>)}
             </select>
           </>}
-          {chosen.canCatalyse && <>
+          {controls.catalyst && <>
             <label htmlFor={`${ids}-cat`}>{t('pickerCatalyst', lang)}</label>
             <select id={`${ids}-cat`} value={cat === null ? '' : cat ? 'yes' : 'no'}
               onChange={(e) => rewrite(pair, e.target.value === '' ? null : e.target.value === 'yes')}>
