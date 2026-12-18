@@ -3,12 +3,15 @@ import { STATS } from '../core/types';
 import type { BuffDef, EnchantDef, GemDef, ItemSource, Position, SeasonData, Slot, SpecDef, Stat, StatVector } from '../core/types';
 import type { StatContext } from '../core/stats';
 
-/** Step 2 cost per item level a pick is below the best candidate. */
+/** Item-level cost per level a pick is below the best candidate. */
 export const ILVL_PENALTY = 0.01;
-/** Step 2 cost per catalysed pick: a charge is spent only when it helps. */
+/** Tie-break cost per catalysed pick: a charge is spent only when it helps. */
 export const CATALYST_PENALTY = 0.001;
-/** Step 2 may give up this much weighted miss (percentage points, all stats together) for stronger items. */
-export const PREFER_SLACK = 0.1;
+/**
+ * Step 2 may lower the average item level by this much from the strongest set to land the stats (16 slots, so 32
+ * levels in all). A single 308 item among 344s (36 levels down) never fits.
+ */
+export const ILVL_SLACK_AVG = 2;
 
 export interface Candidate {
   id: string;
@@ -151,13 +154,14 @@ function expr(terms: Term[]): string {
 export interface XVar { name: string; cand: Candidate; group: string; }
 export interface StatPct { stat: Stat; pctConst: number; terms: Term[]; }
 export interface ModelInfo {
-  /** Step 1: minimise the weighted miss only. */
+  /** The weighted miss alone, with no item-level rule. Used when there are no targets or step 1 fails. */
   lp: string;
-  /**
-   * Step 2: among sets whose weighted miss is at most `cap`, prefer higher item levels (and native tier pieces over
-   * catalysed ones). Null when there is nothing to prefer.
-   */
-  preferLp: ((cap: number) => string) | null;
+  /** Step 1: the strongest set (least item-level cost). Null when there are no targets or nothing to prefer. */
+  ilvlLp: string | null;
+  /** Step 2: the smallest miss among sets whose item-level cost is at most `cap`. */
+  cappedLp: (cap: number) => string;
+  /** A constraint row: weighted miss (with the catalyst tie-break) at most `cap`. For step 3. */
+  missCap: (cap: number) => string;
   x: XVar[];
   gems: { name: string; gem: GemDef }[];
   enchants: { name: string; enchant: EnchantDef; group: string }[];
@@ -358,13 +362,16 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
     absGap += 0.5 * w * k.mult * (segs[0]?.slope ?? 0);
   }
 
-  // Step 2's objective: a player would not wear a 321 item over a 334 one to avoid overshooting a stat by a tenth of a
-  // percent. Solved apart from the miss: in one objective the two made the search far slower (no proof in 30 s).
+  // Item level comes first: at endgame nobody wears a 308 item to land a stat. Cost per pick: ILVL_PENALTY per level
+  // below the best candidate (plus a tie-break against spending catalyst charges). Kept out of the miss objective: in
+  // one objective the two made the search far slower (no proof in 30 s).
   const topIlvl = maxOf(p.candidates, (c) => c.ilvl);
-  const prefer: Term[] = [];
+  const ilvlCost: Term[] = [];
+  const catalystCost: Term[] = [];
   for (const v of x) {
-    const cost = ILVL_PENALTY * (topIlvl - v.cand.ilvl) + (v.cand.catalyzed ? CATALYST_PENALTY : 0);
-    if (cost > 0) prefer.push([cost, v.name]);
+    const cost = ILVL_PENALTY * (topIlvl - v.cand.ilvl);
+    if (cost > 0) ilvlCost.push([cost, v.name]);
+    if (v.cand.catalyzed) catalystCost.push([CATALYST_PENALTY, v.name]);
   }
 
   const wrap = (names: string[]) => {
@@ -385,9 +392,9 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
     'End',
     '',
   ].join('\n');
-  const lp = render(objective, []);
-  const preferLp = targeted.length && prefer.length
-    ? (cap: number) => render(prefer, [` c_miss_cap: ${expr(objective)} <= ${fmt(cap)}`])
-    : null;
-  return { lp, preferLp, x, gems: gemVars, enchants: enchVars, addSockets, flasks, foods, pct, absGap };
+  const lp = render([...objective, ...catalystCost], []);
+  const ilvlLp = targeted.length && ilvlCost.length ? render([...ilvlCost, ...catalystCost], []) : null;
+  const cappedLp = (cap: number) => render([...objective, ...catalystCost], ilvlCost.length ? [` c_ilvl_cap: ${expr(ilvlCost)} <= ${fmt(cap)}`] : []);
+  const missCap = (cap: number) => ` c_miss_cap: ${expr([...objective, ...catalystCost])} <= ${fmt(cap)}`;
+  return { lp, ilvlLp, cappedLp, missCap, x, gems: gemVars, enchants: enchVars, addSockets, flasks, foods, pct, absGap };
 }

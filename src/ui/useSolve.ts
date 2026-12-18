@@ -20,7 +20,7 @@ export const createSolverWorker = (): WorkerLike =>
   new Worker(new URL('../solver/worker.ts', import.meta.url), { type: 'module' });
 
 /** The solver stops itself at 10 s; past this (counted from the worker's `ready`) the worker is assumed stuck. */
-export const SOLVE_WATCHDOG_MS = 15000;
+export const SOLVE_WATCHDOG_MS = 18000;
 /** Before `ready` the worker is downloading the ~4 MB HiGHS wasm; slow connections get this long. */
 export const SOLVER_LOAD_TIMEOUT_MS = 60000;
 

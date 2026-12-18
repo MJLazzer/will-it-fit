@@ -64,7 +64,7 @@ describe('solve on real season data', () => {
 });
 
 describe('solve on real season data: hard with-buffs case (Holy, dwarf, talents)', () => {
-  it('returns an optimal miss within seconds, then the strongest items that keep it', async () => {
+  it('item level first: no item below 331, within seconds', async () => {
     const { buildProblem } = await import('../../src/ui/problem');
     const { defaultInputs } = await import('../../src/ui/state');
     const r0 = buildProblem({ ...defaultInputs(), specId: 65, raceId: 'dwarf', column: 'withBuffs', targets: { crit: 24, haste: 27, mastery: 39, vers: 15 },
@@ -75,7 +75,8 @@ describe('solve on real season data: hard with-buffs case (Holy, dwarf, talents)
     const ms = performance.now() - t0;
     expect(r.status).toBe('optimal');
     expect(ms).toBeLessThan(12000);
-    const miss = STATS.reduce((t, s) => t + Math.abs(r.deviation[s] ?? 0), 0);
-    expect(miss).toBeLessThan(0.0435 + 0.1 + 0.01);
+    const ilvls = Object.values(r.picks).map((p) => p!.candidate.ilvl);
+    expect(Math.min(...ilvls)).toBeGreaterThanOrEqual(331);
+    expect(r.avgIlvl).toBeGreaterThanOrEqual(337);
   }, 60000);
 });

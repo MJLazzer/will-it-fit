@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { readFileSync } from 'node:fs';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { SolvePanel } from '../../src/ui/SolvePanel';
-import type { WorkerLike } from '../../src/ui/useSolve';
+import { SOLVE_WATCHDOG_MS, type WorkerLike } from '../../src/ui/useSolve';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
 import type { SeasonData } from '../../src/core/types';
 import type { SolveResult } from '../../src/solver/model';
@@ -78,7 +78,7 @@ describe('SolvePanel', () => {
       render(<Harness initial={base()} workers={workers} />);
       fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
       act(() => workers[0].onmessage!({ data: { type: 'ready' } } as MessageEvent));
-      act(() => { vi.advanceTimersByTime(16000); });
+      act(() => { vi.advanceTimersByTime(SOLVE_WATCHDOG_MS + 1000); });
       expect(screen.getByRole('alert').textContent).toMatch(/took too long/);
     } finally { vi.useRealTimers(); }
   });

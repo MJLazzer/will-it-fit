@@ -18,7 +18,14 @@ describe('solve: objective', () => {
     expect(r.picks.head!.candidate.id).toBe('H');
     expect(r.deviation.crit!).toBeLessThan(0.13);
   });
-  it('still takes the lower item level when the higher one misses by a lot', async () => {
+  it('item level comes first: a far higher item wins even when it misses by a lot', async () => {
+    const r = await solve(problem({
+      candidates: [...fillers(['head']), cand('L', 'head', { crit: 21000 }, { ilvl: 308 }), cand('H', 'head', { crit: 22400 }, { ilvl: 344 })],
+      targets: { crit: 30 },
+    }));
+    expect(r.picks.head!.candidate.id).toBe('H');
+  });
+  it('a small item level gap still gives way to the stats', async () => {
     const r = await solve(problem({
       candidates: [...fillers(['head']), cand('L', 'head', { crit: 21000 }, { ilvl: 289 }), cand('H', 'head', { crit: 22400 }, { ilvl: 302 })],
       targets: { crit: 30 },

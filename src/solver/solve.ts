@@ -2,14 +2,14 @@ import { lockMatches } from './locks';
 import { computePercents } from '../core/stats';
 import { STATS, zeroStats } from '../core/types';
 import type { BuffDef, EnchantDef, GemDef, Position, StatVector } from '../core/types';
-import { GROUPS, POSITIONS, PREFER_SLACK, buildModelInfo } from './model';
+import { GROUPS, ILVL_PENALTY, ILVL_SLACK_AVG, POSITIONS, buildModelInfo } from './model';
 import type { Candidate, ModelInfo, Pick, SolveProblem, SolveResult } from './model';
 
 export type { Candidate, SolveProblem, SolveResult, Pick } from './model';
 export { buildModel } from './model';
 
 interface HighsColumn { Primal?: number; }
-export interface HighsLike { solve(lp: string, options?: Record<string, unknown>): { Status: string; Columns: Record<string, HighsColumn> }; }
+export interface HighsLike { solve(lp: string, options?: Record<string, unknown>): { Status: string; ObjectiveValue?: number; Columns: Record<string, HighsColumn> }; }
 
 let loader: () => Promise<HighsLike> = async () => {
   const mod = await import('highs');
@@ -34,8 +34,10 @@ export async function preloadHighs(): Promise<void> {
 }
 
 const DEFAULT_TIME_LIMIT_SEC = 10;
-/** Step 2 (stronger items) time limit; the UI watchdog allows step 1 + step 2. */
-const PREFER_TIME_LIMIT_SEC = 2;
+/** Steps 1 and 3 time limit each; the UI watchdog allows all three steps. */
+const STEP_TIME_LIMIT_SEC = 2;
+/** Step 3 may give up this much weighted miss (percentage points, all stats together) for stronger items. */
+const MISS_SLACK = 0.1;
 /** Max difference allowed between the LP's % and the exact recomputed % (percentage points). */
 const PCT_TOLERANCE = 0.01;
 
@@ -50,15 +52,26 @@ export async function solve(p: SolveProblem, opts: SolveOptions = {}): Promise<S
   const info = buildModelInfo(p);
   const highs = await getHighs();
   // Presolve is off: on these models it once returned a worse set as Optimal (see the item-level tests).
-  let res = highs.solve(info.lp, { output_flag: false, presolve: 'off', time_limit: opts.timeLimitSec ?? DEFAULT_TIME_LIMIT_SEC,
+  // Step 1: the strongest set there is (item level first). Step 2: the closest stats among sets whose average item
+  // level is at most ILVL_SLACK_AVG below it. Without step 1's answer, the miss alone decides.
+  let lp = info.lp;
+  let ilvlCap: number | null = null;
+  if (info.ilvlLp) {
+    const r1 = highs.solve(info.ilvlLp, { output_flag: false, presolve: 'off', time_limit: STEP_TIME_LIMIT_SEC });
+    if (r1.Status === 'Optimal' && r1.ObjectiveValue !== undefined) {
+      ilvlCap = r1.ObjectiveValue + ILVL_SLACK_AVG * POSITIONS.length * ILVL_PENALTY + 1e-6;
+      lp = info.cappedLp(ilvlCap);
+    }
+  }
+  let res = highs.solve(lp, { output_flag: false, presolve: 'off', time_limit: opts.timeLimitSec ?? DEFAULT_TIME_LIMIT_SEC,
     mip_abs_gap: opts.mipAbsGap ?? info.absGap,
   });
-  // Step 2: the strongest items that keep the miss within PREFER_SLACK of step 1. Best effort: its own short time
-  // limit, and step 1's set stands if it finds nothing.
-  if (info.preferLp && (res.Status === 'Optimal' || res.Status === 'Time limit reached') && decode(p, info, res.Columns)) {
-    const miss = missOf(p, info, res.Columns);
-    const r2 = highs.solve(info.preferLp(miss + PREFER_SLACK), { output_flag: false, presolve: 'off', time_limit: PREFER_TIME_LIMIT_SEC });
-    if ((r2.Status === 'Optimal' || r2.Status === 'Time limit reached') && decode(p, info, r2.Columns)) res = { ...r2, Status: res.Status };
+  // Step 3: the strongest items whose miss stays within MISS_SLACK of step 2 (a 302 over a 289 that lands a tenth
+  // closer). Best effort: step 2's set stands if it finds nothing in time.
+  if (ilvlCap !== null && info.ilvlLp && (res.Status === 'Optimal' || res.Status === 'Time limit reached') && decode(p, info, res.Columns)) {
+    const r3 = highs.solve(info.ilvlLp.replace('Subject To', `Subject To\n${info.missCap(res.ObjectiveValue! + MISS_SLACK)}`),
+      { output_flag: false, presolve: 'off', time_limit: STEP_TIME_LIMIT_SEC });
+    if ((r3.Status === 'Optimal' || r3.Status === 'Time limit reached') && decode(p, info, r3.Columns)) res = { ...r3, Status: res.Status };
   }
 
   let status: SolveResult['status'];
@@ -104,11 +117,6 @@ export function revertSurplusCatalyst(p: SolveProblem, picks: Partial<Record<Pos
 }
 
 const val = (cols: Record<string, HighsColumn>, name: string) => cols[name]?.Primal;
-
-/** Step 1's weighted miss, as the LP has it: Σ weight · (over + under) per targeted stat. */
-function missOf(p: SolveProblem, info: ModelInfo, cols: Record<string, HighsColumn>): number {
-  return info.pct.reduce((t, sp) => t + (p.weights[sp.stat] ?? 1) * ((val(cols, `u_${sp.stat}`) ?? 0) + (val(cols, `v_${sp.stat}`) ?? 0)), 0);
-}
 
 interface Decoded { picks: Partial<Record<Position, Pick>>; flask: BuffDef | null; food: BuffDef | null; }
 
