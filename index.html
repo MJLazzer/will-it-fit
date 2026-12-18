@@ -4,6 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
+    <script>
+      // After a deploy the old hashed CSS / JS are gone, but a browser may still hold the old page (cached up to 10 min)
+      // and show bare text. If one of our own files fails to load, load the page once more, fresh (at most once a minute).
+      (function () {
+        var done = false;
+        addEventListener('error', function (e) {
+          var el = e.target, url = el && (el.href || el.src);
+          if (done || !url || (el.tagName !== 'LINK' && el.tagName !== 'SCRIPT') || new URL(url, location.href).origin !== location.origin) return;
+          var last = 0;
+          try { last = Number(sessionStorage.getItem('wif-fresh')) || 0; sessionStorage.setItem('wif-fresh', String(Date.now())); } catch (_) {}
+          if (Date.now() - last < 60000) return;
+          done = true;
+          var to = location.pathname + '?fresh=' + Date.now() + location.hash;
+          (window.__wifReload || function (u) { location.replace(u); })(to);
+        }, true);
+        if (/[?&]fresh=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800&family=Manrope:wght@400;600;700;800&display=swap" />
