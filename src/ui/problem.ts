@@ -6,13 +6,13 @@ import type { SimcProfile } from '../core/simc';
 import { STATS } from '../core/types';
 import { applyWeaponMeta } from '../core/weaponMeta';
 import { applyTrinketMeta } from '../core/trinketMeta';
-import type { Position, SeasonData } from '../core/types';
+import type { BuffDef, Position, SeasonData } from '../core/types';
 import { candidateGroups, groupOf, POSITIONS } from '../solver/model';
 import type { SolveProblem } from '../solver/model';
 import type { Key } from '../i18n';
 import { talentRanksFor } from './derive';
 import { isItemLock, lockMatches } from '../solver/locks';
-import { dedupeLocks, type Inputs } from './state';
+import { dedupeLocks, NO_BUFF, type Inputs } from './state';
 
 export interface IgnoredEntry { name: string; itemId: number; reason: RatingIgnoredReason; }
 export interface BuiltProblem {
@@ -122,16 +122,21 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
   const isLocked = (c: Candidate) => lockIds.some((id) => (isItemLock(id) ? lockMatches(id, c.id) : id === c.id));
   candidates = applyTrinketMeta(applyWeaponMeta(candidates, spec, isLocked), spec, isLocked);
 
-  const flasks = data.buffs.filter((b) => b.kind === 'flask');
-  const foods = data.buffs.filter((b) => b.kind === 'food');
+  // "None" leaves the list empty, so the solver adds no buff of that kind.
+  const offer = (kind: BuffDef['kind'], choice: number | null) => (choice === NO_BUFF ? [] : data.buffs.filter((b) => b.kind === kind));
+  const flasks = offer('flask', inputs.lockedFlask);
+  const foods = offer('food', inputs.lockedFood);
+  const oils = offer('oil', inputs.lockedOil);
   const problem: SolveProblem = {
-    candidates, gems: data.gems, enchants: data.enchants, flasks, foods, raidBuffs: data.buffs.filter((b) => b.kind === 'raid'),
+    candidates, gems: data.gems, enchants: data.enchants, flasks, foods, oils,
+    raidBuffs: data.buffs.filter((b) => b.kind === 'raid' && inputs.raidBuffs.includes(b.id)),
     ctx: { spec, race, talentRanks: talentRanksFor(inputs.loadout ?? profile?.talents ?? null, spec, data) },
     data, targets: inputs.targets, weights: {}, column: inputs.column, requireSet: inputs.requireSet,
     catalystCharges, locked, sparks: inputs.mode === 'wishlist' ? sparksFor(inputs, data) : null,
   };
   if (inputs.lockedFlask !== null && flasks.some((b) => b.id === inputs.lockedFlask)) problem.lockedFlask = inputs.lockedFlask;
   if (inputs.lockedFood !== null && foods.some((b) => b.id === inputs.lockedFood)) problem.lockedFood = inputs.lockedFood;
+  if (inputs.lockedOil !== null && oils.some((b) => b.id === inputs.lockedOil)) problem.lockedOil = inputs.lockedOil;
   return { problem, ignored, skipped, droppedLocks };
 }
 

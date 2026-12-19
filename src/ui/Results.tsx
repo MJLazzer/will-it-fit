@@ -160,6 +160,12 @@ function TrinketNote({ result, spec, locked, lang }: { result: SolveResult; spec
   );
 }
 
+/** Which raid buffs the with-buffs numbers count. */
+function RaidBuffsUsed({ inputs, data, lang }: { inputs: Inputs; data: SeasonData; lang: Lang }) {
+  const names = data.buffs.filter((b) => b.kind === 'raid' && inputs.raidBuffs.includes(b.id)).map((b) => b.name);
+  return <li>{names.length ? tf('raidBuffsUsed', lang, { list: names.join(', ') }) : t('raidBuffsNone', lang)}</li>;
+}
+
 export function Results({ result, inputs, locked, lang, onChange, ignored, equippedAvgIlvl, data, profile = null, before = null }: ResultsProps) {
   const rows = POSITIONS.flatMap((pos) => { const pk = result.picks[pos]; return pk ? [{ pos, pk }] : []; });
   const hasSet = rows.length > 0;
@@ -212,6 +218,8 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
           <ul className="result-facts">
             {inputs.column === 'withBuffs' && result.flask && <li>{t('flask', lang)}: {result.flask.name}</li>}
             {inputs.column === 'withBuffs' && result.food && <li>{t('food', lang)}: {result.food.name}</li>}
+            {inputs.column === 'withBuffs' && result.oil && <li>{t('weaponOil', lang)}: {result.oil.name}</li>}
+            {inputs.column === 'withBuffs' && data && <RaidBuffsUsed inputs={inputs} data={data} lang={lang} />}
             <li>{tf('catalystUsed', lang, { n: result.catalystUsed })}</li>
           </ul>
 

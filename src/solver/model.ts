@@ -37,12 +37,12 @@ export interface Candidate {
 export type SourceKind = ItemSource['kind'] | 'vault' | 'bag';
 
 export interface SolveProblem {
-  candidates: Candidate[]; gems: GemDef[]; enchants: EnchantDef[]; flasks: BuffDef[]; foods: BuffDef[]; raidBuffs: BuffDef[];
+  candidates: Candidate[]; gems: GemDef[]; enchants: EnchantDef[]; flasks: BuffDef[]; foods: BuffDef[]; /** Weapon oils to pick from (empty: none). */ oils?: BuffDef[]; raidBuffs: BuffDef[];
   ctx: Omit<StatContext, 'buffs'>; data: SeasonData; targets: Partial<StatVector>; weights: Partial<StatVector>;
   column: 'noBuffs' | 'withBuffs'; requireSet: boolean; catalystCharges: number | null;
   /** Spark of Tides on hand: each crafted pick costs 2, a crafted two-hander 4. Null or absent: no limit. */
   sparks?: number | null;
-  locked: Partial<Record<Position, string>>; lockedFlask?: number; lockedFood?: number;
+  locked: Partial<Record<Position, string>>; lockedFlask?: number; lockedFood?: number; lockedOil?: number;
 }
 
 export interface Pick { candidate: Candidate; gems: GemDef[]; addedSocket: boolean; enchant: EnchantDef | null; }
@@ -50,7 +50,7 @@ export interface Pick { candidate: Candidate; gems: GemDef[]; addedSocket: boole
 export interface SolveResult {
   status: 'optimal' | 'time_limit' | 'infeasible';
   picks: Partial<Record<Position, Pick>>;
-  flask: BuffDef | null; food: BuffDef | null;
+  flask: BuffDef | null; food: BuffDef | null; oil?: BuffDef | null;
   percents: { noBuffs: StatVector; withBuffs: StatVector };
   deviation: Partial<StatVector>;
   catalystUsed: number; avgIlvl: number;
@@ -176,6 +176,7 @@ export interface ModelInfo {
   addSockets: { name: string; group: string }[];
   flasks: { name: string; buff: BuffDef }[];
   foods: { name: string; buff: BuffDef }[];
+  oils: { name: string; buff: BuffDef }[];
   /** LP expression of each targeted stat's final % (constant + Σ coef·column). */
   pct: StatPct[];
   /**
@@ -300,6 +301,7 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
   // Consumables (with-buffs column only).
   const flasks: ModelInfo['flasks'] = [];
   const foods: ModelInfo['foods'] = [];
+  const oils: ModelInfo['oils'] = [];
   if (withBuffs) {
     const consumables = (list: BuffDef[], prefix: string, locked: number | undefined, out: { name: string; buff: BuffDef }[], kind: string) => {
       if (locked !== undefined && !list.some((b) => b.id === locked)) throw new Error(`locked ${kind} ${locked} is not in the ${kind} list`);
@@ -315,6 +317,7 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
     };
     consumables(p.flasks, 'fl', p.lockedFlask, flasks, 'flask');
     consumables(p.foods, 'fd', p.lockedFood, foods, 'food');
+    consumables(p.oils ?? [], 'ol', p.lockedOil, oils, 'oil');
   }
 
   // Targeted stats: rating, exact DR segments, deviation.
@@ -330,7 +333,7 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
     const rpp = p.data.ratingPerPct[s];
     const maxGem = maxOf(p.gems, (g) => g.rating[s] ?? 0);
     // Upper bound of the effective rating, to size the last DR segment.
-    let ub = k.ratingConst + maxOf(flasks, (f) => f.buff.rating[s] ?? 0) + maxOf(foods, (f) => f.buff.rating[s] ?? 0);
+    let ub = k.ratingConst + maxOf(flasks, (f) => f.buff.rating[s] ?? 0) + maxOf(foods, (f) => f.buff.rating[s] ?? 0) + maxOf(oils, (f) => f.buff.rating[s] ?? 0);
     for (const g of GROUPS) {
       const maxEnch = maxOf(enchVars.filter((e) => e.group === g.name), (e) => e.enchant.rating[s] ?? 0);
       ub += g.positions.length * maxOf(inGroup(g.name), (v) =>
@@ -361,13 +364,13 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
       ...x.map((v): Term => [-k.mult * v.cand.rating[s], v.name]),
       ...gemVars.map((g): Term => [-k.mult * (g.gem.rating[s] ?? 0), g.name]),
       ...enchVars.map((e): Term => [-k.mult * (e.enchant.rating[s] ?? 0), e.name]),
-      ...[...flasks, ...foods].map((f): Term => [-k.mult * (f.buff.rating[s] ?? 0), f.name]),
+      ...[...flasks, ...foods, ...oils].map((f): Term => [-k.mult * (f.buff.rating[s] ?? 0), f.name]),
     ];
     row(`rating_${s}`, [...z.map((n): Term => [1, n]), ...rating], '=', k.mult * k.ratingConst + k.ratingFlat);
 
     const terms: Term[] = [
       ...segs.map((seg, j): Term => [seg.slope, z[j]]),
-      ...[...flasks, ...foods].map((f): Term => [k.buffPctCoef * (f.buff.pct[s] ?? 0), f.name]),
+      ...[...flasks, ...foods, ...oils].map((f): Term => [k.buffPctCoef * (f.buff.pct[s] ?? 0), f.name]),
     ];
     pct.push({ stat: s, pctConst: k.pctConst, terms });
     row(`dev_${s}`, [...terms, [-1, `u_${s}`], [1, `v_${s}`]], '=', p.targets[s]! - k.pctConst);
@@ -417,5 +420,5 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
     .map((v) => [CRAFT_PLACE_COST[v.cand.slot]!, v.name]);
   const preferLp = ilvlLp ? render([...ilvlCost, ...catalystCost, ...craftPlace], []) : null;
   const missCap = (cap: number) => ` c_miss_cap: ${expr([...objective, ...catalystCost])} <= ${fmt(cap)}`;
-  return { lp, ilvlLp, cappedLp, preferLp, missCap, x, gems: gemVars, enchants: enchVars, addSockets, flasks, foods, pct, absGap };
+  return { lp, ilvlLp, cappedLp, preferLp, missCap, x, gems: gemVars, enchants: enchVars, addSockets, flasks, foods, oils, pct, absGap };
 }

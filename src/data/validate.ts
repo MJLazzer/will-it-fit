@@ -7,7 +7,7 @@ const SLOTS: readonly Slot[] = ['head', 'neck', 'shoulder', 'back', 'chest', 'wr
 const ARMOR = ['cloth', 'leather', 'mail', 'plate'];
 const PRIMARY = ['str', 'agi', 'int'];
 const SOURCE_KINDS = ['raid', 'dungeon', 'delve', 'crafted', 'pvp', 'other'];
-const BUFF_KINDS = ['flask', 'food', 'raid'];
+const BUFF_KINDS = ['flask', 'food', 'oil', 'raid'];
 const CR_KINDS = ['armor', 'jewelry', 'trinket', 'weapon'];
 // The catalyst never accepts these (spec §5).
 const NON_CATALYST: readonly Slot[] = ['neck', 'finger', 'trinket'];

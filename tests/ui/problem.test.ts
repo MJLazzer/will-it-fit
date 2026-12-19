@@ -327,3 +327,29 @@ describe('weapon meta in buildProblem', () => {
     expect(r.problem.candidates.some((c) => c.itemId === heldId)).toBe(true);
   });
 });
+
+describe('buffs one by one', () => {
+  const R = (o: Partial<Inputs> = {}) => ok(buildProblem(inp({ column: 'withBuffs', ...o }), real, null)).problem;
+  it('raid buffs: only the ones the group has; Mark of the Wild and Skyfury by default, Prescience off', () => {
+    expect(R().raidBuffs.map((b) => b.name).sort()).toEqual(['Mark of the Wild', 'Skyfury']);
+    expect(R({ raidBuffs: [410089] }).raidBuffs.map((b) => b.name)).toEqual(['Prescience']);
+    expect(R({ raidBuffs: [] }).raidBuffs).toEqual([]);
+  });
+  it('None leaves a kind out; Auto offers all; a chosen one is locked', () => {
+    const none = R({ lockedFlask: 0, lockedFood: 0, lockedOil: 0 });
+    expect([none.flasks, none.foods, none.oils]).toEqual([[], [], []]);
+    expect(R().oils!.map((b) => b.name)).toEqual(['Thalassian Phoenix Oil (Tier 1)', 'Thalassian Phoenix Oil (Tier 2)']);
+    expect(R({ lockedOil: 8052 }).lockedOil).toBe(8052);
+  });
+  it('the solver picks an oil and counts it, and counts Prescience crit', async () => {
+    const base = { targets: { crit: 25, haste: 25 }, lockedFlask: 0, lockedFood: 0 } as Partial<Inputs>;
+    const withOil = await solve(R({ ...base, lockedOil: 8052, raidBuffs: [] }));
+    const noOil = await solve(R({ ...base, lockedOil: 0, raidBuffs: [] }));
+    expect(withOil.oil?.name).toBe('Thalassian Phoenix Oil (Tier 2)');
+    expect(noOil.oil).toBeNull();
+    const presc = await solve(R({ ...base, lockedOil: 0, raidBuffs: [410089] }));
+    // Same gear would read 3% more crit; the solver may move gear, so compare crit minus gear crit via the no-buff column.
+    expect(presc.percents.withBuffs.crit - presc.percents.noBuffs.crit).toBeCloseTo(3, 5);
+    expect(noOil.percents.withBuffs.crit - noOil.percents.noBuffs.crit).toBeCloseTo(0, 5);
+  }, 60000);
+});

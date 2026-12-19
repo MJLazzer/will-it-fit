@@ -409,3 +409,23 @@ describe('RioImport: load a character from Raider.IO', () => {
     expect(screen.getByLabelText('Завантажити з Raider.IO')).toBeTruthy();
   });
 });
+
+describe('OptionsForm: buffs one by one', () => {
+  afterEach(cleanup);
+  it('flask / food / oil can be None; raid buffs are checkboxes with what they give and who brings them', () => {
+    const onChange = vi.fn();
+    render(<OptionsForm inputs={inp({ column: 'withBuffs' })} data={real} lang="en" onChange={onChange} />);
+    const oil = screen.getByLabelText('Weapon oil') as HTMLSelectElement;
+    fireEvent.change(oil, { target: { value: '0' } });
+    expect(onChange.mock.calls[0][0].lockedOil).toBe(0);
+    const presc = screen.getByRole('checkbox', { name: /Prescience/ }) as HTMLInputElement;
+    expect(presc.checked).toBe(false);
+    expect(screen.getByRole('checkbox', { name: /Mark of the Wild/ })).toHaveProperty('checked', true);
+    expect(screen.getByText('+3% Versatility · Druid')).toBeTruthy();
+    expect(screen.getByText('+3% Crit · Augmentation Evoker')).toBeTruthy();
+    fireEvent.click(presc);
+    expect(onChange.mock.calls[1][0].raidBuffs.sort()).toEqual([1126, 410089, 462854]);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Skyfury/ }));
+    expect(onChange.mock.calls[2][0].raidBuffs).toEqual([1126]);
+  });
+});

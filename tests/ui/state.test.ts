@@ -123,3 +123,14 @@ describe('gear sources setting', () => {
     expect(sanitizeInputs({ sources: 'bogus' }).sources).toBe('all');
   });
 });
+
+describe('buff choices in saved inputs', () => {
+  it('old saves get the default raid buffs and Auto oil; junk is dropped', async () => {
+    const { sanitizeInputs, DEFAULT_RAID_BUFFS } = await import('../../src/ui/state');
+    const old = sanitizeInputs({});
+    expect(old.raidBuffs).toEqual(DEFAULT_RAID_BUFFS);
+    expect(old.lockedOil).toBeNull();
+    expect(sanitizeInputs({ raidBuffs: [410089, 'x', 1.5, 410089], lockedOil: 0 })).toMatchObject({ raidBuffs: [410089], lockedOil: 0 });
+    expect(sanitizeInputs({ raidBuffs: [] }).raidBuffs).toEqual([]);
+  });
+});

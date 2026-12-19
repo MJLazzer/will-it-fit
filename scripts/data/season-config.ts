@@ -90,6 +90,14 @@ export const CURRENT_QUALITY_ICON = 'Professions-ChatIcon-Quality-12-Tier';
 export const FLASK_NAMES = ['Flask of the Shattered Sun', 'Flask of the Blood Knights', 'Flask of the Magisters', 'Flask of Thalassian Resistance'];
 /** Raid buffs with secondary stats (spell ids): Mark of the Wild (vers %), Skyfury (mastery). */
 export const RAID_BUFF_SPELLS = [1126, 462854];
+/**
+ * Raid buffs whose stat aura spellStats does not read: Prescience (Augmentation Evoker), the buff on the ally
+ * (spell 410089), effect #1 "increasing your critical strike chance by $w1%" (aura 540, base value = crit %).
+ * Off by default in the site: few groups have an Augmentation Evoker.
+ */
+export const RAID_BUFF_PCT_EFFECTS = [{ spellId: 410089, effectIndex: 0, stat: 'crit' as const }];
+/** Weapon oils with a flat secondary-stat enchantment (SpellItemEnchantment names, current expansion). */
+export const WEAPON_OIL_NAMES = ['Thalassian Phoenix Oil'];
 
 /** Class id → name and armour type (game rules). */
 export const CLASSES: Record<number, { name: string; armor: ArmorType }> = {

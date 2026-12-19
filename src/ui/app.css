@@ -363,3 +363,10 @@ main.layout > .col-results { order: 3; }
 .banner.info .banner-icon { flex: none; color: var(--accent-text); margin-top: 2px; }
 .banner.info strong { color: var(--accent-text); }
 .banner.info a { color: var(--accent-text); font-weight: 700; }
+
+/* Buffs block in Options: a titled group; each raid buff says what it gives and who brings it. */
+.buffs { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 10px; margin: 12px 0 0; min-width: 0; }
+.buffs legend { padding: 0 6px; font-family: var(--head); font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; }
+.buffs .raid-buff { align-items: flex-start; }
+.buffs .raid-buff input { margin-top: 1px; flex: none; }
+.buffs .raid-buff .muted { display: block; font-weight: 400; font-size: .8rem; }

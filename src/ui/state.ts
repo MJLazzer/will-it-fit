@@ -20,9 +20,18 @@ export interface Inputs {
   sparks: number | null;
   catalystCharges: number | null;
   locked: Partial<Record<Position, string>>;
+  /** Flask / food / weapon oil: null = Auto (the solver picks), NO_BUFF = none, else that buff's id. */
   lockedFlask: number | null;
   lockedFood: number | null;
+  lockedOil: number | null;
+  /** Raid buffs the group has (spell ids); the rest do not count. */
+  raidBuffs: number[];
 }
+
+/** "None" in the flask / food / oil choice (no buff has id 0). */
+export const NO_BUFF = 0;
+/** Raid buffs on by default: Mark of the Wild, Skyfury. Prescience (Augmentation Evoker) is off: few groups have one. */
+export const DEFAULT_RAID_BUFFS = [1126, 462854];
 
 export const INPUTS_KEY = 'wsp.inputs';
 
@@ -30,7 +39,8 @@ export function defaultInputs(): Inputs {
   return {
     mode: 'wishlist', specId: null, raceId: null, timeOfDay: 'night', loadout: null, simcText: null,
     targets: {}, column: 'noBuffs', requireSet: true, level: null, sources: 'all', sparks: null,
-    catalystCharges: null, locked: {}, lockedFlask: null, lockedFood: null,
+    catalystCharges: null, locked: {}, lockedFlask: null, lockedFood: null, lockedOil: null,
+    raidBuffs: [...DEFAULT_RAID_BUFFS],
   };
 }
 
@@ -96,6 +106,10 @@ export function sanitizeInputs(raw: unknown): Inputs {
     locked: dedupeLocks(locked),
     lockedFlask: numOrNull(raw.lockedFlask),
     lockedFood: numOrNull(raw.lockedFood),
+    lockedOil: numOrNull(raw.lockedOil),
+    raidBuffs: Array.isArray(raw.raidBuffs)
+      ? [...new Set(raw.raidBuffs.filter((v): v is number => Number.isInteger(v)))]
+      : [...DEFAULT_RAID_BUFFS],
   };
 }
 

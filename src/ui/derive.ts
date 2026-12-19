@@ -74,9 +74,9 @@ export function accuracyNotes(inputs: Inputs, data: SeasonData): AccuracyNotes {
   };
 }
 
-/** The current % leaves out a flask / food set to Auto (the solver picks it), so it can differ from a result. */
+/** The current % leaves out a flask / food / oil set to Auto (the solver picks it), so it can differ from a result. */
 export const currentMissesConsumables = (inputs: Inputs) =>
-  inputs.column === 'withBuffs' && (inputs.lockedFlask === null || inputs.lockedFood === null);
+  inputs.column === 'withBuffs' && (inputs.lockedFlask === null || inputs.lockedFood === null || inputs.lockedOil === null);
 
 export interface CurrentPct { pct: StatVector; rating: StatVector; ignored: string[]; }
 
@@ -87,8 +87,9 @@ function statContext(inputs: Inputs, data: SeasonData, profile: SimcProfile | nu
   if (!spec || !found) return null;
   const race = raceAt(found, inputs.timeOfDay);
   const ranks = talentRanksFor(inputs.loadout ?? profile?.talents ?? null, spec, data);
-  // Raid buffs always count; flask/food only when locked ("Auto" is the solver's pick, unknown here).
-  const buffs: BuffDef[] = data.buffs.filter((b) => b.kind === 'raid' || b.id === inputs.lockedFlask || b.id === inputs.lockedFood);
+  // The raid buffs the group has; flask / food / oil only when chosen ("Auto" is the solver's pick, unknown here).
+  const chosen = [inputs.lockedFlask, inputs.lockedFood, inputs.lockedOil];
+  const buffs: BuffDef[] = data.buffs.filter((b) => (b.kind === 'raid' ? inputs.raidBuffs.includes(b.id) : chosen.includes(b.id)));
   return { spec, race, talentRanks: ranks, buffs };
 }
 

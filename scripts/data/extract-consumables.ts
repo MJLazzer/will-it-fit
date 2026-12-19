@@ -2,7 +2,7 @@
 import type { BuffDef, EnchantDef, GemDef, StatVector } from '../../src/core/types';
 import type { SimcData } from './sources/simc';
 import { enchantAmount, isEmpty, ITEM_MOD_STAT, itemScaledAmount, SCALE_COLUMN, spellStats, statsInRatingMask } from './spell-stats';
-import { CURRENT_QUALITY_ICON, FLASK_NAMES, GEM_NAME, RAID_BUFF_SPELLS, RING_ENCHANT_TOKENS } from './season-config';
+import { CURRENT_QUALITY_ICON, FLASK_NAMES, GEM_NAME, RAID_BUFF_PCT_EFFECTS, RAID_BUFF_SPELLS, RING_ENCHANT_TOKENS, WEAPON_OIL_NAMES } from './season-config';
 import { slotOf } from './extract-items';
 
 const ITEM_ENCHANTMENT_STAT = 5;
@@ -111,6 +111,22 @@ export function extractBuffs(simc: SimcData, level: number): { buffs: BuffDef[];
     if (!sp) throw new Error(`raid buff spell ${id} missing`);
     const st = spellStats(sp);
     buffs.push({ id, kind: 'raid', name: sp.name, rating: st.ratingFlat, pct: st.pct });
+  }
+  for (const { spellId, effectIndex, stat } of RAID_BUFF_PCT_EFFECTS) {
+    const sp = spells.get(spellId);
+    const e = sp?.effects.find((x) => x.index === effectIndex);
+    if (!sp || !e || !e.baseValue) throw new Error(`raid buff spell ${spellId} effect #${effectIndex + 1} missing`);
+    buffs.push({ id: spellId, kind: 'raid', name: sp.name, rating: {}, pct: { [stat]: e.baseValue } });
+  }
+
+  // Weapon oils: a temporary weapon enchantment with flat rating; crafting quality is in the name's icon.
+  for (const e of simc.enchantments().values()) {
+    const base = typeof e.name !== 'string' ? undefined : WEAPON_OIL_NAMES.find((n) => e.name.startsWith(`${n} |A:${CURRENT_QUALITY_ICON}`));
+    if (!base) continue;
+    const tier = /Tier(\d)/.exec(e.name.slice(e.name.indexOf(CURRENT_QUALITY_ICON)))?.[1];
+    const rating = enchantRating(simc, e.id, level);
+    if (isEmpty(rating)) { notes.push(`weapon oil ${e.id} ${base}: no rating`); continue; }
+    buffs.push({ id: e.id, kind: 'oil', name: tier ? `${base} (Tier ${tier})` : base, rating, pct: {} });
   }
   return { buffs: buffs.sort((a, b) => a.kind.localeCompare(b.kind) || a.id - b.id), notes };
 }

@@ -118,7 +118,7 @@ export function revertSurplusCatalyst(p: SolveProblem, picks: Partial<Record<Pos
 
 const val = (cols: Record<string, HighsColumn>, name: string) => cols[name]?.Primal;
 
-interface Decoded { picks: Partial<Record<Position, Pick>>; flask: BuffDef | null; food: BuffDef | null; }
+interface Decoded { picks: Partial<Record<Position, Pick>>; flask: BuffDef | null; food: BuffDef | null; oil: BuffDef | null; }
 
 /** Read the incumbent; null when there is none (no primal values, or values that are not a valid set). */
 function decode(p: SolveProblem, info: ModelInfo, cols: Record<string, HighsColumn>): Decoded | null {
@@ -174,11 +174,11 @@ function decode(p: SolveProblem, info: ModelInfo, cols: Record<string, HighsColu
   if (gems.length) return null;
 
   const chosenBuff = (list: { name: string; buff: BuffDef }[]) => list.find((f) => (val(cols, f.name) ?? 0) > 0.5)?.buff ?? null;
-  return { picks, flask: chosenBuff(info.flasks), food: chosenBuff(info.foods) };
+  return { picks, flask: chosenBuff(info.flasks), food: chosenBuff(info.foods), oil: chosenBuff(info.oils) };
 }
 
-function buffsFor(p: SolveProblem, flask: BuffDef | null, food: BuffDef | null): BuffDef[] {
-  return [...p.raidBuffs, ...(flask ? [flask] : []), ...(food ? [food] : [])];
+function buffsFor(p: SolveProblem, flask: BuffDef | null, food: BuffDef | null, oil: BuffDef | null): BuffDef[] {
+  return [...p.raidBuffs, ...[flask, food, oil].filter((b): b is BuffDef => b !== null)];
 }
 
 function deviationOf(p: SolveProblem, percents: SolveResult['percents']): Partial<StatVector> {
@@ -191,8 +191,8 @@ function deviationOf(p: SolveProblem, percents: SolveResult['percents']): Partia
 }
 
 function emptyResult(p: SolveProblem, status: SolveResult['status']): SolveResult {
-  const percents = computePercents(zeroStats(), { ...p.ctx, buffs: buffsFor(p, null, null) }, p.data);
-  return { status, picks: {}, flask: null, food: null, percents, deviation: deviationOf(p, percents), catalystUsed: 0, avgIlvl: 0 };
+  const percents = computePercents(zeroStats(), { ...p.ctx, buffs: buffsFor(p, null, null, null) }, p.data);
+  return { status, picks: {}, flask: null, food: null, oil: null, percents, deviation: deviationOf(p, percents), catalystUsed: 0, avgIlvl: 0 };
 }
 
 function finish(p: SolveProblem, info: ModelInfo, cols: Record<string, HighsColumn>, d: Decoded, status: SolveResult['status']): SolveResult {
@@ -202,7 +202,7 @@ function finish(p: SolveProblem, info: ModelInfo, cols: Record<string, HighsColu
     const parts = [pk.candidate.rating, ...pk.gems.map((g) => g.rating), ...(pk.enchant ? [pk.enchant.rating] : [])];
     for (const r of parts) for (const s of STATS) rating[s] += r[s] ?? 0;
   }
-  const percents = computePercents(rating, { ...p.ctx, buffs: buffsFor(p, d.flask, d.food) }, p.data);
+  const percents = computePercents(rating, { ...p.ctx, buffs: buffsFor(p, d.flask, d.food, d.oil) }, p.data);
 
   // The LP must model exactly what computePercents computes.
   for (const sp of info.pct) {
@@ -218,7 +218,7 @@ function finish(p: SolveProblem, info: ModelInfo, cols: Record<string, HighsColu
   const main = d.picks.main_hand?.candidate;
   if (main?.slot === 'two_hand' && !d.picks.off_hand) ilvls.push(main.ilvl); // a lone two-hander counts for both hands
   return {
-    status, picks: d.picks, flask: d.flask, food: d.food, percents, deviation: deviationOf(p, percents),
+    status, picks: d.picks, flask: d.flask, food: d.food, oil: d.oil, percents, deviation: deviationOf(p, percents),
     catalystUsed: picks.filter((c) => c.catalyzed).length,
     avgIlvl: ilvls.length ? ilvls.reduce((a, b) => a + b, 0) / ilvls.length : 0,
   };
