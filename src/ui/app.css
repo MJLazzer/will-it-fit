@@ -256,15 +256,26 @@ button.icon-btn.active { color: var(--accent-fg); }
 main.layout { display: flex; flex-direction: column; }
 main.layout > * { min-width: 0; }
 main.layout > .control-bar { order: -1; }
+/* The locked items panel stands out: accent border and tint, a padlock by its title, an accent Add button. */
+.col-locks { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%); }
+.locked-title { display: flex; align-items: center; gap: 8px; }
+.locked-title svg { color: var(--accent-text); flex: none; }
+button.add-item { border-color: var(--accent); color: var(--accent-text); font-size: .85rem; min-height: 32px; padding: 4px 14px; }
+button.add-item:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+/* Locked items right after the targets, then the options, then the results. */
+main.layout > .col-locks { order: 1; }
+main.layout > .col-options { order: 2; }
+main.layout > .col-results { order: 3; }
 
 /* Wide screens: settings column on the left, results on the right; the results stay in view while the settings scroll. */
 @media (min-width: 1100px) {
   .app { max-width: 1800px; }
-  main.layout { display: grid; grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 16px; align-items: start; }
+  main.layout { display: grid; grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 16px; align-items: start; }
   main.layout > .control-bar { grid-column: 1 / -1; grid-row: 1; }
-  main.layout > .col-settings { grid-column: 1; }
+  main.layout > .col-settings { grid-column: 1; grid-row: 2; }
   main.layout > .col-locks { grid-row: 3; }
-  main.layout > .col-results { grid-column: 2; grid-row: 2 / span 2; position: sticky; top: 12px; min-width: 0; } /* top is set by useStickyTop */
+  main.layout > .col-options { grid-row: 4; }
+  main.layout > .col-results { grid-column: 2; grid-row: 2 / span 3; position: sticky; top: 12px; min-width: 0; } /* top is set by useStickyTop */
 }
 /* Wide screens: the target doll and the stat bars side by side; with two dolls (now -> target) only on very wide screens. */
 .result-top { display: flex; flex-direction: column; gap: 14px; margin-bottom: 6px; }

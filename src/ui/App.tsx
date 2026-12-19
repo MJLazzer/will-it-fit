@@ -84,6 +84,9 @@ export function App() {
               <p className="hint">{t(inputs.mode === 'wishlist' ? 'modeWishlistHint' : 'modeBagHint', lang)}</p>
               <CharacterForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
               <TargetsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
+            </div>
+            {/* Options sit below the locked items (SolvePanel), so the locks come right after the targets. */}
+            <div className="col-settings col-options">
               <OptionsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
             </div>
             <SolvePanel inputs={inputs} data={load.data} lang={lang} onChange={update} />

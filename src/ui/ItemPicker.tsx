@@ -50,7 +50,7 @@ export function ItemPicker({ inputs, data, lang, onChange }: Props) {
 
   return (
     <div className="picker">
-      <button type="button" className="small" disabled={!spec} aria-expanded={open} onClick={() => setOpen(!open)}>{t('pickerAdd', lang)}</button>
+      <button type="button" className="small add-item" disabled={!spec} aria-expanded={open} onClick={() => setOpen(!open)}>{t('pickerAdd', lang)}</button>
       {!spec && <> <span className="muted">{t('pickerNeedSpec', lang)}</span></>}
       {open && spec && (
         <div className="picker-panel">

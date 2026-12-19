@@ -213,3 +213,11 @@ describe('SolvePanel: before the first search', () => {
     expect(screen.queryByTestId('empty-state')).toBeNull();
   });
 });
+
+describe('Locked items: a panel title like the others', () => {
+  it('is a level-2 heading that names the panel', () => {
+    render(<Harness initial={base()} workers={[]} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Locked items' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Locked items' })).toBeTruthy();
+  });
+});

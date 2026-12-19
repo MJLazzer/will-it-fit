@@ -72,3 +72,18 @@ describe('stat bar labels', () => {
     expect(phone).toMatch(/\.stat-bars \.bar \{[^}]*grid-template-columns: 7rem/);
   });
 });
+
+describe('locked items sit right after the targets', () => {
+  const css = readFileSync('src/ui/app.css', 'utf8');
+  it('phones: settings, locked items, options, results', () => {
+    expect(css).toMatch(/main\.layout > \.col-locks \{ order: 1; \}/);
+    expect(css).toMatch(/main\.layout > \.col-options \{ order: 2; \}/);
+    expect(css).toMatch(/main\.layout > \.col-results \{ order: 3; \}/);
+  });
+  it('wide screens: locked items in row 3, options in row 4, results beside all of them', () => {
+    const wide = css.slice(css.indexOf('@media (min-width: 1100px)'));
+    expect(wide).toMatch(/\.col-locks \{ grid-row: 3; \}/);
+    expect(wide).toMatch(/\.col-options \{ grid-row: 4; \}/);
+    expect(wide).toMatch(/\.col-results \{[^}]*grid-row: 2 \/ span 3/);
+  });
+});

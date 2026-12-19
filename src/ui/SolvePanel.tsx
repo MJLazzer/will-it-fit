@@ -22,7 +22,13 @@ interface Props {
 function LockedItems({ inputs, data, lang, onChange }: Props) {
   return (
     <div className="locked-items">
-      <h3 id="locked-title">{t('lockedTitle', lang)}</h3>
+      <h2 id="locked-title" className="locked-title">
+        <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" />
+          <path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+        {t('lockedTitle', lang)}
+      </h2>
       <p className="hint">{t('lockedHint', lang)}</p>
       <ItemPicker inputs={inputs} data={data} lang={lang} onChange={onChange} />
     </div>
@@ -100,7 +106,7 @@ export function SolvePanel(props: Props) {
   return (
     <>
       <ControlBar inputs={inputs} data={data} lang={lang} onChange={onChange} onSolve={() => start()} running={running} blocker={blocker} barRef={bar} />
-      <section className="panel col-settings col-locks">
+      <section className="panel col-settings col-locks" aria-labelledby="locked-title">
         <LockedItems {...props} />
       </section>
       <div className="col-results" ref={resultsCol}>
