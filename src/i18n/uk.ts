@@ -158,6 +158,8 @@ export const uk: Record<keyof typeof en, string> = {
   posOffHand: 'Друга рука',
   catalystBadge: '→ Каталізатор',
   craftedBadge: 'Крафт',
+  pastSeasonBadge: 'Минулий сезон',
+  tipPastSeason: 'З минулого сезону: варто замінити.',
   craftedLabel: 'крафт',
   craftWith: 'Крафт з {a} / {b}',
   addedSocket: 'доданий сокет',

@@ -110,6 +110,7 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
     const isTier = !!it.itemSetId && tierSetIds.has(it.itemSetId);
     let sources = isTier ? tokenSources.get(it.id) ?? [] : seasonSources(it);
     if (it.inventoryType === undefined) continue; // tokens
+    let pastSeason = false;
     // Season items with no plannable source are still kept (sources: []) so a SimC export that wears them, or redirects
     // its stats to them (redirected_base_stats), can be read: catalyst off-pieces (catalyst instance, no item set) and
     // drops from skipped encounters (raid trash with random stats).
@@ -120,6 +121,7 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
       if (!offpiece && !skippedEnc && !legacy) continue;
       const lastSeason = legacy || !!it.sources?.some((s) => rules.get(s.instanceId)?.exportOnly);
       if (offpiece) report.exportOnly.catalystOffpiece++; else if (lastSeason) report.exportOnly.lastSeasonDungeon++; else report.exportOnly.skippedEncounter++;
+      pastSeason = !offpiece && lastSeason;
     }
     if (it.cosmetic) { skip('cosmetic', it); continue; }
     const slot = slotOf(it);
@@ -176,6 +178,7 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
       sources, crafted, specIds,
       mainHandOnly: it.inventoryType === INVTYPE_WEAPONMAINHAND,
       ...(randomAlloc ? { randomAlloc } : {}),
+      ...(pastSeason ? { pastSeason: true as const } : {}),
     });
   }
   items.sort((a, b) => a.id - b.id);

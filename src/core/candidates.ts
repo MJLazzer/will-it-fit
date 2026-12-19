@@ -82,6 +82,7 @@ function build(data: SeasonData, spec: SpecDef, b: Built, baseId: string, ilvl: 
     catalyzed: false, isTier: item.tierSetId !== null, uniqueGroup: item.uniqueGroup, embellished: b.embellished,
     ...socketInfo(data, b.slot, b.sockets), sourceLabel, sourceKind, weaponType: item.weaponType, mainHandOnly: item.mainHandOnly,
     ...(pair ? { craftedStats: pair } : {}),
+    ...(item.pastSeason ? { pastSeason: true } : {}),
   };
   if (candidateGroups(c, spec).length === 0) return [];
   const out = [c];

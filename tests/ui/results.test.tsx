@@ -373,3 +373,13 @@ describe('past-season items', () => {
     expect(screen.getByRole('list', { name: 'Пропущені предмети' }).textContent).toBe('Odd Ring — невідомий рівень предмета');
   });
 });
+
+describe('past-season pick', () => {
+  it('has a "Past season" badge', () => {
+    const r = result({ picks: { ...result().picks, finger2: pick(cand('b:3', 'finger', {}, { name: 'Platinum Star Band', pastSeason: true, sourceKind: 'bag' })) } });
+    render(<Results result={r} inputs={inp({ mode: 'bag' })} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    const row = screen.getAllByTestId('pick-row').find((tr) => tr.textContent!.includes('Platinum Star Band'))!;
+    expect(within(row).getByText('Past season')).toBeTruthy();
+    expect(screen.getAllByText('Past season')).toHaveLength(1);
+  });
+});

@@ -120,3 +120,13 @@ describe('worn item quality', () => {
     expect(at(compareGear(profile([worn('head', 9, 282)]), result({}), d, 'wishlist'), 'head').now!.quality).toBe(3);
   });
 });
+
+describe('past-season items on the dolls', () => {
+  it('a worn past-season item and a picked one are marked', () => {
+    const d = { ...data, items: [...data.items, def(9, 'Old Ring', 'finger', { pastSeason: true })] } as SeasonData;
+    const rows = compareGear(profile([worn('finger1', 9, 266)]), result({ finger1: w('b:0', 9, 'finger', 266, { pastSeason: true }), finger2: w('w:2', 2, 'finger', 300) }), d, 'bag');
+    expect(at(rows, 'finger1').now?.pastSeason).toBe(true);
+    expect(at(rows, 'finger1').next?.pastSeason).toBe(true);
+    expect(at(rows, 'finger2').next?.pastSeason).toBe(false);
+  });
+});

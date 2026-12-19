@@ -17,7 +17,9 @@ const WEAPONS: Position[] = ['main_hand', 'off_hand'];
 
 interface Props { profile: SimcProfile | null; result: SolveResult; data: SeasonData; mode: Inputs['mode']; lang: Lang; equippedAvg: number | null; }
 
-const cellText = (c: CompareCell | null, lang: Lang) => (c ? `${c.name} ${c.ilvl}${c.craftedItem ? `, ${t('craftedLabel', lang)}` : ''}` : t('emptySlot', lang));
+const cellText = (c: CompareCell | null, lang: Lang) => (c
+  ? `${c.name} ${c.ilvl}${c.craftedItem ? `, ${t('craftedLabel', lang)}` : ''}${c.pastSeason ? `, ${t('pastSeasonBadge', lang)}` : ''}`
+  : t('emptySlot', lang));
 
 function Cell({ row, side, compared, lang }: { row: SlotCompare; side: 'now' | 'next'; compared: boolean; lang: Lang }) {
   const tipId = useId();
@@ -35,13 +37,14 @@ function Cell({ row, side, compared, lang }: { row: SlotCompare; side: 'now' | '
   const c = row[side];
   const changed = compared && row.status !== 'keep';
   const mark = side === 'next' && changed ? MARK[row.status] : '';
-  const cls = ['cell', mark, side === 'now' && changed ? 'dim' : ''].filter(Boolean).join(' ');
+  const cls = ['cell', mark, side === 'now' && changed ? 'dim' : '', c?.pastSeason ? 'old' : ''].filter(Boolean).join(' ');
   const slot = t(POS_KEY[row.pos], lang);
   const body = (
     <>
       {c ? <ItemIcon icon={c.icon} quality={c.quality} /> : <span className="item-icon placeholder empty" aria-hidden="true" />}
       {c && <span className="il" aria-hidden="true">{c.ilvl}</span>}
       {c?.craftedItem && <span className="craft-mark" aria-hidden="true" title={t('craftedBadge', lang)}>⚒</span>}
+      {c?.pastSeason && <span className="old-mark" aria-hidden="true" title={t('pastSeasonBadge', lang)}>⌛</span>}
       {mark && <span className="dot" aria-hidden="true" />}
     </>
   );
@@ -116,6 +119,7 @@ export function GearCompare({ profile, result, data, mode, lang, equippedAvg }: 
         <p className="doll-legend" aria-hidden="true">
           <span><i className="dot rep" />{t('statusReplace', lang)}</span><span><i className="dot upg" />{t('statusUpgrade', lang)}</span>
           <span><i className="dot cat" />{t('statusCatalyse', lang)}</span><span><i className="dot none" />{t('statusKeep', lang)}</span>
+          {rows.some((r) => r.now?.pastSeason || r.next?.pastSeason) && <span><i className="old-key">⌛</i>{t('pastSeasonBadge', lang)}</span>}
         </p>
       ) : <p className="field-hint">{t('compareHint', lang)}</p>}
     </div>

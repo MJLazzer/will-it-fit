@@ -109,6 +109,7 @@ function PickRow({ pos, pk, locks, lang, onChange }: { pos: Position; pk: Pick; 
           <div className="item-text">
             <span className="item-name" style={{ color: qualityText(c.quality) }}>{c.name}</span>
             {c.catalyzed && <> <span className="badge">{t('catalystBadge', lang)}</span></>}
+            {c.pastSeason && <> <span className="badge old" title={t('tipPastSeason', lang)}>{t('pastSeasonBadge', lang)}</span></>}
             {c.craftedStats && (
               <small className="field-hint craft">{tf('craftWith', lang, { a: t(STAT_KEY[c.craftedStats[0]], lang), b: t(STAT_KEY[c.craftedStats[1]], lang) })}</small>
             )}

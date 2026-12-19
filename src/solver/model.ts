@@ -29,6 +29,8 @@ export interface Candidate {
   sockets: number; canAddSocket: boolean; sourceLabel: string; craftedStats?: [Stat, Stat];
   /** Where it comes from: the data source's kind, 'vault' (Great Vault level) or 'bag' (SimC export). */
   sourceKind?: SourceKind;
+  /** The item is from a past season (an export carries it): marked in the results. */
+  pastSeason?: boolean;
   weaponType: string | null;
   /** One-hander that only fits the main hand. */
   mainHandOnly: boolean;

@@ -84,6 +84,7 @@ export function validateSeasonData(d: unknown): ValidationResult {
     if (it.randomAlloc !== undefined && !(Array.isArray(it.randomAlloc) && it.randomAlloc.length === 2 && it.randomAlloc.every((a) => isInt(a) && a > 0))) err(`${w}: bad randomAlloc`);
     // An empty list is allowed: export-only items (catalyst off-pieces, random-stat drops) are never wishlist candidates.
     const srcs = arr(it.sources, `${w}.sources`);
+    if (it.pastSeason !== undefined && (it.pastSeason !== true || srcs.length > 0)) err(`${w}: pastSeason must be true and have no sources`);
     if (it.randomAlloc !== undefined && srcs.length > 0) err(`${w}: randomAlloc item must have no sources (its stats are not plannable)`);
     for (const s of srcs) {
       if (!isObj(s)) { err(`${w}: source not an object`); continue; }

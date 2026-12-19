@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { ItemTooltip } from '../../src/ui/ItemTooltip';
 
-const cell = { name: 'Helm', icon: '', quality: 4, ilvl: 289, rating: null, total: null, gems: [], enchant: null, source: null, crafted: null, tier: false, catalyzed: false, craftedItem: false };
+const cell = { name: 'Helm', icon: '', quality: 4, ilvl: 289, rating: null, total: null, gems: [], enchant: null, source: null, crafted: null, tier: false, catalyzed: false, craftedItem: false, pastSeason: false };
 const rect = (left: number, width: number) => ({ left, right: left + width, width, top: 0, bottom: 100, height: 100, x: left, y: 0, toJSON: () => ({}) });
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -34,5 +34,12 @@ describe('ItemTooltip stays inside the screen', () => {
     const { getByRole } = render(<ItemTooltip id="t" cell={cell} slot="Head" lang="en" />);
     expect(getByRole('tooltip').style.left).toBe('-279px');
     expect(getByRole('tooltip').style.right).toBe('auto');
+  });
+});
+
+describe('past-season item', () => {
+  it('the tooltip says it is from a past season', () => {
+    const { getByText } = render(<ItemTooltip id="t" cell={{ ...cell, pastSeason: true }} slot="Head" lang="uk" />);
+    expect(getByText('⌛ З минулого сезону: варто замінити.')).toBeTruthy();
   });
 });

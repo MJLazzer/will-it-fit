@@ -156,6 +156,8 @@ export const en = {
   posOffHand: 'Off hand',
   catalystBadge: '→ Catalyst',
   craftedBadge: 'Crafted',
+  pastSeasonBadge: 'Past season',
+  tipPastSeason: 'From a past season: worth replacing.',
   craftedLabel: 'crafted',
   craftWith: 'Craft with {a} / {b}',
   addedSocket: 'added socket',
