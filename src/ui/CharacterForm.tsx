@@ -3,6 +3,7 @@ import { decodeLoadout, LoadoutError } from '../core/talents';
 import { t, tf, type Key } from '../i18n';
 import type { Stat } from '../core/types';
 import { BagImport } from './BagImport';
+import { RioImport } from './RioImport';
 import type { FormProps } from './TargetsForm';
 
 const STAT_KEY: Record<Stat, Key> = { crit: 'statCrit', haste: 'statHaste', mastery: 'statMastery', vers: 'statVers' };
@@ -64,6 +65,7 @@ export function CharacterForm(props: FormProps) {
   return (
     <section className="panel" aria-labelledby="character-title">
       <h2 id="character-title">{t('characterTitle', lang)}</h2>
+      <RioImport {...props} />
       <div className="field-pair">
       <div className="field">
         <label htmlFor={specId}>{t('spec', lang)}</label>

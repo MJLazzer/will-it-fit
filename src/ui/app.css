@@ -153,6 +153,12 @@ small.craft { display: block; }
 
 /* folded talents + SimC */
 .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+/* Raider.IO import: the link field and its Load button on one line, set apart from spec and race below. */
+.rio-import { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.rio-row { display: flex; gap: 8px; }
+.rio-row input { flex: 1; min-width: 0; }
+.rio-row button { flex: none; border-color: var(--accent); color: var(--accent-text); }
+.rio-import a { color: var(--accent-text); }
 .field-pair .field { margin-bottom: 4px; }
 .pair-hint { display: block; margin-bottom: 10px; }
 details.more { margin-top: 4px; border-top: 1px solid var(--line); padding-top: 10px; }

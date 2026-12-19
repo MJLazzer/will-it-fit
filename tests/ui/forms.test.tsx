@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs';
 import { CharacterForm } from '../../src/ui/CharacterForm';
 import { TargetsForm } from '../../src/ui/TargetsForm';
 import { OptionsForm } from '../../src/ui/OptionsForm';
+import { RioImport } from '../../src/ui/RioImport';
+import { rioToSimc } from '../../src/core/raiderio';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
 import type { SeasonData } from '../../src/core/types';
 
@@ -353,5 +355,57 @@ describe('CharacterForm: talents and SimC fold away', () => {
   it('open when a loadout is already given', () => {
     const { container } = render(<CharacterForm inputs={inp({ loadout: 'abc' })} data={data} lang="en" onChange={vi.fn()} />);
     expect((container.querySelector('details.more') as HTMLDetailsElement).open).toBe(true);
+  });
+});
+
+describe('RioImport: load a character from Raider.IO', () => {
+  const rogue = JSON.parse(readFileSync('tests/fixtures/raiderio/subtlety-rogue.json', 'utf8'));
+  const reply = (status: number, body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+  const load = async (link: string, fetchFn: typeof fetch, start: Partial<Inputs> = {}) => {
+    const onChange = vi.fn();
+    render(<RioImport inputs={inp(start)} data={real} lang="en" onChange={onChange} fetchFn={fetchFn} />);
+    fireEvent.change(screen.getByLabelText('Load from Raider.IO'), { target: { value: link } });
+    fireEvent.click(screen.getByRole('button', { name: 'Load' }));
+    return onChange;
+  };
+
+  it('fills spec, race, talents and the worn gear, and says what it loaded', async () => {
+    const onChange = await load('https://raider.io/characters/eu/test-realm/Testchar', reply(200, rogue));
+    expect(await screen.findByRole('status')).toHaveProperty('textContent', expect.stringMatching(/Loaded Testchar: Rogue Subtlety, 16 equipped items, gear as of 19 Dec 2026/));
+    const next = onChange.mock.calls[0][0] as Inputs;
+    expect(real.specs.find((s) => s.id === next.specId)?.name).toBe('Subtlety');
+    expect(next.raceId).toBe('dwarf');
+    expect(next.loadout).toBe(rogue.talentLoadout.loadout_text);
+    expect(next.simcText).toMatch(/^# raider\.io: eu\/test-realm\/Testchar$/m);
+    expect(screen.getByRole('link', { name: 'Raider.IO page' }).getAttribute('href')).toBe('https://raider.io/characters/eu/test-realm/Testchar');
+  });
+
+  it('starts with the character loaded last', () => {
+    render(<RioImport inputs={inp({ simcText: rioToSimc(rogue, { region: 'eu', realm: 'test-realm', name: 'Testchar' }) })} data={real} lang="en" onChange={vi.fn()} />);
+    expect((screen.getByLabelText('Load from Raider.IO') as HTMLInputElement).value).toBe('https://raider.io/characters/eu/test-realm/Testchar');
+  });
+
+  it('says what is wrong and changes nothing: bad link, unknown character, no connection', async () => {
+    const none = vi.fn() as unknown as typeof fetch;
+    expect(await load('Testchar', none)).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toMatch(/Paste a Raider.IO character link/);
+    expect(none).not.toHaveBeenCalled();
+    cleanup();
+    expect(await load('eu/test-realm/Nobody', reply(400, { message: 'Could not find requested character' }))).not.toHaveBeenCalled();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/does not know this character/);
+    cleanup();
+    const down = vi.fn(async () => { throw new TypeError('Failed to fetch'); }) as unknown as typeof fetch;
+    expect(await load('eu/test-realm/Testchar', down)).not.toHaveBeenCalled();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Could not reach Raider.IO/);
+  });
+
+  it('in bag mode warns that Raider.IO has no bags', async () => {
+    await load('eu/test-realm/Testchar', reply(200, rogue), { mode: 'bag' });
+    expect((await screen.findByRole('status')).textContent).toMatch(/not bags or bank/);
+  });
+
+  it('sits at the top of the Character panel, in Ukrainian too', () => {
+    render(<CharacterForm inputs={inp()} data={real} lang="uk" onChange={vi.fn()} />);
+    expect(screen.getByLabelText('Завантажити з Raider.IO')).toBeTruthy();
   });
 });

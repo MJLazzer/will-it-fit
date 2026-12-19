@@ -1,0 +1,79 @@
+import { useId, useState, type FormEvent } from 'react';
+import { fetchRioProfile, parseRioLink, rioPageUrl, rioRefFromSimc, rioToSimc, RioError, type RioCharacterRef } from '../core/raiderio';
+import { parseSimc } from '../core/simc';
+import { t, tf, type Key, type Lang } from '../i18n';
+import { findRaceFor, findSpecFor, locksAfterSimcChange } from './derive';
+import type { FormProps } from './TargetsForm';
+
+const ERROR_KEY: Record<RioError['code'], Key> = { bad_input: 'rioBadInput', not_found: 'rioNotFound', no_gear: 'rioNoGear', network: 'rioNetwork' };
+
+const shownDate = (iso: string | undefined, lang: Lang) => {
+  const d = iso ? new Date(iso) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+};
+
+/**
+ * Loads a character from Raider.IO: its worn gear and talents become a SimC-style text in `simcText`, so the rest of the
+ * page treats it like a pasted export. The field starts with the character loaded last.
+ */
+export function RioImport({ inputs, data, lang, onChange, fetchFn }: FormProps & { fetchFn?: typeof fetch }) {
+  const id = useId();
+  const loaded = rioRefFromSimc(inputs.simcText);
+  const [text, setText] = useState(loaded ? rioPageUrl(loaded) : '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<string | null>(null);
+  const [shownRef, setShownRef] = useState<RioCharacterRef | null>(loaded);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSummary(null);
+    const ref = parseRioLink(text);
+    if (!ref) { setError(t('rioBadInput', lang)); return; }
+    setBusy(true);
+    try {
+      const p = await fetchRioProfile(ref, fetchFn);
+      const simc = rioToSimc(p, ref);
+      const profile = parseSimc(simc);
+      const spec = findSpecFor(data, profile);
+      if (!spec) { setError(tf('simcUnknownSpec', lang, { class: p.class, spec: p.active_spec_name })); return; }
+      const race = findRaceFor(data, profile.race);
+      setShownRef(ref);
+      setSummary(tf('rioLoaded', lang, { name: p.name, class: spec.className, spec: spec.name, equipped: profile.equipped.length, date: shownDate(p.gear?.updated_at, lang) })
+        + (race ? '' : ' ' + tf('simcUnknownRace', lang, { race: p.race })));
+      onChange({
+        ...inputs,
+        simcText: simc,
+        locked: locksAfterSimcChange(inputs.locked, inputs.simcText, simc),
+        specId: spec.id,
+        raceId: race ? race.id : inputs.raceId,
+        loadout: profile.talents,
+      });
+    } catch (err) {
+      setError(t(err instanceof RioError ? ERROR_KEY[err.code] : 'rioNetwork', lang));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="field rio-import" onSubmit={submit} aria-busy={busy}>
+      <label htmlFor={id}>{t('rioLabel', lang)}</label>
+      <div className="rio-row">
+        <input id={id} type="text" inputMode="url" autoComplete="off" spellCheck={false} value={text} placeholder={t('rioPlaceholder', lang)}
+          aria-invalid={error ? true : undefined} aria-describedby={`${id}-hint`} onChange={(e) => setText(e.target.value)} />
+        <button type="submit" className="small" disabled={busy || text.trim() === ''}>{t(busy ? 'rioLoading' : 'rioLoad', lang)}</button>
+      </div>
+      {!error && !summary && <small id={`${id}-hint`} className="field-hint">{t('rioHint', lang)}</small>}
+      {error && <small id={`${id}-hint`} className="field-error" role="alert">{error}</small>}
+      {summary && (
+        <small id={`${id}-hint`} className="field-hint" role="status">
+          {summary}{' '}
+          {shownRef && <a href={rioPageUrl(shownRef)} target="_blank" rel="noopener noreferrer">{t('rioOpen', lang)}</a>}
+          <br />{t(inputs.mode === 'bag' ? 'rioNoBags' : 'rioAccuracy', lang)}
+        </small>
+      )}
+    </form>
+  );
+}
