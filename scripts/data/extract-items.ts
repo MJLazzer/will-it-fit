@@ -3,6 +3,7 @@ import type { ArmorType, CatalystDef, ItemDef, ItemSource, PrimaryStat, Slot, St
 import type { RbInstance, RbItem } from './sources/raidbots';
 import type { SimcData } from './sources/simc';
 import { ITEM_MOD_STAT } from './spell-stats';
+import { PREVIOUS_SEASON_LEGACY_DUNGEON_ITEMS } from './legacy-dungeon-items';
 import {
   CATALYST_INSTANCE, CATALYST_OFFPIECE_SLOTS, CATALYST_TIER_SLOTS, EMBELLISH_LIMIT_CATEGORY, HELD_TYPE, SHIELD_TYPE,
   SOURCES, SPECS, WEAPON_SUBCLASS, type SourceRule,
@@ -58,6 +59,7 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
   const encName = new Map<number, string>();
   for (const i of instances) for (const e of i.encounters ?? []) if (e.id > 0) encName.set(e.id, e.name);
   const rules = new Map(SOURCES.map((r) => [r.instanceId, r]));
+  const legacyDungeonItems = new Set(Object.values(PREVIOUS_SEASON_LEGACY_DUNGEON_ITEMS).flat());
   const simcItems = simc.items();
 
   // Tier pieces are catalyst items with an item set; tokens (no inventory type) drop them from raid bosses.
@@ -114,8 +116,9 @@ export function extractItems(simc: SimcData, rbItems: RbItem[], instances: RbIns
     if (!sources.length) {
       const offpiece = !isTier && !!it.sources?.some((s) => s.instanceId === CATALYST_INSTANCE);
       const skippedEnc = !!it.sources?.some((s) => rules.has(s.instanceId));
-      if (!offpiece && !skippedEnc) continue;
-      const lastSeason = !!it.sources?.some((s) => rules.get(s.instanceId)?.exportOnly);
+      const legacy = legacyDungeonItems.has(it.id);
+      if (!offpiece && !skippedEnc && !legacy) continue;
+      const lastSeason = legacy || !!it.sources?.some((s) => rules.get(s.instanceId)?.exportOnly);
       if (offpiece) report.exportOnly.catalystOffpiece++; else if (lastSeason) report.exportOnly.lastSeasonDungeon++; else report.exportOnly.skippedEncounter++;
     }
     if (it.cosmetic) { skip('cosmetic', it); continue; }

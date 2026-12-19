@@ -218,12 +218,15 @@ as "skipped"); bag mode and the current-% panel use them. The build prints their
   e.g. Pauldrons of the Forgotten Sacrifice 271444 (`item_data.inc`: ITEM_MOD 24 alloc 4662, 25 alloc 2338, plus Bound
   Serpent's Jade Eye 271638, a neck).
 - every drop of the previous season (raids, Season 1 Raids, world bosses, Season 1 catalyst = its tier, delves, prey,
-  PvP) and last season's Mythic+ dungeons: 918 items. Players still wear these early in a season; without them the
+  PvP), last season's Mythic+ dungeons, and the loot of the previous season's legacy Mythic+ dungeons (Algeth'ar
+  Academy, Pit of Saron, Skyreach, Seat of the Triumvirate), which Raidbots lists without a source: their ids are in
+  `scripts/data/legacy-dungeon-items.ts`, from each dungeon's Wowhead "Drops" tab. 1102 items in all. Players still wear these early in a season; without them the
   "now" stats and bag mode of a character in last season's gear break (empty slots, "no valid set").
 
 **Each new season** (Midnight S3 in February): in `SOURCES`, replace the previous-season block with the season that just
 ended (its raid instances, "Season N Raids", catalyst, delves, prey, PvP; ids from Raidbots `instances.json`), all with
-`exportOnly: true`, and drop the one before it. Items from older seasons stay unknown on purpose: the site lists them as
+`exportOnly: true`, and drop the one before it. Replace `legacy-dungeon-items.ts` with the legacy dungeons of the season
+that just ended (before Raidbots drops their sources, or from Wowhead as now). Items from older seasons stay unknown on purpose: the site lists them as
 "items from past seasons are not counted".
 
 ## Golden check (Task 11)
