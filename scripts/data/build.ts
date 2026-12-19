@@ -14,7 +14,7 @@ import { extractDr, extractRatingPerPct, extractScaling, maxLevelOf } from './ex
 import { extractCraftedStatBonuses, extractItems } from './extract-items';
 import { extractRaces, extractSpecs, extractTalentLayout, type CharacterReport } from './extract-character';
 import { extractBuffs, extractEnchants, extractGems } from './extract-consumables';
-import { fetchWeaponMeta } from './extract-meta';
+import { fetchMeta } from './extract-meta';
 import { cachedText } from './sources/cache';
 import { ILVL_RANGE, SEASON_ID, SEASON_START, SIMC_BRANCH, SOCKET_ADDABLE_SLOTS, TRACKS, CATALYST_CURRENCY_ID } from './season-config';
 
@@ -35,17 +35,22 @@ async function main() {
   const races = extractRaces(simc);
   const { buffs, notes: buffNotes } = extractBuffs(simc, maxLevel);
 
-  // Weapon meta per spec: mythicstats.com, murlok.io as the fallback. A spec whose pages fail keeps the game rules.
+  // Weapon and trinket meta per spec: mythicstats.com, murlok.io as the fallback. A spec whose pages fail keeps the game rules.
   const today = new Date().toISOString().slice(0, 10);
   const metaBy = { mythicstats: 0, murlok: 0 };
+  const trinketBy = { mythicstats: 0, murlok: 0 };
   const noMeta: string[] = [];
+  const noTrinkets: string[] = [];
   for (const s of specs) {
     const get = (url: string) => cachedText(`meta/${url.replace(/^https:\/\//, '').replace(/[^a-z0-9.-]+/gi, '_')}.html`, url);
-    const m = await fetchWeaponMeta(s, items, get, today);
-    if (m) { s.weaponMeta = m; metaBy[m.source]++; } else noMeta.push(`${s.name} ${s.className}`);
+    const { weapon, trinkets } = await fetchMeta(s, items, get, today);
+    if (weapon) { s.weaponMeta = weapon; metaBy[weapon.source]++; } else noMeta.push(`${s.name} ${s.className}`);
+    if (trinkets) { s.trinketMeta = trinkets; trinketBy[trinkets.source]++; } else noTrinkets.push(`${s.name} ${s.className}`);
   }
   console.log(`  weapon meta: ${metaBy.mythicstats + metaBy.murlok}/${specs.length} specs (mythicstats ${metaBy.mythicstats}, murlok ${metaBy.murlok})`);
+  console.log(`  trinket meta: ${trinketBy.mythicstats + trinketBy.murlok}/${specs.length} specs (mythicstats ${trinketBy.mythicstats}, murlok ${trinketBy.murlok})`);
   if (noMeta.length) console.warn(`  WARNING: no weapon meta (game rules only) for ${noMeta.join(', ')}`);
+  if (noTrinkets.length) console.warn(`  WARNING: no trinket meta (any trinket) for ${noTrinkets.join(', ')}`);
 
   const data: SeasonData = {
     meta: { season: SEASON_ID, seasonStart: SEASON_START, patch: simc.wowVersion, generatedAt: new Date().toISOString(), maxLevel },

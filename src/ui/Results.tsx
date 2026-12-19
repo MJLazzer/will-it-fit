@@ -2,7 +2,8 @@ import { GearCompare } from './GearCompare';
 import { devClass, devText, fmtDev, HIT_PP } from './deviation';
 import type { SimcProfile } from '../core/simc';
 import { lockMatches } from '../solver/locks';
-import { STATS, type Position, type SeasonData, type Stat, type StatVector } from '../core/types';
+import { STATS, type Position, type SeasonData, type SpecDef, type Stat, type StatVector } from '../core/types';
+import { TRINKET_MIN_SHARE } from '../core/trinketMeta';
 import type { RatingIgnoredReason } from '../core/candidates';
 import { POSITIONS, groupOf, type Candidate, type Pick, type SolveResult, type SourceKind } from '../solver/model';
 import { t, tf, type Key, type Lang } from '../i18n';
@@ -127,11 +128,44 @@ function PickRow({ pos, pk, locks, lang, onChange }: { pos: Position; pk: Pick; 
   );
 }
 
+/** Healer specs: Liquid Armory does not rank their trinkets, QE Live does. */
+const HEALERS = new Set([65, 105, 256, 257, 264, 270, 1468]);
+
+/** Where to compare trinkets: QE Live for healers, else Liquid Armory's page of the spec. */
+export function trinketRankingUrl(spec: { id: number; className: string; name: string }): string {
+  if (HEALERS.has(spec.id)) return 'https://www.questionablyepic.com/live/trinkets';
+  return `https://liquidarmory.com/trinket-tracker?${new URLSearchParams({ wowClass: spec.className, wowSpec: spec.name })}`;
+}
+
+/** Right under the summary: trinkets weigh a lot; which ones the set wears and why; where to compare them. */
+function TrinketNote({ result, spec, locked, lang }: { result: SolveResult; spec: SpecDef; locked: Partial<Record<Position, string>>; lang: Lang }) {
+  const trinkets = (['trinket1', 'trinket2'] as const).filter((p) => result.picks[p]);
+  if (trinkets.length === 0) return null;
+  const meta = spec.trinketMeta;
+  // Say "these are the meta ones" only when they are: each pick is in the meta or locked by the player.
+  const fromMeta = !!meta && trinkets.every((p) => (meta.shares[result.picks[p]!.candidate.itemId] ?? 0) >= TRINKET_MIN_SHARE - 1e-9 || locked[p] !== undefined);
+  return (
+    <p className="banner info trinket-note" role="note" data-testid="trinket-note">
+      <svg className="banner-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
+        <path d="M12 7v6M12 16.5v.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+      <span>
+      <strong>{t('trinketNote', lang)}</strong>{' '}
+      {fromMeta && <>{tf('trinketMetaNote', lang, { source: meta!.source === 'mythicstats' ? 'mythicstats.com' : 'murlok.io', date: meta!.date })}{' '}</>}
+      {t('trinketLockNote', lang)}{' '}
+      <a href={trinketRankingUrl(spec)} target="_blank" rel="noopener noreferrer">{tf('trinketRanking', lang, { spec: `${spec.name} ${spec.className}` })}</a>
+      </span>
+    </p>
+  );
+}
+
 export function Results({ result, inputs, locked, lang, onChange, ignored, equippedAvgIlvl, data, profile = null, before = null }: ResultsProps) {
   const rows = POSITIONS.flatMap((pos) => { const pk = result.picks[pos]; return pk ? [{ pos, pk }] : []; });
   const hasSet = rows.length > 0;
   const weaker = hasSet && equippedAvgIlvl !== null && result.avgIlvl < equippedAvgIlvl - 1e-9;
-  const weaponMeta = data?.specs.find((s) => s.id === inputs.specId)?.weaponMeta;
+  const spec = data?.specs.find((s) => s.id === inputs.specId);
+  const weaponMeta = spec?.weaponMeta;
   return (
     <section className="panel results" aria-labelledby="results-title">
       <h2 id="results-title">{t('resultsTitle', lang)}</h2>
@@ -147,6 +181,7 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
       {hasSet && (
         <>
           <Summary result={result} inputs={inputs} lang={lang} />
+          {spec?.className && <TrinketNote result={result} spec={spec} locked={locked} lang={lang} />}
           <div className={`result-top${profile ? ' compared' : ''}`}>
             {data && <GearCompare profile={profile} result={result} data={data} mode={inputs.mode} lang={lang} equippedAvg={equippedAvgIlvl} />}
             <StatBars values={result.percents[inputs.column]} targets={inputs.targets} before={before} deviation={result.deviation} lang={lang} />

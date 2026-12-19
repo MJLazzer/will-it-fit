@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { parseMythicstats, parseMurlok, weaponMetaFrom, type MetaRows } from '../../scripts/data/extract-meta';
+import { fetchMeta, parseMythicstats, parseMurlok, trinketMetaFrom, weaponMetaFrom, type MetaRows } from '../../scripts/data/extract-meta';
 import type { ItemDef, SeasonData } from '../../src/core/types';
 
 const fixture = (name: string) => readFileSync(`tests/fixtures/meta/${name}`, 'utf8');
@@ -46,7 +46,7 @@ describe('weaponMetaFrom', () => {
       { id: 1, slot: 'two_hand', weaponType: 'sword_2h' }, { id: 2, slot: 'main_hand', weaponType: 'sword_1h' },
       { id: 3, slot: 'off_hand', weaponType: 'held_in_off_hand' }, { id: 4, slot: 'off_hand', weaponType: 'shield' },
     ] as ItemDef[];
-    const rows: MetaRows = { mainHand: [{ id: 1, weight: 30 }, { id: 2, weight: 10 }, { id: 99, weight: 50 }], offHand: [{ id: 3, weight: 10 }, { id: 4, weight: 30 }] };
+    const rows: MetaRows = { mainHand: [{ id: 1, weight: 30 }, { id: 2, weight: 10 }, { id: 99, weight: 50 }], offHand: [{ id: 3, weight: 10 }, { id: 4, weight: 30 }], trinkets: [] };
     const m = weaponMetaFrom(rows, items, false, 'murlok', 'd')!;
     expect(m.mainHand).toEqual({ two_hand: 0.75, one_hand: 0.25 });
     expect(m.offHand.held).toBeCloseTo(0.0625, 9);
@@ -54,22 +54,22 @@ describe('weaponMetaFrom', () => {
   });
   it("Titan's Grip: a two-hander in the off-hand row is a weapon", () => {
     const items = [{ id: 1, slot: 'two_hand', weaponType: 'axe_2h' }, { id: 2, slot: 'two_hand', weaponType: 'sword_2h' }] as ItemDef[];
-    const m = weaponMetaFrom({ mainHand: [{ id: 1, weight: 1 }], offHand: [{ id: 2, weight: 1 }] }, items, true, 'mythicstats', 'd')!;
+    const m = weaponMetaFrom({ mainHand: [{ id: 1, weight: 1 }], offHand: [{ id: 2, weight: 1 }], trinkets: [] }, items, true, 'mythicstats', 'd')!;
     expect(m.mainHand).toEqual({ two_hand: 1 });
     expect(m.offHand).toEqual({ weapon: 1 });
   });
   it('a 1% off-hand row of a two-hander spec stays 1%, not 100%', () => {
     const items = [{ id: 1, slot: 'two_hand', weaponType: 'staff' }, { id: 2, slot: 'main_hand', weaponType: 'fist' }] as ItemDef[];
-    const m = weaponMetaFrom({ mainHand: [{ id: 1, weight: 0.99 }, { id: 2, weight: 0.01 }], offHand: [{ id: 2, weight: 1 }] }, items, false, 'mythicstats', 'd')!;
+    const m = weaponMetaFrom({ mainHand: [{ id: 1, weight: 0.99 }, { id: 2, weight: 0.01 }], offHand: [{ id: 2, weight: 1 }], trinkets: [] }, items, false, 'mythicstats', 'd')!;
     expect(m.offHand.weapon).toBeCloseTo(0.01, 6);
   });
   it('a one-hander in the off-hand row is a weapon (dual wield)', () => {
     const items = [{ id: 1, slot: 'main_hand', weaponType: 'dagger' }] as ItemDef[];
-    const m = weaponMetaFrom({ mainHand: [{ id: 1, weight: 1 }], offHand: [{ id: 1, weight: 1 }] }, items, false, 'mythicstats', 'd')!;
+    const m = weaponMetaFrom({ mainHand: [{ id: 1, weight: 1 }], offHand: [{ id: 1, weight: 1 }], trinkets: [] }, items, false, 'mythicstats', 'd')!;
     expect(m.offHand).toEqual({ weapon: 1 });
   });
   it('null when no row matches a known item', () => {
-    expect(weaponMetaFrom({ mainHand: [{ id: 99, weight: 1 }], offHand: [] }, [], false, 'mythicstats', 'd')).toBeNull();
+    expect(weaponMetaFrom({ mainHand: [{ id: 99, weight: 1 }], offHand: [], trinkets: [] }, [], false, 'mythicstats', 'd')).toBeNull();
   });
 });
 
@@ -90,5 +90,45 @@ describe('fetchWeaponMeta', () => {
     expect((await fetchWeaponMeta(holy, data.items, async (url) => (url.includes('mythicstats') ? fail() : mu), 'd'))!.source).toBe('murlok');
     expect((await fetchWeaponMeta(holy, data.items, async (url) => (url.includes('mythicstats') ? '<html></html>' : mu), 'd'))!.source).toBe('murlok');
     expect(await fetchWeaponMeta(holy, data.items, fail, 'd')).toBeNull();
+  });
+});
+
+describe('trinket meta', () => {
+  it('mythicstats: the trinket box gives each trinket its share of players', () => {
+    const rows = parseMythicstats(fixture('mythicstats-holy-paladin-trinkets.html'))!;
+    expect(rows.trinkets.slice(0, 3)).toEqual([{ id: 270171, weight: 0.924 }, { id: 270162, weight: 0.785 }, { id: 250255, weight: 0.22 }]);
+    const m = trinketMetaFrom(rows, data.items, 'mythicstats', '2026-12-19')!;
+    expect(m).toMatchObject({ source: 'mythicstats', date: '2026-12-19' });
+    expect(m.shares[270171]).toBeCloseTo(0.924, 6);
+    expect(m.shares[270162]).toBeCloseTo(0.785, 6);
+  });
+
+  it('murlok: player counts become shares of players (each wears two trinkets)', () => {
+    const rows = parseMurlok(fixture('murlok-holy-paladin-trinkets.html'))!;
+    expect(rows.trinkets[0]).toEqual({ id: 270162, weight: 47 });
+    const players = rows.trinkets.reduce((s, r) => s + r.weight, 0) / 2;
+    const m = trinketMetaFrom(rows, data.items, 'murlok', 'd')!;
+    expect(m.shares[270162]).toBeCloseTo(47 / players, 6);
+  });
+
+  it('skips rows that are not trinkets of the season data; null when none is', () => {
+    const items = [{ id: 1, slot: 'trinket' }, { id: 2, slot: 'neck' }] as ItemDef[];
+    const m = trinketMetaFrom({ mainHand: [], offHand: [], trinkets: [{ id: 1, weight: 0.5 }, { id: 2, weight: 0.9 }, { id: 3, weight: 0.9 }] }, items, 'mythicstats', 'd')!;
+    expect(m.shares).toEqual({ 1: 0.5 });
+    expect(trinketMetaFrom({ mainHand: [], offHand: [], trinkets: [{ id: 3, weight: 1 }] }, items, 'mythicstats', 'd')).toBeNull();
+  });
+
+  it('fetchMeta reads weapons and trinkets from the same page, and falls back per part', async () => {
+    const holy = data.specs.find((s) => s.id === 65)!;
+    const page = fixture('mythicstats-holy-paladin.html') + fixture('mythicstats-holy-paladin-trinkets.html');
+    const both = await fetchMeta(holy, data.items, async (u) => (u.includes('mythicstats') ? page : ''), 'd');
+    expect(both.weapon?.source).toBe('mythicstats');
+    expect(both.trinkets?.source).toBe('mythicstats');
+    // mythicstats has weapons only: trinkets come from murlok.
+    const mixed = await fetchMeta(holy, data.items, async (u) => (u.includes('mythicstats') ? fixture('mythicstats-holy-paladin.html') : fixture('murlok-holy-paladin-trinkets.html')), 'd');
+    expect(mixed.weapon?.source).toBe('mythicstats');
+    expect(mixed.trinkets?.source).toBe('murlok');
+    const none = await fetchMeta(holy, data.items, async () => { throw new Error('down'); }, 'd');
+    expect(none).toEqual({ weapon: null, trinkets: null });
   });
 });

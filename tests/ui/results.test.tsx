@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
-import { Results, devClass, missedStats } from '../../src/ui/Results';
+import { Results, devClass, missedStats, trinketRankingUrl } from '../../src/ui/Results';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
 import type { SolveResult, Pick, Candidate } from '../../src/solver/model';
 import type { Position, SeasonData } from '../../src/core/types';
@@ -276,5 +276,61 @@ describe('result summary', () => {
     const btn = screen.getByRole('button', { name: 'Lock Head' });
     expect(btn.querySelector('svg')).not.toBeNull();
     expect(btn.getAttribute('title')).toBe('Lock');
+  });
+});
+
+describe('trinket note', () => {
+  const trinketPicks = (a: number, b: number) => result({
+    picks: {
+      ...result().picks,
+      trinket1: pick(cand('w:7', 'trinket', {}, { itemId: a, name: 'Trinket A' })),
+      trinket2: pick(cand('w:8', 'trinket', {}, { itemId: b, name: 'Trinket B' })),
+    },
+  });
+  const ret = { id: 70, className: 'Paladin', name: 'Retribution', trinketMeta: { source: 'mythicstats', date: '2026-12-19', shares: { 1: 0.9, 2: 0.6, 3: 0.05 } } };
+  const show = (r: SolveResult, spec: object, o: { lang?: 'en' | 'uk'; locked?: Partial<Record<Position, string>> } = {}) =>
+    render(<Results result={r} inputs={inp({ specId: (spec as { id: number }).id })} locked={o.locked ?? {}} lang={o.lang ?? 'en'} onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null}
+      data={{ specs: [spec] } as unknown as SeasonData} />);
+
+  it('says trinkets weigh a lot, that these are the meta ones, how to use your own, and links the ranking', () => {
+    show(trinketPicks(1, 2), ret);
+    const note = screen.getByTestId('trinket-note');
+    expect(note.textContent).toMatch(/Trinkets weigh a lot in the result\. These are the ones top M\+ players wear \(mythicstats\.com, 2026-12-19\)\. Wear others\? Lock them and search again\./);
+    const link = within(note).getByRole('link', { name: 'Trinket rankings for Retribution Paladin' });
+    expect(link.getAttribute('href')).toBe('https://liquidarmory.com/trinket-tracker?wowClass=Paladin&wowSpec=Retribution');
+    expect(link.getAttribute('target')).toBe('_blank');
+  });
+
+  it('does not claim the meta when a pick is outside it (fallback), unless the player locked it', () => {
+    show(trinketPicks(1, 3), ret);
+    expect(screen.getByTestId('trinket-note').textContent).not.toMatch(/top M\+ players/);
+    cleanup();
+    show(trinketPicks(1, 3), ret, { locked: { trinket2: 'w:8' } });
+    expect(screen.getByTestId('trinket-note').textContent).toMatch(/top M\+ players/);
+  });
+
+  it('healers get QE Live; class names with spaces are encoded; Ukrainian text', () => {
+    show(trinketPicks(1, 2), { ...ret, id: 65, name: 'Holy' }, { lang: 'uk' });
+    const note = screen.getByTestId('trinket-note');
+    expect(note.textContent).toMatch(/^Трінкети сильно впливають на підбір\. Тут ті, що носять топ-гравці M\+/);
+    expect(within(note).getByRole('link').getAttribute('href')).toBe('https://www.questionablyepic.com/live/trinkets');
+    expect(trinketRankingUrl({ id: 253, className: 'Hunter', name: 'Beast Mastery' })).toBe('https://liquidarmory.com/trinket-tracker?wowClass=Hunter&wowSpec=Beast+Mastery');
+  });
+
+  it('no trinkets in the set: no note', () => {
+    show(result(), ret);
+    expect(screen.queryByTestId('trinket-note')).toBeNull();
+  });
+});
+
+describe('trinket note placement', () => {
+  it('sits right after the summary, above the gear, as a banner', () => {
+    const r = result({ picks: { ...result().picks, trinket1: pick(cand('w:7', 'trinket', {}, { itemId: 1 })), trinket2: pick(cand('w:8', 'trinket', {}, { itemId: 2 })) } });
+    const spec = { id: 70, className: 'Paladin', name: 'Retribution', trinketMeta: { source: 'mythicstats', date: 'd', shares: { 1: 0.9, 2: 0.6 } } };
+    render(<Results result={r} inputs={inp({ specId: 70 })} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} data={{ specs: [spec] } as unknown as SeasonData} />);
+    const note = screen.getByTestId('trinket-note');
+    expect(note.classList.contains('banner')).toBe(true);
+    expect(note.previousElementSibling?.getAttribute('data-testid')).toBe('result-summary');
+    expect(note.compareDocumentPosition(document.querySelector('table.picks')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

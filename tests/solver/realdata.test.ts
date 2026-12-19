@@ -66,7 +66,7 @@ describe('solve on real season data', () => {
 });
 
 describe('solve on real season data: hard with-buffs case (Holy, dwarf, talents)', () => {
-  it('item level first: no item below 331, within seconds', async () => {
+  it('item level first: no item below 331 but the meta trinkets, within seconds', async () => {
     const { buildProblem } = await import('../../src/ui/problem');
     const { defaultInputs } = await import('../../src/ui/state');
     const r0 = buildProblem({ ...defaultInputs(), specId: 65, raceId: 'dwarf', column: 'withBuffs', targets: { crit: 24, haste: 27, mastery: 39, vers: 15 },
@@ -77,8 +77,11 @@ describe('solve on real season data: hard with-buffs case (Holy, dwarf, talents)
     const ms = performance.now() - t0;
     expect(r.status).toBe('optimal');
     expect(ms).toBeLessThan(12000);
-    const ilvls = Object.values(r.picks).map((p) => p!.candidate.ilvl);
-    expect(Math.min(...ilvls)).toBeGreaterThanOrEqual(331);
+    // Trinkets follow what top players wear (spec.trinketMeta), and those come at lower item levels than stat sticks.
+    const picks = Object.values(r.picks).map((p) => p!.candidate);
+    expect(Math.min(...picks.filter((c) => c.slot !== 'trinket').map((c) => c.ilvl))).toBeGreaterThanOrEqual(331);
+    const holy = data.specs.find((s) => s.id === 65)!;
+    for (const c of picks.filter((x) => x.slot === 'trinket')) expect([c.name, (holy.trinketMeta!.shares[c.itemId] ?? 0) >= 0.1]).toEqual([c.name, true]);
     expect(r.avgIlvl).toBeGreaterThanOrEqual(337);
   }, 60000);
 });
