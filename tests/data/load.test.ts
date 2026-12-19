@@ -21,3 +21,15 @@ describe('loadSeason', () => {
     await expect(loadSeason()).rejects.toThrow(/invalid season data/i);
   });
 });
+
+describe('previous season gear (read-only)', () => {
+  it('Season 1 drops are known but never planned', async () => {
+    const { readFileSync } = await import('node:fs');
+    const d = JSON.parse(readFileSync('public/data/midnight-s2/season.json', 'utf8')) as { items: { id: number; name: string; sources: unknown[] }[] };
+    const byId = new Map(d.items.map((i) => [i.id, i]));
+    // Voidbreaker's Leyline Nexi (Season 1) and Bond of Light (Season 1 ring): readable from an export, no source.
+    for (const id of [250058, 249369]) expect(byId.get(id)?.sources).toEqual([]);
+    // Dragonflight's Platinum Star Band stays unknown.
+    expect(byId.has(193708)).toBe(false);
+  });
+});

@@ -7,7 +7,7 @@ import { TRINKET_MIN_SHARE } from '../core/trinketMeta';
 import type { RatingIgnoredReason } from '../core/candidates';
 import { POSITIONS, groupOf, type Candidate, type Pick, type SolveResult, type SourceKind } from '../solver/model';
 import { t, tf, type Key, type Lang } from '../i18n';
-import type { IgnoredEntry } from './problem';
+import type { Gaps, IgnoredEntry } from './problem';
 import type { Inputs } from './state';
 import { ItemIcon } from './ItemIcon';
 import { StatBars } from './StatBars';
@@ -42,6 +42,8 @@ export function missedStats(result: SolveResult, threshold = 0.5): { stat: Stat;
 export interface ResultsProps {
   /** Season data, the export the result was computed with and its "now" percentages: the comparison needs them. */
   data?: SeasonData; profile?: SimcProfile | null; before?: StatVector | null;
+  /** Slots with nothing to wear and tier slots on offer: say why there is no set. */
+  gaps?: Gaps | null;
   result: SolveResult;
   /** The inputs the result was computed from (targets, column shown next to it). */
   inputs: Inputs;
@@ -166,7 +168,25 @@ function RaidBuffsUsed({ inputs, data, lang }: { inputs: Inputs; data: SeasonDat
   return <li>{names.length ? tf('raidBuffsUsed', lang, { list: names.join(', ') }) : t('raidBuffsNone', lang)}</li>;
 }
 
-export function Results({ result, inputs, locked, lang, onChange, ignored, equippedAvgIlvl, data, profile = null, before = null }: ResultsProps) {
+/** The plain reason when it is known: a slot with nothing to wear, too few tier slots; else the general text. */
+function infeasibleText(gaps: Gaps | null, inputs: Inputs, someIgnored: boolean, lang: Lang): string {
+  const bag = inputs.mode === 'bag';
+  if (gaps && gaps.slots.length > 0) {
+    const slots = gaps.slots.map((p) => t(POS_KEY[p], lang)).join(', ');
+    return [tf('infeasibleEmpty', lang, { slots }), ...(bag ? [t(someIgnored ? 'infeasibleEmptyBagIgnored' : 'infeasibleEmptyBag', lang)] : [])].join(' ');
+  }
+  if (gaps && inputs.requireSet && gaps.tierSlots < 4) return tf(bag ? 'infeasibleTierBag' : 'infeasibleTier', lang, { n: gaps.tierSlots });
+  return t('bannerInfeasible', lang);
+}
+
+/** Items the season data does not know are from past seasons: one plain note, not a line each. */
+function OldGearNote({ ignored, lang }: { ignored: IgnoredEntry[]; lang: Lang }) {
+  const names = [...new Set(ignored.filter((i) => i.reason === 'unknown_item').map((i) => i.name))];
+  if (names.length === 0) return null;
+  return <p className="field-hint old-gear" data-testid="old-gear">{tf('oldGearNote', lang, { n: names.length, names: names.join(', ') })}</p>;
+}
+
+export function Results({ result, inputs, locked, lang, onChange, ignored, equippedAvgIlvl, data, profile = null, before = null, gaps = null }: ResultsProps) {
   const rows = POSITIONS.flatMap((pos) => { const pk = result.picks[pos]; return pk ? [{ pos, pk }] : []; });
   const hasSet = rows.length > 0;
   const weaker = hasSet && equippedAvgIlvl !== null && result.avgIlvl < equippedAvgIlvl - 1e-9;
@@ -177,7 +197,7 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
       <h2 id="results-title">{t('resultsTitle', lang)}</h2>
       {result.status === 'time_limit' && hasSet && <p className="banner warn" role="status">{t('bannerTimeLimit', lang)}</p>}
       {result.status === 'time_limit' && !hasSet && <p className="banner bad" role="alert">{t('bannerNoSetInTime', lang)}</p>}
-      {result.status === 'infeasible' && <p className="banner bad" role="alert">{t('bannerInfeasible', lang)}</p>}
+      {result.status === 'infeasible' && <p className="banner bad" role="alert">{infeasibleText(gaps, inputs, ignored.length > 0, lang)}</p>}
       {weaker && (
         <p className="banner warn" role="status">
           {tf('bannerWeaker', lang, { set: result.avgIlvl.toFixed(1), current: equippedAvgIlvl!.toFixed(1) })}
@@ -259,11 +279,12 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
         </>
       )}
 
-      {ignored.length > 0 && (
+      <OldGearNote ignored={ignored} lang={lang} />
+      {ignored.some((i) => i.reason !== 'unknown_item') && (
         <>
           <h3 id="ignored-title">{t('ignoredTitle', lang)}</h3>
           <ul aria-labelledby="ignored-title" className="ignored">
-            {ignored.map((i, n) => <li key={n}>{i.name} — {t(REASON_KEY[i.reason], lang)}</li>)}
+            {ignored.filter((i) => i.reason !== 'unknown_item').map((i, n) => <li key={n}>{i.name} — {t(REASON_KEY[i.reason], lang)}</li>)}
           </ul>
         </>
       )}

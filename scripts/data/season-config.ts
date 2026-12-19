@@ -50,6 +50,14 @@ export const SOURCES: SourceRule[] = [
   // Heroic-only dungeons: last season's Mythic+ dungeons, at most 282 now. Not a planning source; their items are kept
   // only so an export that wears them can be read.
   { instanceId: -32, kind: 'dungeon', maxIlvl: 282, encounterIsInstance: true, exportOnly: true },
+  // Season 1 (previous season): not a planning source, but players still wear it early in a season. Every drop is kept
+  // with sources: [] so an export or Raider.IO import that wears it reads right ("now" stats, bag mode). Each new
+  // season: replace this block with the season that just ended (docs/data-sources.md, "Export-only items").
+  ...[-91, 1307, 1308, 1314, 1305, 1312].map((instanceId): SourceRule => ({ instanceId, kind: 'raid', maxIlvl: 0, exportOnly: true })),
+  { instanceId: -87, kind: 'other', name: 'Catalyst Season 1', maxIlvl: 0, exportOnly: true },
+  { instanceId: -92, kind: 'delve', name: 'Delves Season 1', maxIlvl: 0, exportOnly: true },
+  { instanceId: -93, kind: 'other', name: 'Prey Season 1', maxIlvl: 0, exportOnly: true },
+  ...[-84, -85, -86].map((instanceId): SourceRule => ({ instanceId, kind: 'pvp', maxIlvl: 0, exportOnly: true })),
   // Delves: bountiful tier 8 = Champion 2/6 (max 308); vault tier 8 = Hero 1/6 (max 321).
   { instanceId: -98, kind: 'delve', name: 'Delves', maxIlvl: 308, vaultIlvl: 321 },
   // Prey (Nightmare) = Champion 1/6 (max 308).

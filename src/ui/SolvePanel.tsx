@@ -64,7 +64,7 @@ function EmptyState({ inputs, lang }: { inputs: Inputs; lang: Lang }) {
 /** Solve button, run state, locks and the results view. */
 export function SolvePanel(props: Props) {
   const { inputs, data, lang, onChange, createWorker = createSolverWorker } = props;
-  const { run, running, result, resultInputs, ignored, droppedLocks, error, blocker } = useSolve(inputs, data, createWorker);
+  const { run, running, result, resultInputs, ignored, droppedLocks, gaps, error, blocker } = useSolve(inputs, data, createWorker);
   const stale = result !== null && resultInputs !== null && !sameInputs(inputs, resultInputs);
   // The result is shown with the inputs it was computed from, so a stale result does not mix old and new values.
   const shown = resultInputs ?? inputs;
@@ -124,7 +124,7 @@ export function SolvePanel(props: Props) {
       {stale && <p className="banner warn" role="status">{t('staleResult', lang)}</p>}
       {result && <AccuracyNotes inputs={shown} data={data} lang={lang} />}
       {result && <Results result={result} inputs={shown} locked={inputs.locked} lang={lang} onChange={onChange} ignored={ignored} equippedAvgIlvl={equippedAvg}
-        data={data} profile={shownProfile} before={before} />}
+        data={data} profile={shownProfile} before={before} gaps={gaps} />}
       </div>
     </>
   );

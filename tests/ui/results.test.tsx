@@ -141,7 +141,8 @@ describe('Results', () => {
     render(<Results result={result()} inputs={inp({ mode: 'bag' })} locked={{}} lang="en" onChange={vi.fn()} equippedAvgIlvl={null}
       ignored={[{ name: 'Old Boots', itemId: 1, reason: 'unknown_item' }, { name: 'gem 7', itemId: 7, reason: 'unknown_gem' }]} />);
     const list = screen.getByRole('list', { name: /Ignored items/ });
-    expect(within(list).getByText(/Old Boots/).textContent).toMatch(/not in this season/);
+    expect(within(list).queryByText(/Old Boots/)).toBeNull();
+    expect(screen.getByTestId('old-gear').textContent).toMatch(/past seasons are not counted \(1\): Old Boots/);
     expect(within(list).getByText(/gem 7/).textContent).toMatch(/unknown gem/i);
   });
   it('lock button patches the current locks (not the result snapshot); unlock removes it', () => {
@@ -332,5 +333,43 @@ describe('trinket note placement', () => {
     expect(note.classList.contains('banner')).toBe(true);
     expect(note.previousElementSibling?.getAttribute('data-testid')).toBe('result-summary');
     expect(note.compareDocumentPosition(document.querySelector('table.picks')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('no valid set: the plain reason', () => {
+  const infeasible = () => result({ status: 'infeasible', picks: {} });
+  const show = (o: { mode?: 'bag' | 'wishlist'; gaps?: { slots: Position[]; tierSlots: number } | null; ignored?: boolean; lang?: 'en' | 'uk' }) =>
+    render(<Results result={infeasible()} inputs={inp({ mode: o.mode ?? 'bag' })} locked={{}} lang={o.lang ?? 'en'} onChange={vi.fn()}
+      ignored={o.ignored ? [{ name: 'Platinum Star Band', itemId: 193708, reason: 'unknown_item' } as never] : []} equippedAvgIlvl={null} gaps={o.gaps ?? null} />);
+  it('names the empty slots and, in bag mode, why (unknown items) and what to do', () => {
+    show({ gaps: { slots: ['finger2', 'shoulder'], tierSlots: 5 }, ignored: true });
+    const text = screen.getByRole('alert').textContent!;
+    expect(text).toMatch(/^No valid set: nothing to wear in Ring 2, Shoulder/);
+    expect(text).toMatch(/items from past seasons do not count/);
+    expect(screen.getByTestId('old-gear').textContent).toBe("Items from past seasons are not counted (1): Platinum Star Band. Only this season's gear is used.");
+    expect(screen.queryByText(/Ignored items/)).toBeNull();
+    cleanup();
+    show({ gaps: { slots: ['finger2'], tierSlots: 5 }, lang: 'uk' });
+    expect(screen.getByRole('alert').textContent).toMatch(/^Немає сету: нічого вдягнути — Кільце 2\. «Зі сумок» бере лише речі/);
+  });
+  it('too few tier slots for a 4-piece set', () => {
+    show({ gaps: { slots: [], tierSlots: 3 } });
+    expect(screen.getByRole('alert').textContent).toMatch(/tier pieces .* for only 3 slots/);
+  });
+  it('no known reason: the general text', () => {
+    show({ gaps: { slots: [], tierSlots: 5 } });
+    expect(screen.getByRole('alert').textContent).toMatch(/^No valid set: the available items cannot fill/);
+  });
+});
+
+describe('past-season items', () => {
+  it('one note in Ukrainian, each name once; other reasons stay in the list', () => {
+    const ignored = [
+      { name: 'Platinum Star Band', itemId: 1, reason: 'unknown_item' }, { name: 'Platinum Star Band', itemId: 1, reason: 'unknown_item' },
+      { name: "Voidbreaker's Leyline Nexi", itemId: 2, reason: 'unknown_item' }, { name: 'Odd Ring', itemId: 3, reason: 'unknown_ilvl' },
+    ] as never[];
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="uk" onChange={vi.fn()} ignored={ignored} equippedAvgIlvl={null} />);
+    expect(screen.getByTestId('old-gear').textContent).toBe("Речі з минулих сезонів не враховуються (2): Platinum Star Band, Voidbreaker's Leyline Nexi. Сайт підбирає лише спорядження цього сезону.");
+    expect(screen.getByRole('list', { name: 'Пропущені предмети' }).textContent).toBe('Odd Ring — невідомий рівень предмета');
   });
 });

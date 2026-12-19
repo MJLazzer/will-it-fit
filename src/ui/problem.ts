@@ -6,8 +6,8 @@ import type { SimcProfile } from '../core/simc';
 import { STATS } from '../core/types';
 import { applyWeaponMeta } from '../core/weaponMeta';
 import { applyTrinketMeta } from '../core/trinketMeta';
-import type { BuffDef, Position, SeasonData } from '../core/types';
-import { candidateGroups, groupOf, POSITIONS } from '../solver/model';
+import type { BuffDef, Position, SeasonData, SpecDef } from '../core/types';
+import { candidateGroups, groupOf, GROUPS, POSITIONS } from '../solver/model';
 import type { SolveProblem } from '../solver/model';
 import type { Key } from '../i18n';
 import { talentRanksFor } from './derive';
@@ -19,6 +19,26 @@ export interface BuiltProblem {
   problem: SolveProblem; ignored: IgnoredEntry[]; skipped: number;
   /** Locked positions whose item is not available in this run (other mode, level or export); left out of the problem. */
   droppedLocks: Position[];
+  /** What no set can get past, said plainly when the solver finds none. */
+  gaps: Gaps;
+}
+
+/** Positions no candidate can fill, and how many tier slots the candidates cover (a 4-piece set needs 4). */
+export interface Gaps { slots: Position[]; tierSlots: number; }
+
+/** Why no set may exist: slots with nothing to wear, too few tier slots. Rings and trinkets need two items. */
+export function gapsOf(p: SolveProblem, spec: SpecDef): Gaps {
+  const count = new Map<string, number>();
+  for (const c of p.candidates) for (const g of candidateGroups(c, spec)) count.set(g, (count.get(g) ?? 0) + 1);
+  const has = (g: string) => count.get(g) ?? 0;
+  const twoHanderInMain = p.candidates.some((c) => c.slot === 'two_hand' && candidateGroups(c, spec).includes('main_hand'));
+  const slots: Position[] = [];
+  for (const g of GROUPS) {
+    if (g.name === 'off_hand') { if (!has('off_hand') && !twoHanderInMain) slots.push('off_hand'); continue; }
+    g.positions.slice(has(g.name)).forEach((pos) => slots.push(pos));
+  }
+  const tierSlots = new Set(p.candidates.filter((c) => c.isTier).map((c) => c.slot)).size;
+  return { slots, tierSlots };
 }
 /** `error` is an i18n key, translated where it is shown. */
 export type BuildResult = BuiltProblem | { error: Key };
@@ -137,7 +157,7 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
   if (inputs.lockedFlask !== null && flasks.some((b) => b.id === inputs.lockedFlask)) problem.lockedFlask = inputs.lockedFlask;
   if (inputs.lockedFood !== null && foods.some((b) => b.id === inputs.lockedFood)) problem.lockedFood = inputs.lockedFood;
   if (inputs.lockedOil !== null && oils.some((b) => b.id === inputs.lockedOil)) problem.lockedOil = inputs.lockedOil;
-  return { problem, ignored, skipped, droppedLocks };
+  return { problem, ignored, skipped, droppedLocks, gaps: gapsOf(problem, spec) };
 }
 
 /** Display name of a locked candidate id (`w:<itemId>[:pair][~cat]`, `b:<export index>[~cat]`); the id itself if unknown. */

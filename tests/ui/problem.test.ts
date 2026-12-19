@@ -353,3 +353,18 @@ describe('buffs one by one', () => {
     expect(noOil.percents.withBuffs.crit - noOil.percents.noBuffs.crit).toBeCloseTo(0, 5);
   }, 60000);
 });
+
+describe('gaps: why no set may exist', () => {
+  it('bag mode with only the worn gear: an unknown ring leaves Ring 2 empty', async () => {
+    const { gapsOf } = await import('../../src/ui/problem');
+    const spec = real.specs.find((s) => s.id === 72)!;
+    const built = ok(buildProblem(inp({ targets: { crit: 30 } }), real, null));
+    expect(built.gaps).toEqual(gapsOf(built.problem, spec));
+    const rings = built.problem.candidates.filter((c) => c.slot === 'finger');
+    const oneRing = { ...built.problem, candidates: [...built.problem.candidates.filter((c) => c.slot !== 'finger'), rings[0]] };
+    expect(gapsOf(oneRing, spec).slots).toEqual(['finger2']);
+    const noArmsAtAll = { ...built.problem, candidates: built.problem.candidates.filter((c) => !['main_hand', 'off_hand', 'two_hand', 'shoulder'].includes(c.slot)) };
+    expect(gapsOf(noArmsAtAll, spec).slots).toEqual(['shoulder', 'main_hand', 'off_hand']);
+    expect(gapsOf(built.problem, spec).slots).toEqual([]);
+  });
+});

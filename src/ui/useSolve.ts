@@ -4,7 +4,7 @@ import type { SolveResult } from '../solver/model';
 import type { SolveReply, SolveRequest } from '../solver/workerProtocol';
 import type { Key } from '../i18n';
 import { tryParseSimc } from './derive';
-import { buildProblem, problemError, type IgnoredEntry } from './problem';
+import { buildProblem, problemError, type Gaps, type IgnoredEntry } from './problem';
 import type { Inputs } from './state';
 
 /** The part of a Worker useSolve needs (a fake in tests). */
@@ -39,6 +39,8 @@ export interface SolveState {
   skipped: number;
   /** Locked positions dropped by the last run. */
   droppedLocks: Position[];
+  /** Slots with nothing to wear and tier slots on offer in the last run (to explain "no valid set"). */
+  gaps: Gaps | null;
   error: SolveError | null;
   /** Why Solve is disabled (i18n key), or null. */
   blocker: Key | null;
@@ -54,6 +56,7 @@ export function useSolve(inputs: Inputs, data: SeasonData, createWorker: () => W
   const [ignored, setIgnored] = useState<IgnoredEntry[]>([]);
   const [skipped, setSkipped] = useState(0);
   const [droppedLocks, setDroppedLocks] = useState<Position[]>([]);
+  const [gaps, setGaps] = useState<Gaps | null>(null);
   const [error, setError] = useState<SolveError | null>(null);
   const current = useRef<{ worker: WorkerLike; timer: ReturnType<typeof setTimeout> } | null>(null);
 
@@ -101,6 +104,7 @@ export function useSolve(inputs: Inputs, data: SeasonData, createWorker: () => W
     setIgnored(built.ignored);
     setSkipped(built.skipped);
     setDroppedLocks(built.droppedLocks);
+    setGaps(built.gaps);
     try {
       w.postMessage({ problem: built.problem } satisfies SolveRequest);
     } catch (e) {
@@ -109,5 +113,5 @@ export function useSolve(inputs: Inputs, data: SeasonData, createWorker: () => W
     return built.droppedLocks;
   }, [inputs, data, profile, createWorker]);
 
-  return { run, running, result, resultInputs, ignored, skipped, droppedLocks, error, blocker };
+  return { run, running, result, resultInputs, ignored, skipped, droppedLocks, gaps, error, blocker };
 }

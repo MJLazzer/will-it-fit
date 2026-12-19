@@ -98,7 +98,7 @@ async function main() {
   console.log('\nNotes:');
   for (const [why, list] of Object.entries(itemReport.skipped)) console.log(`  skipped ${list.length} items: ${why}`);
   const eo = itemReport.exportOnly;
-  console.log(`  export-only items (sources: []): ${eo.catalystOffpiece} catalyst off-pieces, ${eo.skippedEncounter} from skipped encounters, ${eo.lastSeasonDungeon} from last season's dungeons, ${eo.randomStats} random-stat drops`);
+  console.log(`  export-only items (sources: []): ${eo.catalystOffpiece} catalyst off-pieces, ${eo.skippedEncounter} from skipped encounters, ${eo.lastSeasonDungeon} from the previous season, ${eo.randomStats} random-stat drops`);
   console.log(`  items with SimC alloc missing (Raidbots used): ${itemReport.allocFromRaidbots}`);
   console.log(`  items with a socket stat penalty: ${itemReport.socketPenaltyItems.length}`);
   console.log(`  spec-restricted items (specIds set): ${itemReport.specRestricted}`);
