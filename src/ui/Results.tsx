@@ -1,5 +1,5 @@
 import { GearCompare } from './GearCompare';
-import { devClass, devText, fmtDev } from './deviation';
+import { devClass, devText, fmtDev, HIT_PP } from './deviation';
 import type { SimcProfile } from '../core/simc';
 import { lockMatches } from '../solver/locks';
 import { STATS, type Position, type SeasonData, type Stat, type StatVector } from '../core/types';
@@ -53,6 +53,40 @@ export interface ResultsProps {
   equippedAvgIlvl: number | null;
 }
 
+/** A padlock, open or shut; the button around it carries the words. */
+function LockIcon({ open }: { open: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" />
+      <path d={open ? 'M5 7V5a3 3 0 0 1 5.8-1.1' : 'M5 7V5a3 3 0 0 1 6 0v2'} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Above the dolls: how many targets the set hits, its item level, and what it misses. */
+function Summary({ result, inputs, lang }: { result: SolveResult; inputs: Inputs; lang: Lang }) {
+  const targeted = STATS.filter((s) => typeof inputs.targets[s] === 'number' && typeof result.deviation[s] === 'number');
+  const hit = targeted.filter((s) => Math.abs(result.deviation[s]!) <= HIT_PP + 1e-9).length;
+  const missed = missedStats(result, HIT_PP);
+  return (
+    <div className="result-summary" data-testid="result-summary">
+      {targeted.length > 0 && (
+        <div className={`sum-hit ${hit === targeted.length ? 'all' : hit === 0 ? 'none' : 'some'}`}>
+          <b>{hit}/{targeted.length}</b>
+          <span>{t('summaryHit', lang)}</span>
+        </div>
+      )}
+      <div className="sum-ilvl"><b>{result.avgIlvl.toFixed(1)}</b><span>{t('summaryIlvl', lang)}</span></div>
+      {missed.length > 0 && (
+        <div className="sum-miss">
+          <span>{t('summaryMissed', lang)}</span>
+          {missed.map(({ stat, dev }) => <b key={stat} className={devClass(dev)}>{t(STAT_KEY[stat], lang)} {fmtDev(dev)}%</b>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PickRow({ pos, pk, locks, lang, onChange }: { pos: Position; pk: Pick; locks: Inputs['locked']; lang: Lang; onChange: (patch: Partial<Inputs>) => void }) {
   const c = pk.candidate;
   const slot = t(POS_KEY[pos], lang);
@@ -67,21 +101,26 @@ function PickRow({ pos, pk, locks, lang, onChange }: { pos: Position; pk: Pick; 
     <tr data-testid="pick-row" className={locked ? 'locked' : undefined}>
       <th scope="row">{slot}</th>
       <td className="item">
-        <ItemIcon icon={c.icon} quality={c.quality} />
-        <span className="item-name" style={{ color: qualityText(c.quality) }}>{c.name}</span>
-        {c.catalyzed && <> <span className="badge">{t('catalystBadge', lang)}</span></>}
-        {c.craftedStats && (
-          <small className="field-hint craft">{tf('craftWith', lang, { a: t(STAT_KEY[c.craftedStats[0]], lang), b: t(STAT_KEY[c.craftedStats[1]], lang) })}</small>
-        )}
+        <div className="item-cell">
+          <ItemIcon icon={c.icon} quality={c.quality} />
+          <div className="item-text">
+            <span className="item-name" style={{ color: qualityText(c.quality) }}>{c.name}</span>
+            {c.catalyzed && <> <span className="badge">{t('catalystBadge', lang)}</span></>}
+            {c.craftedStats && (
+              <small className="field-hint craft">{tf('craftWith', lang, { a: t(STAT_KEY[c.craftedStats[0]], lang), b: t(STAT_KEY[c.craftedStats[1]], lang) })}</small>
+            )}
+          </div>
+        </div>
       </td>
       <td className="num" data-label={t('colIlvl', lang)}>{c.ilvl}</td>
-      <td data-label={t('colSource', lang)}>{c.sourceKind === 'crafted' ? <span className="badge craft">{sourceText(c, lang)}</span> : sourceText(c, lang)}</td>
-      <td data-label={t('colGems', lang)} className={pk.gems.length ? undefined : 'empty'}>{pk.gems.length > 0 && <>{pk.gems.map((g) => g.name).join(', ')}{pk.addedSocket && ` (${t('addedSocket', lang)})`}</>}</td>
-      <td data-label={t('colEnchant', lang)} className={pk.enchant ? undefined : 'empty'}>{pk.enchant?.name}</td>
+      <td className="src" data-label={t('colSource', lang)}>{c.sourceKind === 'crafted' ? <span className="badge craft">{sourceText(c, lang)}</span> : sourceText(c, lang)}</td>
+      <td data-label={t('colGems', lang)} className={pk.gems.length ? 'extra' : 'extra empty'}>{pk.gems.length > 0 && <>{pk.gems.map((g) => g.name).join(', ')}{pk.addedSocket && ` (${t('addedSocket', lang)})`}</>}</td>
+      <td data-label={t('colEnchant', lang)} className={pk.enchant ? 'extra' : 'extra empty'}>{pk.enchant?.name}</td>
       <td className="lock-cell">
-        <button type="button" className={`small${locked ? ' active' : ''}`} aria-pressed={locked}
+        <button type="button" className={`icon-btn${locked ? ' active' : ''}`} aria-pressed={locked}
+          title={t(locked ? 'unlock' : 'lock', lang)}
           aria-label={tf(locked ? 'unlockAria' : 'lockAria', lang, { slot })} onClick={toggle}>
-          {t(locked ? 'unlock' : 'lock', lang)}
+          <LockIcon open={!locked} />
         </button>
       </td>
     </tr>
@@ -107,7 +146,8 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
 
       {hasSet && (
         <>
-          <div className="result-top">
+          <Summary result={result} inputs={inputs} lang={lang} />
+          <div className={`result-top${profile ? ' compared' : ''}`}>
             {data && <GearCompare profile={profile} result={result} data={data} mode={inputs.mode} lang={lang} equippedAvg={equippedAvgIlvl} />}
             <StatBars values={result.percents[inputs.column]} targets={inputs.targets} before={before} deviation={result.deviation} lang={lang} />
           </div>
@@ -125,18 +165,19 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
               </tbody>
             </table>
           </div>
-          <small className="field-hint">{t('lockHint', lang)}</small>
-          {weaponMeta && (
-            <small className="field-hint">
+          <p className="field-hint notes">
+          {t('lockHint', lang)}
+          {weaponMeta && (<>{' '}
+            <span>
               {tf('weaponMetaNote', lang, { source: weaponMeta.source === 'mythicstats' ? 'mythicstats.com' : 'murlok.io', date: weaponMeta.date })}
-            </small>
+            </span></>
           )}
+          </p>
 
           <ul className="result-facts">
             {inputs.column === 'withBuffs' && result.flask && <li>{t('flask', lang)}: {result.flask.name}</li>}
             {inputs.column === 'withBuffs' && result.food && <li>{t('food', lang)}: {result.food.name}</li>}
             <li>{tf('catalystUsed', lang, { n: result.catalystUsed })}</li>
-            <li>{tf('avgIlvl', lang, { n: result.avgIlvl.toFixed(1) })}</li>
           </ul>
 
           {/* The bars above show the same numbers; the table stays for screen readers, which skip the bars. */}

@@ -342,3 +342,16 @@ describe('OptionsForm: Spark of Tides', () => {
     expect(screen.queryByLabelText('Spark of Tides')).toBeNull();
   });
 });
+
+describe('CharacterForm: talents and SimC fold away', () => {
+  it('folded in wishlist mode with nothing pasted, open in bag mode', () => {
+    const { container, rerender } = render(<CharacterForm inputs={inp()} data={data} lang="en" onChange={vi.fn()} />);
+    expect((container.querySelector('details.more') as HTMLDetailsElement).open).toBe(false);
+    rerender(<CharacterForm inputs={inp({ mode: 'bag' })} data={data} lang="en" onChange={vi.fn()} />);
+    expect((container.querySelector('details.more') as HTMLDetailsElement).open).toBe(true);
+  });
+  it('open when a loadout is already given', () => {
+    const { container } = render(<CharacterForm inputs={inp({ loadout: 'abc' })} data={data} lang="en" onChange={vi.fn()} />);
+    expect((container.querySelector('details.more') as HTMLDetailsElement).open).toBe(true);
+  });
+});

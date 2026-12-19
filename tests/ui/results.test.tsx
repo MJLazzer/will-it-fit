@@ -254,3 +254,27 @@ describe('stats table', () => {
     expect(table.closest('[aria-hidden="true"]')).toBeNull();
   });
 });
+
+describe('result summary', () => {
+  it('counts the targets hit, shows the item level and names what was missed', () => {
+    render(<Results result={result({ deviation: { crit: 0.05, haste: -1.5, mastery: 0 } })} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    const sum = screen.getByTestId('result-summary');
+    expect(sum.textContent).toContain('2/3targets hit');
+    expect(sum.textContent).toContain('290.0avg item level');
+    expect(sum.textContent).toContain('Haste −1.50%');
+    expect(sum.textContent).not.toContain('Crit');
+  });
+  it('all hit: no missed list, green count', () => {
+    render(<Results result={result({ deviation: { crit: 0.1, haste: -0.05, mastery: 0 } })} inputs={inp()} locked={{}} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    const sum = screen.getByTestId('result-summary');
+    expect(sum.textContent).toContain('3/3цілей влучено');
+    expect(sum.querySelector('.sum-hit.all')).not.toBeNull();
+    expect(sum.querySelector('.sum-miss')).toBeNull();
+  });
+  it('the lock button is a padlock icon that keeps its words for screen readers', () => {
+    render(<Results result={result()} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
+    const btn = screen.getByRole('button', { name: 'Lock Head' });
+    expect(btn.querySelector('svg')).not.toBeNull();
+    expect(btn.getAttribute('title')).toBe('Lock');
+  });
+});

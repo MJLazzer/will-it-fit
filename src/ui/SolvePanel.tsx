@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useStickyTop } from './useStickyTop';
 import type { SeasonData } from '../core/types';
 import { POSITIONS } from '../solver/model';
-import { t, tf, type Lang } from '../i18n';
+import { t, tf, type Key, type Lang } from '../i18n';
 import { currentPercents, tryParseSimc } from './derive';
 import { ItemPicker } from './ItemPicker';
 import { ControlBar } from './ControlBar';
@@ -26,6 +26,32 @@ function LockedItems({ inputs, data, lang, onChange }: Props) {
       <p className="hint">{t('lockedHint', lang)}</p>
       <ItemPicker inputs={inputs} data={data} lang={lang} onChange={onChange} />
     </div>
+  );
+}
+
+/** Before the first search: the three steps, each ticked once it is done. */
+function EmptyState({ inputs, lang }: { inputs: Inputs; lang: Lang }) {
+  const steps: { key: Key; done: boolean }[] = [
+    { key: 'emptyStep1', done: inputs.specId !== null && inputs.raceId !== null },
+    { key: 'emptyStep2', done: Object.values(inputs.targets).some((v) => typeof v === 'number') },
+    { key: 'emptyStep3', done: false },
+  ];
+  return (
+    <section className="panel empty-state" data-testid="empty-state" aria-labelledby="empty-title">
+      <h2 id="empty-title">{t('emptyTitle', lang)}</h2>
+      <ol className="steps">
+        {steps.map((s, i) => (
+          <li key={s.key} className={s.done ? 'done' : undefined}>
+            <span className="step-n" aria-hidden="true">{s.done ? '✓' : i + 1}</span>{t(s.key, lang)}
+          </li>
+        ))}
+      </ol>
+      <div className="empty-ghost" aria-hidden="true">
+        <div className="ghost-doll">{Array.from({ length: 16 }, (_, i) => <i key={i} />)}</div>
+        <div className="ghost-bars">{[72, 88, 60, 40].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>
+      </div>
+      <p className="field-hint">{t('emptyNote', lang)}</p>
+    </section>
   );
 }
 
@@ -78,7 +104,7 @@ export function SolvePanel(props: Props) {
         <LockedItems {...props} />
       </section>
       <div className="col-results" ref={resultsCol}>
-      {!result && !running && !error && !blocker && <p className="panel field-hint results-placeholder">{t('resultsPlaceholder', lang)}</p>}
+      {!result && !error && <EmptyState inputs={inputs} lang={lang} />}
       {error && (
         <p className="banner bad" role="alert">
           {error.kind === 'timeout' ? t('solveTimeout', lang) : error.kind === 'loadTimeout' ? t('solveLoadTimeout', lang) : tf('solveFailed', lang, { msg: error.message })}

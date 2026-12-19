@@ -197,3 +197,19 @@ describe('lock changed while a search runs', () => {
     expect(workers).toHaveLength(2);
   });
 });
+
+describe('SolvePanel: before the first search', () => {
+  it('shows three steps and ticks the ones already done', () => {
+    render(<Harness initial={base({ targets: {} })} workers={[]} />);
+    const steps = [...screen.getByTestId('empty-state').querySelectorAll('li')];
+    expect(steps.map((s) => s.classList.contains('done'))).toEqual([true, false, false]);
+  });
+  it('goes away once a result is shown', () => {
+    const workers: FakeWorker[] = [];
+    render(<Harness initial={base()} workers={workers} />);
+    expect(screen.getByTestId('empty-state')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+    act(() => workers[0].onmessage!({ data: { type: 'result', result: fakeResult } } as MessageEvent));
+    expect(screen.queryByTestId('empty-state')).toBeNull();
+  });
+});

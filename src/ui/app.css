@@ -15,12 +15,13 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--
 /* header */
 .app-header {
   display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-  padding: 22px 18px; margin-bottom: 12px; border-radius: 18px;
+  align-items: center; padding: 12px 16px; margin-bottom: 8px; border-radius: 14px;
   background: radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent) 0%, transparent 60%), var(--card);
   border: 1px solid var(--line);
 }
 h1, h2, h3 { font-family: var(--head); text-transform: uppercase; letter-spacing: .5px; line-height: 1.1; overflow-wrap: anywhere; }
-h1 { margin: 0; font-size: clamp(1.5rem, 6vw, 2.2rem); font-weight: 800; }
+h1 { margin: 0; font-size: clamp(1.3rem, 5vw, 1.6rem); font-weight: 800; }
+.app-header .subtitle { margin: 2px 0 0; font-size: .85rem; }
 h2 { margin: 0 0 10px; font-size: 1rem; font-weight: 700; }
 h3 { margin: 14px 0 6px; font-size: .8rem; font-weight: 700; color: var(--muted); }
 .subtitle, .hint { margin: 4px 0 8px; color: var(--muted); font-size: .9rem; }
@@ -84,7 +85,7 @@ td.item .item-icon { margin-right: 10px; }
 thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; white-space: nowrap; }
 .item-name { font-weight: 700; }
 .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-size: .72rem; font-weight: 700; white-space: nowrap; }
-.craft { display: block; flex-basis: 100%; padding-left: 46px; }
+small.craft { display: block; }
 .target-col { color: var(--accent-text); }
 .dev-good { color: #4ade80; font-weight: 700; }
 .dev-over { color: #facc15; font-weight: 700; }
@@ -115,19 +116,76 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
 .item-icon.placeholder { background: color-mix(in srgb, var(--q) 25%, var(--card)); }
 
 /* stat bars (src/ui/StatBars.tsx); --c = stat colour */
-.stat-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: end; height: 150px; margin: 14px 0 6px; padding: 14px 14px 0; background: var(--field); border: 1px solid var(--line); border-radius: 14px; }
-.stat-bars .bar { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
-.stat-bars .pair { height: 100%; display: flex; gap: 3px; align-items: flex-end; }
-.stat-bars .fill { width: 6px; border-radius: 3px 3px 0 0; background: var(--c); }
-.stat-bars .fill.old { background: #4a4a55; }
-.stat-bars.with-before .tgt { width: 21px; }
-.stat-bars.with-before .lbl { left: 22px; }
-.stat-bars .was { color: var(--muted); text-decoration: line-through; }
 .bars-legend, .doll-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 4px 0 10px; color: var(--muted); font-size: .8rem; }
 .bars-legend span, .doll-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: linear-gradient(90deg, #c34dff, #3bd5ff); }
 .sw.old { background: #4a4a55; }
-.sw.tg { background: #ffffff; height: 2px; }
+.sw.tg { background: #ffffff; width: 2px; }
+
+/* stat bars (src/ui/StatBars.tsx): one row per stat, name and value, the bar with its target tick, the gap; --c = stat colour */
+.stat-bars { display: flex; flex-direction: column; justify-content: center; gap: 14px; margin: 0; padding: 16px; background: var(--field); border: 1px solid var(--line); border-radius: 14px; }
+.stat-bars .bar { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 7.5rem; align-items: center; gap: 12px; }
+.stat-bars .lbl { display: flex; flex-direction: column; line-height: 1.2; font-size: .78rem; color: var(--muted); white-space: nowrap; overflow-wrap: normal; }
+.stat-bars .lbl b { font-weight: 800; color: var(--c); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.stat-bars .was { text-decoration: line-through; }
+.stat-bars .track { position: relative; height: 12px; border-radius: 6px; background: #17171c; }
+.stat-bars .fill { position: relative; height: 100%; border-radius: 6px; background: var(--c); }
+.stat-bars.with-before .track { height: 16px; }
+.stat-bars.with-before .fill { height: 10px; margin-top: 6px; }
+.stat-bars .fill.old { position: absolute; top: 0; left: 0; height: 4px; margin: 0; background: #5a5a66; border-radius: 2px; }
+/* the part of a bar past its target: yellow stripes, like "over" in the gap text */
+.stat-bars .over-part { position: absolute; right: 0; top: 0; bottom: 0; border-radius: 0 6px 6px 0;
+  background: repeating-linear-gradient(135deg, #facc15 0 3px, color-mix(in srgb, #facc15 35%, transparent) 3px 6px); }
+.stat-bars .tgt { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: #ffffff; border-radius: 1px; box-shadow: 0 0 0 2px var(--field); }
+.stat-bars .gap { display: flex; flex-direction: column; line-height: 1.2; font-size: .75rem; color: var(--muted); white-space: nowrap; overflow-wrap: normal; }
+.stat-bars .gap .dev { font-size: .9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* the line above the result: targets hit, item level, what was missed */
+.result-summary { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin: 4px 0 14px; }
+.result-summary > div { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--field); border: 1px solid var(--line); border-radius: 12px; }
+.result-summary b { font-family: var(--head); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.result-summary span { color: var(--muted); font-size: .85rem; }
+.result-summary .sum-hit.none b { color: var(--err); }
+.result-summary .sum-hit.some b { color: #facc15; }
+.result-summary .sum-hit.all b { color: #4ade80; }
+.result-summary .sum-miss { flex-wrap: wrap; }
+.result-summary .sum-miss b { font-family: var(--body); font-size: .9rem; }
+
+/* folded talents + SimC */
+.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.field-pair .field { margin-bottom: 4px; }
+.pair-hint { display: block; margin-bottom: 10px; }
+details.more { margin-top: 4px; border-top: 1px solid var(--line); padding-top: 10px; }
+details.more > summary { cursor: pointer; font-weight: 700; font-size: .85rem; color: var(--muted); margin-bottom: 4px; list-style-position: inside; }
+details.more > summary:hover { color: var(--fg); }
+details.more[open] > summary { margin-bottom: 12px; }
+
+/* before the first search */
+.empty-state { padding: 22px; }
+.empty-state .steps { list-style: none; padding: 0; margin: 8px 0 18px; display: grid; gap: 10px; counter-reset: none; }
+.empty-state .steps li { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.empty-state .step-n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--field); font-family: var(--head); font-size: .8rem; flex: none; }
+.empty-state .steps li.done { color: var(--muted); }
+.empty-state .steps li.done .step-n { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.empty-ghost { display: flex; gap: 18px; align-items: center; padding: 16px; margin-bottom: 10px; border: 1px dashed var(--line); border-radius: 14px; opacity: .55; }
+.ghost-doll { display: grid; grid-template-columns: repeat(2, 32px); gap: 6px; flex: none; }
+.ghost-doll i, .ghost-bars i { display: block; background: #1b1b21; border-radius: 6px; }
+.ghost-doll i { height: 32px; }
+.ghost-doll i:nth-child(n+9) { display: none; }
+.ghost-bars { flex: 1; display: grid; gap: 14px; }
+.ghost-bars i { height: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, #1b1b21), #1b1b21); }
+
+/* the pick table, compact: icon beside the name, the source and gems in smaller grey type, a padlock button */
+.item-cell { display: flex; align-items: center; gap: 10px; }
+.item-cell .item-icon { margin: 0; }
+.item-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+td.item .item-icon { margin-right: 0; }
+td.src, td.extra { font-size: .8rem; color: #b5b5c0; line-height: 1.3; }
+td.src .badge.craft { font-size: .72rem; }
+button.icon-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; color: var(--muted); }
+button.icon-btn:hover:not(:disabled) { color: var(--fg); }
+button.icon-btn.active { color: var(--accent-fg); }
+.field-hint.notes { display: block; margin: 4px 0; }
 
 /* Now -> target paper dolls (mockup layout A). */
 .gear-compare { margin: 6px 0 14px; }
@@ -174,20 +232,7 @@ thead th, tbody th[scope="row"], td.lock-cell, td.num { overflow-wrap: normal; w
 .dot.cat { background: var(--accent); box-shadow: inset 0 0 0 2px #050506; }
 .dot.none { background: transparent; border: 1px solid var(--muted); }
 .doll-arrow { font-size: 28px; color: var(--accent-text, var(--accent)); }
-.stat-bars .tgt { position: absolute; left: -3px; width: 12px; height: 2px; background: #ffffff; z-index: 1; }
-.stat-bars .tgt span { position: absolute; left: 16px; bottom: 3px; font-size: .68rem; color: var(--muted); white-space: nowrap; }
-.stat-bars.with-before .tgt span { left: 25px; }
-.stat-bars .fill { position: relative; }
 /* the part of a bar above its target: yellow stripes, like "over" in the stats table */
-.stat-bars .over-part { position: absolute; left: 0; right: 0; top: 0; border-radius: 3px 3px 0 0;
-  background: repeating-linear-gradient(135deg, #facc15 0 3px, color-mix(in srgb, #facc15 35%, transparent) 3px 6px); }
-.stat-bars .lbl { position: absolute; left: 14px; bottom: 4px; font-size: .75rem; line-height: 1.2; display: flex; flex-direction: column; overflow-wrap: normal; white-space: nowrap; }
-.stat-bars .lbl b { font-weight: 800; color: var(--c); font-size: .9rem; }
-.stat-bars .tgt span.dev { bottom: auto; top: 5px; font-size: .8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.stat-bars .tgt span.dev.above { top: auto; bottom: 3px; }
-.stat-bars .tgt span.dev-good { color: #4ade80; }
-.stat-bars .tgt span.dev-over { color: #facc15; }
-.stat-bars .tgt span.dev-bad { color: var(--err); }
 
 /* The control bar: what is clicked most, Find gear and the locked items, always at the top of the screen. */
 .control-bar { position: sticky; top: 0; z-index: 30; padding: 10px 12px; margin: 12px 0; display: flex; flex-direction: column; gap: 8px;
@@ -221,11 +266,17 @@ main.layout > .control-bar { order: -1; }
   main.layout > .col-locks { grid-row: 3; }
   main.layout > .col-results { grid-column: 2; grid-row: 2 / span 2; position: sticky; top: 12px; min-width: 0; } /* top is set by useStickyTop */
 }
-/* Very wide screens: the two dolls and the stat bars side by side; the pick table full width below. */
+/* Wide screens: the target doll and the stat bars side by side; with two dolls (now -> target) only on very wide screens. */
+.result-top { display: flex; flex-direction: column; gap: 14px; margin-bottom: 6px; }
+.result-top .gear-compare { margin: 0; }
+.result-top .gear-compare h3 { margin-top: 0; }
+@media (min-width: 1100px) {
+  .result-top:not(.compared) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .result-top:not(.compared) .stat-bars { height: 100%; }
+}
 @media (min-width: 1600px) {
-  .result-top { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
-  .result-top .gear-compare { margin: 0; }
-  .result-top .stat-bars { margin: 0; height: 100%; min-height: 200px; }
+  .result-top.compared { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .result-top.compared .stat-bars { height: 100%; }
 }
 
 /* Phones: pick rows become stacked cards; the stats table stays a table inside its scroll box. */
@@ -248,7 +299,10 @@ main.layout > .control-bar { order: -1; }
   .picker-list li { flex-wrap: wrap; }
   .app-header { padding: 16px 12px; flex-wrap: wrap; }
   .item-icon { width: 28px; height: 28px; }
-  .craft { padding-left: 38px; }
+  .field-pair { grid-template-columns: 1fr; }
+  .stat-bars .bar { grid-template-columns: 7rem minmax(0, 1fr); }
+  .stat-bars .gap { grid-column: 2; flex-direction: row; gap: 8px; align-items: baseline; }
+  .empty-ghost { display: none; }
   /* Two columns so the longest UA stat name (Універсальність) fits beside its bar. */
   .dolls { flex-direction: column; }
   .item-tip, .doll-col:last-child .item-tip { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 60vh; overflow: auto; }
@@ -256,12 +310,11 @@ main.layout > .control-bar { order: -1; }
   .doll { padding: 10px; }
   .doll-mid { width: 64px; }
   .doll .cell, .doll .cell .item-icon { width: 36px; height: 36px; }
-  .stat-bars { grid-template-columns: repeat(2, 1fr); height: 220px; row-gap: 14px; padding: 10px 10px 4px; }
   table.cards, table.cards tbody, table.cards tr, table.cards th, table.cards td { display: block; width: 100%; }
   table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   table.cards tr { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; position: relative; background: var(--field); }
   table.cards th, table.cards td { border: 0; padding: 1px 0; text-align: left; }
-  table.cards th[scope="row"], table.cards td.item { padding-right: 100px; }
+  table.cards th[scope="row"], table.cards td.item { padding-right: 44px; }
   table.cards th[scope="row"] { color: var(--muted); font-size: .75rem; }
   table.cards td.num { text-align: left; }
   table.cards td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-size: .8rem; font-weight: 400; }

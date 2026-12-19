@@ -57,9 +57,14 @@ export function CharacterForm(props: FormProps) {
     onChange({ ...inputs, loadout: s, specId: inputs.specId ?? r.headerSpec });
   };
 
+  // Talents and SimC are optional in wishlist mode: folded away until needed (bag mode needs SimC, so it opens).
+  const [moreOpen, setMoreOpen] = useState(inputs.mode === 'bag' || !!inputs.simcText || !!inputs.loadout);
+  useEffect(() => { if (inputs.mode === 'bag') setMoreOpen(true); }, [inputs.mode]);
+
   return (
     <section className="panel" aria-labelledby="character-title">
       <h2 id="character-title">{t('characterTitle', lang)}</h2>
+      <div className="field-pair">
       <div className="field">
         <label htmlFor={specId}>{t('spec', lang)}</label>
         <select id={specId} value={inputs.specId ?? ''} onChange={(e) => onChange({ ...inputs, specId: e.target.value === '' ? null : Number(e.target.value) })}>
@@ -68,7 +73,6 @@ export function CharacterForm(props: FormProps) {
             <optgroup key={cls} label={cls}>{specs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
           ))}
         </select>
-        <small className="field-hint">{t('notSupportedYet', lang)}</small>
       </div>
       <div className="field">
         <label htmlFor={raceId}>{t('race', lang)}</label>
@@ -77,6 +81,8 @@ export function CharacterForm(props: FormProps) {
           {data.races.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       </div>
+      </div>
+      <small className="field-hint pair-hint">{t('notSupportedYet', lang)}</small>
       {raceTod && (
         <div className="field">
           <label htmlFor={todId}>{t('timeOfDay', lang)}</label>
@@ -88,6 +94,8 @@ export function CharacterForm(props: FormProps) {
           <small className="field-hint">{t('timeOfDayHint', lang)}</small>
         </div>
       )}
+      <details className="more" open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
+      <summary>{t(inputs.mode === 'bag' ? 'moreSummaryBag' : 'moreSummary', lang)}</summary>
       <div className="field">
         <label htmlFor={loadoutId}>{t('loadout', lang)}</label>
         <input id={loadoutId} type="text" autoComplete="off" spellCheck={false} value={loadoutText} aria-invalid={loadoutError ? true : undefined}
@@ -96,8 +104,8 @@ export function CharacterForm(props: FormProps) {
         {loadoutNote && <small className="field-hint" role="status">{loadoutNote}</small>}
         {loadoutError && <small className="field-error" role="alert">{loadoutError}</small>}
       </div>
-      <h3>{t(inputs.mode === 'bag' ? 'simcTitleBag' : 'simcTitleOptional', lang)}</h3>
       <BagImport {...props} />
+      </details>
     </section>
   );
 }
