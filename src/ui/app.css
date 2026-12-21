@@ -378,15 +378,14 @@ main.layout > .col-results { order: 3; }
 .doll-legend .old-key { font-style: normal; margin-right: 4px; }
 .tip-old { color: #c9c9d2; font-size: .8rem; }
 
-/* Discord: a small button in the header, one quiet line at the foot. */
-.header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.discord-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 14px; border-radius: 999px;
-  background: var(--field); border: 1px solid var(--line); color: var(--fg); font-weight: 700; font-size: .9rem; text-decoration: none;
-  transition: background .15s ease, border-color .15s ease; }
-.discord-btn .discord-mark { width: 18px; height: 18px; color: #8f98ff; }
-.discord-btn:hover, .discord-btn:focus-visible { background: #5865f2; border-color: #5865f2; }
-.discord-btn:hover .discord-mark, .discord-btn:focus-visible .discord-mark { color: #fff; }
-@media (max-width: 600px) { .discord-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .discord-btn { padding: 0 12px; } }
+/* Discord: a round button floating bottom-right, one quiet line at the foot. */
+.discord-fab { position: fixed; right: 20px; bottom: 20px; z-index: 15; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+  background: #5865f2; color: #fff; box-shadow: 0 6px 20px rgb(0 0 0 / .45), 0 0 0 1px rgb(255 255 255 / .08) inset; transition: transform .15s ease, background .15s ease; }
+.discord-fab .discord-mark { width: 26px; height: 26px; }
+.discord-fab:hover, .discord-fab:focus-visible { transform: translateY(-2px) scale(1.05); background: #6d78f5; }
+.discord-fab:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (max-width: 600px) { .discord-fab { right: 14px; bottom: 14px; width: 46px; height: 46px; } .discord-fab .discord-mark { width: 23px; height: 23px; } }
+@media (prefers-reduced-motion: reduce) { .discord-fab { transition: none; } .discord-fab:hover { transform: none; } }
 .community { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; margin: 28px 0 16px; color: var(--muted); font-size: .9rem; text-align: center; }
 .community .discord-mark { width: 16px; height: 16px; color: #8f98ff; }
 .community a { color: #aab1ff; font-weight: 700; }

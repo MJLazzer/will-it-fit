@@ -10,12 +10,11 @@ const DiscordMark = ({ className }: { className: string }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={DISCORD_PATH} fill="currentColor" /></svg>
 );
 
-/** A small Discord button for the header. */
-export function DiscordButton({ lang }: { lang: Lang }) {
+/** A round Discord button that floats in the bottom-right corner. */
+export function DiscordFab({ lang }: { lang: Lang }) {
   return (
-    <a className="discord-btn" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" title={t('discordTitle', lang)}>
+    <a className="discord-fab" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" aria-label={t('discordTitle', lang)} title={t('discordTitle', lang)}>
       <DiscordMark className="discord-mark" />
-      <span>Discord</span>
     </a>
   );
 }
