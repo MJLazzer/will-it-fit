@@ -60,9 +60,14 @@ export function App() {
   return (
     <div className="app" style={accentVars(classId) as CSSProperties}>
       <header className="app-header">
-        <div>
-          <h1>{t('appTitle', lang)}</h1>
-          <p className="subtitle">{t('appSubtitle', lang)}</p>
+        <div className="brand">
+          <div>
+            <h1 className="wordmark" aria-label={t('appTitle', lang)}>
+              <img className="wm-g" src="/logo.svg" alt="" width="40" height="40" />
+              <span aria-hidden="true">{t('appTitle', lang).slice(1)}</span>
+            </h1>
+            <p className="subtitle">{t('appSubtitle', lang)}</p>
+          </div>
         </div>
         <LangSwitch lang={lang} onChange={setLang} />
       </header>

@@ -398,3 +398,8 @@ main.layout > .col-results { order: 3; }
 .community-card:hover .cc-bg { transform: rotate(-6deg) scale(1.05); }
 .community-card:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .community-card, .community-card .cc-bg { transition: none; } .community-card:hover { transform: none; } }
+
+/* Brand: the G-gear mark beside the title. */
+.brand { display: flex; align-items: center; gap: 14px; }
+.wordmark { display: flex; align-items: center; gap: .02em; }
+.wordmark .wm-g { flex: none; width: 1.28em; height: 1.28em; margin: -.14em 0 -.14em -.12em; filter: drop-shadow(0 0 12px rgb(47 227 154 / .35)); }
