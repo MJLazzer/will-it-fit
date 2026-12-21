@@ -5,6 +5,7 @@ import { t, useLang } from '../i18n';
 import { DataBanner } from './DataBanner';
 import { CharacterForm } from './CharacterForm';
 import { LangSwitch } from './LangSwitch';
+import { Community } from './Community';
 import { OptionsForm } from './OptionsForm';
 import { TargetsForm } from './TargetsForm';
 import { SolvePanel } from './SolvePanel';
@@ -93,6 +94,7 @@ export function App() {
           </main>
         </>
       )}
+      <Community lang={lang} />
     </div>
   );
 }

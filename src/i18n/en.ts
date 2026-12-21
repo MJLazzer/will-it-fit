@@ -1,6 +1,9 @@
 export const en = {
   appTitle: 'Gearonome',
   appSubtitle: 'Pick the gear that lands closest to your target secondary stats.',
+  communityTitle: 'Community',
+  communityText: 'Found a bug, have an idea, or not sure why the site picked that item? Join our Discord: support, site updates and answers to your questions.',
+  discordSub: 'Support: bugs, ideas, questions',
   loading: 'Loading season data…',
   loadError: 'Could not load season data',
   loadErrorHint: 'Details:',
