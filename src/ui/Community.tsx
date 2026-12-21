@@ -10,22 +10,23 @@ const DiscordMark = ({ className }: { className: string }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={DISCORD_PATH} fill="currentColor" /></svg>
 );
 
-/** "Community": a short text and a card per place to talk to us (for now the support Discord). */
+/** A small Discord button for the header. */
+export function DiscordButton({ lang }: { lang: Lang }) {
+  return (
+    <a className="discord-btn" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" title={t('discordTitle', lang)}>
+      <DiscordMark className="discord-mark" />
+      <span>Discord</span>
+    </a>
+  );
+}
+
+/** One quiet line at the foot of the page. */
 export function Community({ lang }: { lang: Lang }) {
   return (
-    <section className="community" aria-labelledby="community-title">
-      <div className="community-text">
-        <h2 id="community-title">{t('communityTitle', lang)}</h2>
-        <p>{t('communityText', lang)}</p>
-      </div>
-      <a className="community-card discord" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">
-        <DiscordMark className="cc-bg" />
-        <span className="cc-icon"><DiscordMark className="cc-mark" /></span>
-        <span className="cc-body">
-          <span className="cc-title">Discord</span>
-          <span className="cc-sub">{t('discordSub', lang)}</span>
-        </span>
-      </a>
-    </section>
+    <footer className="community">
+      <DiscordMark className="discord-mark" />
+      <span>{t('communityText', lang)}</span>{' '}
+      <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">{t('communityLink', lang)}</a>
+    </footer>
   );
 }

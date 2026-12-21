@@ -378,26 +378,19 @@ main.layout > .col-results { order: 3; }
 .doll-legend .old-key { font-style: normal; margin-right: 4px; }
 .tip-old { color: #c9c9d2; font-size: .8rem; }
 
-/* Community: text on the left, a card per place to reach us (Discord's own colours, no game art). */
-.community { display: grid; gap: 14px; margin: 28px 0 12px; }
-@media (min-width: 760px) { .community { grid-template-columns: minmax(220px, 1fr) minmax(280px, 1.2fr); align-items: stretch; } }
-@media (min-width: 1100px) { .community { grid-template-columns: 1fr 1fr 1fr; } }
-.community-text h2 { font-size: 1.5rem; margin: 6px 0 10px; }
-.community-text p { color: #c8c8d0; line-height: 1.5; margin: 0; max-width: 46ch; }
-.community-card { position: relative; overflow: hidden; display: flex; align-items: center; gap: 18px; min-height: 150px; padding: 22px 26px;
-  border-radius: 18px; border: 1px solid var(--line); color: #fff; text-decoration: none; isolation: isolate;
-  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
-.community-card.discord { background: radial-gradient(120% 140% at 100% 0%, #5865f2 0%, #3c45a5 38%, #1b1e3f 72%, #0d0e1c 100%); }
-.community-card .cc-bg { position: absolute; right: -28px; bottom: -40px; width: 210px; height: 210px; color: #fff; opacity: .08; transform: rotate(-12deg); z-index: -1; transition: transform .3s ease; }
-.community-card .cc-icon { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: #5865f2; box-shadow: 0 8px 24px rgb(88 101 242 / .45); }
-.community-card .cc-mark { width: 38px; height: 38px; color: #fff; }
-.community-card .cc-body { display: grid; gap: 4px; }
-.community-card .cc-title { font-family: var(--head); font-weight: 800; font-size: 1.7rem; text-transform: uppercase; letter-spacing: .5px; text-shadow: 0 2px 12px rgb(0 0 0 / .45); }
-.community-card .cc-sub { color: #dfe1ff; font-size: .9rem; }
-.community-card:hover, .community-card:focus-visible { transform: translateY(-2px); border-color: #7983f5; box-shadow: 0 10px 30px rgb(88 101 242 / .25); }
-.community-card:hover .cc-bg { transform: rotate(-6deg) scale(1.05); }
-.community-card:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .community-card, .community-card .cc-bg { transition: none; } .community-card:hover { transform: none; } }
+/* Discord: a small button in the header, one quiet line at the foot. */
+.header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.discord-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 14px; border-radius: 999px;
+  background: var(--field); border: 1px solid var(--line); color: var(--fg); font-weight: 700; font-size: .9rem; text-decoration: none;
+  transition: background .15s ease, border-color .15s ease; }
+.discord-btn .discord-mark { width: 18px; height: 18px; color: #8f98ff; }
+.discord-btn:hover, .discord-btn:focus-visible { background: #5865f2; border-color: #5865f2; }
+.discord-btn:hover .discord-mark, .discord-btn:focus-visible .discord-mark { color: #fff; }
+@media (max-width: 600px) { .discord-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .discord-btn { padding: 0 12px; } }
+.community { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; margin: 28px 0 16px; color: var(--muted); font-size: .9rem; text-align: center; }
+.community .discord-mark { width: 16px; height: 16px; color: #8f98ff; }
+.community a { color: #aab1ff; font-weight: 700; }
+.community a:hover { color: #fff; }
 
 /* Brand: the G-gear mark beside the title. */
 .brand { display: flex; align-items: center; gap: 14px; }

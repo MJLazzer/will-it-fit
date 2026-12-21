@@ -5,7 +5,7 @@ import { t, useLang } from '../i18n';
 import { DataBanner } from './DataBanner';
 import { CharacterForm } from './CharacterForm';
 import { LangSwitch } from './LangSwitch';
-import { Community } from './Community';
+import { Community, DiscordButton } from './Community';
 import { OptionsForm } from './OptionsForm';
 import { TargetsForm } from './TargetsForm';
 import { SolvePanel } from './SolvePanel';
@@ -69,7 +69,10 @@ export function App() {
             <p className="subtitle">{t('appSubtitle', lang)}</p>
           </div>
         </div>
-        <LangSwitch lang={lang} onChange={setLang} />
+        <div className="header-actions">
+          <DiscordButton lang={lang} />
+          <LangSwitch lang={lang} onChange={setLang} />
+        </div>
       </header>
 
       {load.status === 'loading' && <p className="status" role="status">{t('loading', lang)}</p>}
