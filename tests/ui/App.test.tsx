@@ -93,6 +93,28 @@ describe('App', () => {
     fireEvent.click(screen.getByText('UA'));
     expect(screen.getByLabelText('Крит: ціль (%)')).toBeTruthy();
   });
+  it('a target field with an error blocks Find gear, so the search never uses a value the field does not show', async () => {
+    saveInputs({ ...defaultInputs(), specId: 72, raceId: 'human', targets: { haste: 20 } });
+    mocked.mockResolvedValue({ ...mini, meta } as never);
+    render(<App />);
+    const crit = await screen.findByLabelText('Crit target (%)');
+    const findGear = () => screen.getByRole('button', { name: 'Find gear' }) as HTMLButtonElement;
+    expect(findGear().disabled).toBe(false);
+    // Typed one key at a time: "10" is valid on the way to "101".
+    for (const v of ['1', '10', '101']) fireEvent.change(crit, { target: { value: v } });
+    expect(crit.getAttribute('aria-invalid')).toBe('true');
+    expect(findGear().disabled).toBe(true);
+    expect(screen.getByText('Fix the field marked in red first.')).toBeTruthy();
+    fireEvent.change(crit, { target: { value: '30' } });
+    expect(findGear().disabled).toBe(false);
+    expect(screen.queryByText('Fix the field marked in red first.')).toBeNull();
+    // Pasted whole, with no other target: the red field is named, not "set a target".
+    fireEvent.change(crit, { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Haste target (%)'), { target: { value: '' } });
+    fireEvent.change(crit, { target: { value: '101' } });
+    expect(findGear().disabled).toBe(true);
+    expect(screen.getByText('Fix the field marked in red first.')).toBeTruthy();
+  });
   it('settings and results are separate columns', async () => {
     mocked.mockResolvedValue({ ...mini, meta } as never);
     const { container } = render(<App />);

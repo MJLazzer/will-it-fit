@@ -16,6 +16,23 @@ export function findRaceFor(data: SeasonData, race: string) {
   return data.races.find((r) => norm(r.id) === norm(race) || norm(r.name) === norm(race));
 }
 
+/** Races that can play the class of `specId` in the game (all races when no spec is chosen or the data has no table). */
+export function racesForSpec(data: SeasonData, specId: number | null): SeasonData['races'] {
+  const classId = data.specs.find((s) => s.id === specId)?.classId;
+  if (classId === undefined) return data.races;
+  return data.races.filter((r) => !r.classIds || r.classIds.includes(classId));
+}
+
+/**
+ * The race to keep after the spec changes: the chosen one if the new class allows it, the only race the class allows
+ * (Evoker → Dracthyr), or none.
+ */
+export function raceAfterSpecChange(data: SeasonData, specId: number | null, raceId: string | null): string | null {
+  const allowed = racesForSpec(data, specId);
+  if (raceId !== null && allowed.some((r) => r.id === raceId)) return raceId;
+  return allowed.length === 1 ? allowed[0].id : null;
+}
+
 export function tryParseSimc(text: string | null): SimcProfile | null {
   if (!text) return null;
   try { return parseSimc(text); } catch { return null; }

@@ -114,6 +114,7 @@ export const uk: Record<keyof typeof en, string> = {
   solveNeedRace: 'Спершу оберіть расу.',
   solveNeedTargets: 'Задайте ціль хоча б для однієї характеристики.',
   solveNeedSimc: 'Для режиму сумок потрібен експорт SimC.',
+  solveFixField: 'Спершу виправте поле, позначене червоним.',
   solveFailed: 'Пошук не вдався: {msg}',
   // results
   resultsTitle: 'Результати',

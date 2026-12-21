@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
+import { FieldErrorReport } from './fieldErrors';
 
 export type Parse = (text: string) => { ok: true; value: number | null } | { ok: false };
 
@@ -33,6 +34,10 @@ export function NumField({ label, value, parse, error, onValue, hint, after, emp
   const id = useId();
   const [text, setText] = useState(value == null ? '' : String(value));
   const [bad, setBad] = useState(false);
+  const report = useContext(FieldErrorReport);
+  // While the field shows an error, Find gear waits (the inputs still hold the last valid value, not the text shown).
+  useEffect(() => { report(id, bad); }, [report, id, bad]);
+  useEffect(() => () => report(id, false), [report, id]);
   // Follow outside changes (reset, shared link) unless the user is mid-edit on something invalid.
   useEffect(() => {
     if (bad) return;

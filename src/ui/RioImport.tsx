@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { fetchRioProfile, parseRioLink, rioPageUrl, rioRefFromSimc, rioToSimc, RioError, type RioCharacterRef } from '../core/raiderio';
 import { parseSimc } from '../core/simc';
 import { t, tf, type Key, type Lang } from '../i18n';
@@ -24,6 +24,20 @@ export function RioImport({ inputs, data, lang, onChange, fetchFn }: FormProps &
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
   const [shownRef, setShownRef] = useState<RioCharacterRef | null>(loaded);
+  // The field text the shown character was loaded from, so it can be cleared along with it.
+  const [loadedFrom, setLoadedFrom] = useState<string | null>(loaded ? rioPageUrl(loaded) : null);
+
+  // Another export pasted, or the export cleared: the character is no longer the one in use, so stop showing it.
+  // Text the user typed but has not loaded stays.
+  const loadedKey = loaded ? rioPageUrl(loaded) : null;
+  useEffect(() => {
+    if (shownRef === null || loadedKey === rioPageUrl(shownRef)) return;
+    setShownRef(null);
+    setSummary(null);
+    setLoadedFrom(null);
+    if (text === loadedFrom) setText('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadedKey]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -40,6 +54,7 @@ export function RioImport({ inputs, data, lang, onChange, fetchFn }: FormProps &
       if (!spec) { setError(tf('simcUnknownSpec', lang, { class: p.class, spec: p.active_spec_name })); return; }
       const race = findRaceFor(data, profile.race);
       setShownRef(ref);
+      setLoadedFrom(text);
       setSummary(tf('rioLoaded', lang, { name: p.name, class: spec.className, spec: spec.name, equipped: profile.equipped.length, date: shownDate(p.gear?.updated_at, lang) })
         + (race ? '' : ' ' + tf('simcUnknownRace', lang, { race: p.race })));
       onChange({

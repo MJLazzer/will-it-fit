@@ -170,6 +170,44 @@ describe('CharacterForm', () => {
   });
 });
 
+describe('CharacterForm: races the class can be', () => {
+  const raceOptions = () => [...(screen.getByLabelText('Race') as HTMLSelectElement).options].map((o) => o.text).slice(1);
+  const specOf = (cls: string, name: string) => real.specs.find((s) => s.className === cls && s.name === name)!.id;
+
+  it('lists only the races of the chosen class, as in the game', () => {
+    render(<CharacterForm inputs={inp({ specId: specOf('Evoker', 'Devastation') })} data={real} lang="en" onChange={vi.fn()} />);
+    expect(raceOptions()).toEqual(['Dracthyr']);
+    cleanup();
+    render(<CharacterForm inputs={inp({ specId: specOf('Demon Hunter', 'Havoc') })} data={real} lang="en" onChange={vi.fn()} />);
+    expect(raceOptions()).toEqual(['Night Elf', 'Blood Elf', 'Void Elf']);
+    cleanup();
+    render(<CharacterForm inputs={inp({ specId: specOf('Paladin', 'Holy') })} data={real} lang="en" onChange={vi.fn()} />);
+    expect(raceOptions()).not.toContain('Night Elf');
+    expect(raceOptions()).toContain('Blood Elf');
+    cleanup();
+    render(<CharacterForm inputs={inp()} data={real} lang="en" onChange={vi.fn()} />);
+    expect(raceOptions()).toHaveLength(real.races.length);
+  });
+
+  it('a class change drops a race it cannot be, keeps one it can, and picks the only one', () => {
+    const onChange = vi.fn();
+    render(<CharacterForm inputs={inp({ specId: specOf('Warrior', 'Fury'), raceId: 'gnome' })} data={real} lang="en" onChange={onChange} />);
+    const spec = screen.getByLabelText('Specialization');
+    fireEvent.change(spec, { target: { value: String(specOf('Druid', 'Guardian')) } });
+    expect(onChange.mock.calls[0][0].raceId).toBeNull();
+    fireEvent.change(spec, { target: { value: String(specOf('Mage', 'Fire')) } });
+    expect(onChange.mock.calls[1][0].raceId).toBe('gnome');
+    fireEvent.change(spec, { target: { value: String(specOf('Evoker', 'Augmentation')) } });
+    expect(onChange.mock.calls[2][0].raceId).toBe('dracthyr');
+  });
+
+  it('a race set by an import stays listed even if the table does not allow it', () => {
+    render(<CharacterForm inputs={inp({ specId: specOf('Evoker', 'Devastation'), raceId: 'human' })} data={real} lang="en" onChange={vi.fn()} />);
+    expect(raceOptions()).toEqual(['Human', 'Dracthyr']);
+    expect((screen.getByLabelText('Race') as HTMLSelectElement).value).toBe('human');
+  });
+});
+
 describe('CharacterForm loadout sync and validation', () => {
   const method = readFileSync('tests/fixtures/talents/fury-slayer-method.txt', 'utf8').trim();
   it('loadout box follows inputs.loadout after a paste / external change', () => {
@@ -397,6 +435,35 @@ describe('RioImport: load a character from Raider.IO', () => {
     const down = vi.fn(async () => { throw new TypeError('Failed to fetch'); }) as unknown as typeof fetch;
     expect(await load('eu/test-realm/Testchar', down)).not.toHaveBeenCalled();
     expect((await screen.findByRole('alert')).textContent).toMatch(/Could not reach Raider.IO/);
+  });
+
+  it('forgets the loaded character once another export replaces it or it is cleared', async () => {
+    const Harness = () => {
+      const [inputs, setInputs] = useState(inp());
+      return (
+        <>
+          <RioImport inputs={inputs} data={real} lang="en" onChange={setInputs} fetchFn={reply(200, rogue)} />
+          <button type="button" onClick={() => setInputs({ ...inputs, simcText: 'warrior="Other"\nspec=fury' })}>paste other</button>
+          <button type="button" onClick={() => setInputs({ ...inputs, simcText: '' })}>clear</button>        </>
+      );
+    };
+    const field = () => screen.getByLabelText('Load from Raider.IO') as HTMLInputElement;
+    for (const action of ['paste other', 'clear']) {
+      render(<Harness />);
+      fireEvent.change(field(), { target: { value: 'eu/test-realm/Testchar' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Load' }));
+      expect((await screen.findByRole('status')).textContent).toMatch(/Loaded Testchar/);
+      fireEvent.click(screen.getByRole('button', { name: action }));
+      expect(screen.queryByRole('status')).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Raider.IO page' })).toBeNull();
+      expect(field().value).toBe('');
+      cleanup();
+    }
+    // What the user typed but has not loaded yet stays.
+    render(<Harness />);
+    fireEvent.change(field(), { target: { value: 'eu/other/Someone' } });
+    fireEvent.click(screen.getByRole('button', { name: 'paste other' }));
+    expect(field().value).toBe('eu/other/Someone');
   });
 
   it('in bag mode warns that Raider.IO has no bags', async () => {

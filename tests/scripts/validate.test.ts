@@ -21,6 +21,16 @@ describe('validateSeasonData', () => {
     if (!r.ok) expect(r.errors.some((e) => e.includes('1002') && e.includes('slot'))).toBe(true);
   });
 
+  it('race classIds: optional, but when given a non-empty list of class ids', () => {
+    const d = load();
+    d.races[0].classIds = [1, 13];
+    expect(validateSeasonData(d).ok).toBe(true);
+    d.races[0].classIds = [];
+    const r = validateSeasonData(d);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.some((e) => e.includes('classIds'))).toBe(true);
+  });
+
   it('rejects an item without icon', () => {
     const d = load();
     delete d.items[0].icon;

@@ -16,6 +16,8 @@ interface Props {
   inputs: Inputs; data: SeasonData; lang: Lang;
   onChange: (patch: Partial<Inputs>) => void;
   createWorker?: () => WorkerLike;
+  /** A number field shows an error: its text is not in `inputs`, so searching now would use an older value. */
+  fieldError?: boolean;
 }
 
 /** How to lock an item, and the picker for one. The locked items themselves show as chips in the control bar. */
@@ -64,7 +66,9 @@ function EmptyState({ inputs, lang }: { inputs: Inputs; lang: Lang }) {
 /** Solve button, run state, locks and the results view. */
 export function SolvePanel(props: Props) {
   const { inputs, data, lang, onChange, createWorker = createSolverWorker } = props;
-  const { run, running, result, resultInputs, ignored, droppedLocks, gaps, error, blocker } = useSolve(inputs, data, createWorker);
+  const { run, running, result, resultInputs, ignored, droppedLocks, gaps, error, blocker: problemBlocker } = useSolve(inputs, data, createWorker);
+  // The red field comes first: it is what the user just typed, and other reasons may only follow from it.
+  const blocker = props.fieldError ? 'solveFixField' : problemBlocker;
   const stale = result !== null && resultInputs !== null && !sameInputs(inputs, resultInputs);
   // The result is shown with the inputs it was computed from, so a stale result does not mix old and new values.
   const shown = resultInputs ?? inputs;

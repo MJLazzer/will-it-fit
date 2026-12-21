@@ -16,7 +16,7 @@ otherwise the raw files cached in `scripts/data/.cache/` (gitignored) are reused
 
 ## Source choice
 
-No Blizzard API credentials are needed: every field comes from two keyless sources.
+No Blizzard API credentials are needed: every field comes from keyless sources.
 
 - **SimulationCraft generated data** (`https://raw.githubusercontent.com/simulationcraft/simc/midnight/engine/dbc/generated/*.inc`,
   branch `midnight`, generated from client build 12.1.7.71423). This is extracted game client data; field layouts follow the
@@ -26,6 +26,10 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
   spec restrictions. Terms: Raidbots publishes no terms of use for these files (no terms page found; `robots.txt` disallows
   only `/wowapi/`, `/api/` and character deep links, not `/static/`). We download each file once per patch and cache it,
   and credit Raidbots here. Re-check this before any commercial use.
+- **wago.tools game tables** (`scripts/data/sources/wago.ts`): `https://wago.tools/db2/CharBaseInfo/csv?build=<v>` and
+  `ChrRaces`, with `<v>` = the SimC client data version, so the rows come from the same build as everything else (the newest
+  build can be a PTR: 12.2 adds Night Elf, Troll and Undead paladins that 12.1.7 does not have). Used only for which race
+  can play which class. These are the game's own DB2 files exported as CSV; cached once per build.
 - **Weapon meta** (`scripts/data/extract-meta.ts`): which weapon and off-hand categories the season's top M+ players wear,
   per spec. Read from `https://mythicstats.com/spec/<spec>-<class>` (shares over the top 800 M+ logs of the last two
   weeks); when that page fails or has no weapon rows, from `https://murlok.io/<class>/<spec>/m+` (top 50 players). Both
@@ -63,7 +67,7 @@ No Blizzard API credentials are needed: every field comes from two keyless sourc
 | `specs[].passivePct/passiveRatingMult` | SimC | `specialization_spells.inc`: passive spells' aura effects (subtypes in "Units" below) |
 | `specs[].statTalents` | SimC | `trait_data.inc` → talent spell → aura effects, same subtypes; only passive, unlimited-duration, non-stacking, form-independent spells. Choice nodes: `choiceIndex` = the entry's position among the node's entries in `trait_data.inc` order; tiered nodes: `tier.offset` = sum of the max ranks of the entries before it, `tier.max` = its own (SimC `parse_traits_hash`). The build fails if a node has two stat entries (ranks are keyed by node) |
 | `specs[].weapons`, `armorType`, `primaryStat` | config | class / spec rules (`SPECS`, `CLASSES` in `season-config.ts`) |
-| `races` | SimC | `racial_spells.inc` passive spells' aura effects (`ratingMult` from `A_MOD_RATING_MULTIPLIER`, Human 0.02); race bits from `util::race_id` (engine/util/util.cpp). `timeOfDay` (Night Elf only): spells 154797 "Touch of Elune - Night" (A_HASTE_ALL 1) and 154796 "- Day" (A_MOD_ALL_CRIT_CHANCE 1), listed in `RACE_TIME_OF_DAY` (season-config.ts); the user picks night (default) or day |
+| `races` | SimC | `racial_spells.inc` passive spells' aura effects (`ratingMult` from `A_MOD_RATING_MULTIPLIER`, Human 0.02); race bits from `util::race_id` (engine/util/util.cpp). `timeOfDay` (Night Elf only): spells 154797 "Touch of Elune - Night" (A_HASTE_ALL 1) and 154796 "- Day" (A_MOD_ALL_CRIT_CHANCE 1), listed in `RACE_TIME_OF_DAY` (season-config.ts); the user picks night (default) or day. `classIds`: wago.tools `CharBaseInfo` (RaceID, ClassID) for the data's client build, race ids mapped to `RACES[].bits` through `ChrRaces.PlayableRaceBit` + 1; classes 1–13 only (14 Adventurer, 15 Traveler are not playable). The build fails if a race gets no class or a spec no race. The race list shows only the chosen class's races |
 | `buffs` (flasks) | SimC | `item_data.inc` + `item_effect.inc` → spell → `A_MOD_RATING` effect: `round(coeff × budget(ilvl) × CR_trinket(ilvl))` |
 | `buffs` (food) | SimC | food items (class 0 / subclass 5) → use spell tooltip in `spelltext_data.inc`, e.g. `gain ${$1219179s4*.9} Haste`; the referenced effect is `round(coeff × spell_scaling[-7][90] × 1.5 × factor)`; Hearty copies skipped |
 | `buffs` (raid) | SimC | Mark of the Wild (1126) and Skyfury (462854) aura effects |

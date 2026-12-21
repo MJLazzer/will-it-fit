@@ -97,9 +97,11 @@ function traitAppliesTo(t: Trait, specId: number): boolean {
   return false;
 }
 
-export function extractRaces(simc: SimcData): RaceDef[] {
+/** `classesByBit`: playable-race bit (as in RACES[].bits) → class ids, from the game's CharBaseInfo table. */
+export function extractRaces(simc: SimcData, classesByBit: Map<number, Set<number>>): RaceDef[] {
   const spells = simc.spells();
   return RACES.map((r) => {
+    const classIds = [...new Set(r.bits.flatMap((b) => [...(classesByBit.get(b) ?? [])]))].sort((a, b) => a - b);
     const mask = r.bits.reduce((m, b) => m | (1n << BigInt(b - 1)), 0n);
     const pct: Partial<StatVector> = {}, ratingFlat: Partial<StatVector> = {}, ratingMult: Partial<StatVector> = {};
     const seen = new Set<number>();
@@ -113,7 +115,7 @@ export function extractRaces(simc: SimcData): RaceDef[] {
       merge(ratingFlat, st.ratingFlat);
       merge(ratingMult, st.ratingMult);
     }
-    const race: RaceDef = { id: r.id, name: r.name, pct, ratingFlat, ratingMult };
+    const race: RaceDef = { id: r.id, name: r.name, pct, ratingFlat, ratingMult, classIds };
     const tod = RACE_TIME_OF_DAY[r.id];
     if (tod) {
       const of = (id: number) => {

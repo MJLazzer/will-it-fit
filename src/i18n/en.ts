@@ -112,6 +112,7 @@ export const en = {
   solveNeedRace: 'Choose a race first.',
   solveNeedTargets: 'Set a target for at least one stat.',
   solveNeedSimc: 'Bag mode needs a SimC export.',
+  solveFixField: 'Fix the field marked in red first.',
   solveFailed: 'The search failed: {msg}',
   // results
   resultsTitle: 'Results',

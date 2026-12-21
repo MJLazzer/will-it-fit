@@ -1,7 +1,7 @@
 /**
  * Data pipeline: `npm run data` (add `-- --refresh` to re-download sources).
  * Writes public/data/<season>/season.json and public/data/index.json. See docs/data-sources.md.
- * Uses only keyless sources (SimulationCraft on GitHub, Raidbots static data); no Blizzard API credentials needed.
+ * Uses only keyless sources (SimulationCraft on GitHub, Raidbots static data, wago.tools game tables); no Blizzard API credentials needed.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,6 +16,7 @@ import { extractRaces, extractSpecs, extractTalentLayout, type CharacterReport }
 import { extractBuffs, extractEnchants, extractGems } from './extract-consumables';
 import { fetchMeta } from './extract-meta';
 import { cachedText } from './sources/cache';
+import { loadRaceClasses } from './sources/wago';
 import { ILVL_RANGE, SEASON_ID, SEASON_START, SIMC_BRANCH, SOCKET_ADDABLE_SLOTS, TRACKS, CATALYST_CURRENCY_ID } from './season-config';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -32,7 +33,14 @@ async function main() {
   const { items, catalyst, report: itemReport } = extractItems(simc, rb.items, rb.instances);
   const charReport: CharacterReport = { unrepresentable: [], choiceNodeStatTalents: [], excludedSpecs: [] };
   const specs = extractSpecs(simc, charReport);
-  const races = extractRaces(simc);
+  const races = extractRaces(simc, await loadRaceClasses(simc.wowVersion));
+  // Every spec must have some race that can play it; a race with no class means the bit mapping broke.
+  const noRace = specs.filter((s) => !races.some((r) => r.classIds?.includes(s.classId)));
+  const noClass = races.filter((r) => !r.classIds?.length);
+  if (noRace.length || noClass.length) {
+    console.error(`race/class table broken: specs with no race: ${noRace.map((s) => `${s.name} ${s.className}`).join(', ') || '-'}; races with no class: ${noClass.map((r) => r.name).join(', ') || '-'}`);
+    process.exit(1);
+  }
   const { buffs, notes: buffNotes } = extractBuffs(simc, maxLevel);
 
   // Weapon and trinket meta per spec: mythicstats.com, murlok.io as the fallback. A spec whose pages fail keeps the game rules.

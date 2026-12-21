@@ -10,6 +10,7 @@ import { OptionsForm } from './OptionsForm';
 import { TargetsForm } from './TargetsForm';
 import { SolvePanel } from './SolvePanel';
 import { accentVars } from './theme';
+import { FieldErrorReport, useFieldErrors } from './fieldErrors';
 import { tryDecodeInputs, defaultInputs, encodeInputs, loadInputs, saveInputs, type Inputs } from './state';
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: SeasonData };
@@ -43,6 +44,7 @@ export function App() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [inputs, update] = useInputs();
+  const [badFields, reportField] = useFieldErrors();
 
   useEffect(() => {
     let cancelled = false;
@@ -82,7 +84,7 @@ export function App() {
         </div>
       )}
       {load.status === 'ready' && (
-        <>
+        <FieldErrorReport.Provider value={reportField}>
           <DataBanner meta={load.data.meta} lang={lang} />
           {/* Wide screens: settings on the left, Find gear and results on the right (see .layout in app.css). */}
           <main className="layout">
@@ -95,9 +97,9 @@ export function App() {
             <div className="col-settings col-options">
               <OptionsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
             </div>
-            <SolvePanel inputs={inputs} data={load.data} lang={lang} onChange={update} />
+            <SolvePanel inputs={inputs} data={load.data} lang={lang} onChange={update} fieldError={badFields.size > 0} />
           </main>
-        </>
+        </FieldErrorReport.Provider>
       )}
       <Community lang={lang} />
       <DiscordFab lang={lang} />

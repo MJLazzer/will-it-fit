@@ -169,6 +169,9 @@ export function validateSeasonData(d: unknown): ValidationResult {
     }
     statVec(r.ratingFlat, `race ${r.id}.ratingFlat`, false);
     statVec(r.ratingMult, `race ${r.id}.ratingMult`, false);
+    if (r.classIds !== undefined && (!Array.isArray(r.classIds) || r.classIds.length === 0 || !r.classIds.every((c) => isInt(c) && (c as number) > 0))) {
+      err(`race ${r.id}.classIds: not a non-empty list of class ids`);
+    }
   }
 
   for (const [i, b] of arr(d.buffs, 'buffs').entries()) {

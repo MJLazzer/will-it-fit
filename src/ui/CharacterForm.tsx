@@ -4,6 +4,7 @@ import { t, tf, type Key } from '../i18n';
 import type { Stat } from '../core/types';
 import { BagImport } from './BagImport';
 import { RioImport } from './RioImport';
+import { raceAfterSpecChange, racesForSpec } from './derive';
 import type { FormProps } from './TargetsForm';
 
 const STAT_KEY: Record<Stat, Key> = { crit: 'statCrit', haste: 'statHaste', mastery: 'statMastery', vers: 'statVers' };
@@ -12,6 +13,7 @@ export function CharacterForm(props: FormProps) {
   const { inputs, data, lang, onChange } = props;
   const specId = useId(), raceId = useId(), loadoutId = useId(), todId = useId();
   const raceTod = data.races.find((r) => r.id === inputs.raceId)?.timeOfDay;
+  const allowedRaces = racesForSpec(data, inputs.specId);
   /** "+1% Haste" from whatever stats the data gives for that time of day. */
   const bonusText = (pct: Partial<Record<Stat, number>>) =>
     (Object.entries(pct) as [Stat, number][]).map(([s, v]) => `+${v}% ${t(STAT_KEY[s], lang)}`).join(', ');
@@ -55,7 +57,8 @@ export function CharacterForm(props: FormProps) {
     if (s === '') { onChange({ ...inputs, loadout: null }); return; }
     const r = check(raw);
     if (r.error) return;
-    onChange({ ...inputs, loadout: s, specId: inputs.specId ?? r.headerSpec });
+    const spec = inputs.specId ?? r.headerSpec;
+    onChange({ ...inputs, loadout: s, specId: spec, raceId: spec === inputs.specId ? inputs.raceId : raceAfterSpecChange(data, spec, inputs.raceId) });
   };
 
   // Talents and SimC are optional in wishlist mode: folded away until needed (bag mode needs SimC, so it opens).
@@ -69,7 +72,10 @@ export function CharacterForm(props: FormProps) {
       <div className="field-pair">
       <div className="field">
         <label htmlFor={specId}>{t('spec', lang)}</label>
-        <select id={specId} value={inputs.specId ?? ''} onChange={(e) => onChange({ ...inputs, specId: e.target.value === '' ? null : Number(e.target.value) })}>
+        <select id={specId} value={inputs.specId ?? ''} onChange={(e) => {
+          const next = e.target.value === '' ? null : Number(e.target.value);
+          onChange({ ...inputs, specId: next, raceId: raceAfterSpecChange(data, next, inputs.raceId) });
+        }}>
           <option value="">{t('specChoose', lang)}</option>
           {[...classes].map(([cls, specs]) => (
             <optgroup key={cls} label={cls}>{specs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
@@ -80,7 +86,8 @@ export function CharacterForm(props: FormProps) {
         <label htmlFor={raceId}>{t('race', lang)}</label>
         <select id={raceId} value={inputs.raceId ?? ''} onChange={(e) => onChange({ ...inputs, raceId: e.target.value === '' ? null : e.target.value })}>
           <option value="">{t('raceChoose', lang)}</option>
-          {data.races.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          {/* Only races the class can be; a race set by an import or a link stays listed even if the table disagrees. */}
+          {data.races.filter((r) => r.id === inputs.raceId || allowedRaces.includes(r)).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       </div>
       </div>
