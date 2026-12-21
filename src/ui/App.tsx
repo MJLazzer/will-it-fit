@@ -58,7 +58,7 @@ export function App() {
   const classId = load.status === 'ready' ? load.data.specs.find((s) => s.id === inputs.specId)?.classId ?? null : null;
 
   return (
-    <div className="app" style={accentVars(classId) as CSSProperties}>
+    <div className="app" data-class={classId ?? undefined} style={accentVars(classId) as CSSProperties}>
       <header className="app-header">
         <div className="brand">
           <div>
