@@ -377,12 +377,12 @@ describe('RioImport: load a character from Raider.IO', () => {
     expect(next.raceId).toBe('dwarf');
     expect(next.loadout).toBe(rogue.talentLoadout.loadout_text);
     expect(next.simcText).toMatch(/^# raider\.io: eu\/test-realm\/Testchar$/m);
-    expect(screen.getByRole('link', { name: 'Raider.IO page' }).getAttribute('href')).toBe('https://raider.io/characters/eu/test-realm/Testchar');
+    expect(screen.getByRole('link', { name: 'Raider.IO page' }).getAttribute('href')).toBe('https://raiderio.com/characters/eu/test-realm/Testchar');
   });
 
   it('starts with the character loaded last', () => {
     render(<RioImport inputs={inp({ simcText: rioToSimc(rogue, { region: 'eu', realm: 'test-realm', name: 'Testchar' }) })} data={real} lang="en" onChange={vi.fn()} />);
-    expect((screen.getByLabelText('Load from Raider.IO') as HTMLInputElement).value).toBe('https://raider.io/characters/eu/test-realm/Testchar');
+    expect((screen.getByLabelText('Load from Raider.IO') as HTMLInputElement).value).toBe('https://raiderio.com/characters/eu/test-realm/Testchar');
   });
 
   it('says what is wrong and changes nothing: bad link, unknown character, no connection', async () => {

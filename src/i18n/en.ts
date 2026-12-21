@@ -42,7 +42,7 @@ export const en = {
   simcUnknownRace: 'Race "{race}" from the export is not in the data; choose a race manually.',
   simcLoaded: 'Loaded: {class} {spec}, {equipped} equipped items, {bags} bag items.',
   rioLabel: 'Load from Raider.IO',
-  rioPlaceholder: 'raider.io/characters/eu/realm/Name',
+  rioPlaceholder: 'raiderio.com/characters/eu/realm/Name',
   rioHint: 'Paste the link to your Raider.IO page, or region/realm/name. Fills spec, race, talents and the gear you wear. No login needed.',
   rioLoad: 'Load',
   rioLoading: 'Loading…',

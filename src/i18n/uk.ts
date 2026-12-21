@@ -44,7 +44,7 @@ export const uk: Record<keyof typeof en, string> = {
   simcUnknownRace: 'Раси «{race}» з експорту немає в даних; оберіть расу вручну.',
   simcLoaded: 'Завантажено: {class} {spec}, одягнено предметів: {equipped}, у сумках: {bags}.',
   rioLabel: 'Завантажити з Raider.IO',
-  rioPlaceholder: 'raider.io/characters/eu/realm/Name',
+  rioPlaceholder: 'raiderio.com/characters/eu/realm/Name',
   rioHint: 'Вставте посилання на свою сторінку Raider.IO або регіон/сервер/ім’я. Заповнить спеціалізацію, расу, таланти й одягнені речі. Логін не потрібен.',
   rioLoad: 'Завантажити',
   rioLoading: 'Завантаження…',

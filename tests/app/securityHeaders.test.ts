@@ -44,7 +44,7 @@ describe('security headers', () => {
     const hosts = new Set([...source.matchAll(/https:\/\/([a-z0-9.-]+\.[a-z]{2,})/g)].map((m) => m[1]));
     const allowed = [...directive('connect-src'), ...directive('img-src')].map((h) => h.replace(/^https:\/\//, ''));
     // Links the user clicks (pages that open in a new tab) need no permission.
-    const linksOnly = new Set(['raider.io', 'liquidarmory.com', 'www.questionablyepic.com', 'www.wowhead.com', 'wowhead.com', 'react.dev', 'github.com', 'www.raidbots.com', 'www.simulationcraft.org']);
+    const linksOnly = new Set(['raider.io', 'raiderio.com', 'liquidarmory.com', 'www.questionablyepic.com', 'www.wowhead.com', 'wowhead.com', 'react.dev', 'github.com', 'www.raidbots.com', 'www.simulationcraft.org']);
     for (const h of hosts) if (!linksOnly.has(h) || h === 'raider.io') expect([h, allowed.includes(h)]).toEqual([h, true]);
   });
 

@@ -22,6 +22,11 @@ describe('parseRioLink', () => {
     expect(parseRioLink('https://raiderio.com/characters/eu/kazzak/Testchar')).toEqual({ region: 'eu', realm: 'kazzak', name: 'Testchar' });
     expect(parseRioLink('https://www.raider.io/characters/eu/kazzak/Testchar')).toEqual({ region: 'eu', realm: 'kazzak', name: 'Testchar' });
   });
+  it('takes a link with a site language in it (raiderio.com/uk/characters/...)', () => {
+    expect(parseRioLink('https://raiderio.com/uk/characters/eu/terokkar/Liyasa')).toEqual({ region: 'eu', realm: 'terokkar', name: 'Liyasa' });
+    expect(parseRioLink('https://raider.io/pt-br/characters/us/area-52/Testchar')).toEqual({ region: 'us', realm: 'area-52', name: 'Testchar' });
+    expect(parseRioLink('raiderio.com/zh-TW/characters/tw/realm/Testchar')).toEqual({ region: 'tw', realm: 'realm', name: 'Testchar' });
+  });
   it('takes "region/realm/name" and turns a realm name into its slug', () => {
     expect(parseRioLink('EU/Argent Dawn/Testchar')).toEqual({ region: 'eu', realm: 'argent-dawn', name: 'Testchar' });
     expect(realmSlug("Quel'Thalas")).toBe('quelthalas');
@@ -38,7 +43,7 @@ describe('URLs', () => {
   it('asks the profile API for gear and talents, with the name encoded', () => {
     expect(rioProfileUrl({ region: 'eu', realm: 'sylvanas', name: 'Tëst' }))
       .toBe('https://raider.io/api/v1/characters/profile?region=eu&realm=sylvanas&name=T%C3%ABst&fields=gear,talents');
-    expect(rioPageUrl({ region: 'eu', realm: 'sylvanas', name: 'Testchar' })).toBe('https://raider.io/characters/eu/sylvanas/Testchar');
+    expect(rioPageUrl({ region: 'eu', realm: 'sylvanas', name: 'Testchar' })).toBe('https://raiderio.com/characters/eu/sylvanas/Testchar');
   });
 });
 

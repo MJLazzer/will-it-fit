@@ -24,11 +24,12 @@ export const realmSlug = (realm: string) =>
   realm.trim().toLowerCase().replace(/['’]/g, '').replace(/\s+/g, '-');
 
 /**
- * Reads a Raider.IO character link (`https://raider.io/characters/eu/sylvanas/Name`, also on raiderio.com, with or without the scheme, query
- * or a trailing path), or "region/realm/name". Null when it is neither.
+ * Reads a Raider.IO character link (`https://raider.io/characters/eu/sylvanas/Name`, also on raiderio.com, with or without the scheme, query,
+ * a site language (`/uk/characters/...`) or a trailing path), or "region/realm/name". Null when it is neither.
  */
 export function parseRioLink(text: string): RioCharacterRef | null {
-  const s = text.trim().replace(/^https?:\/\//i, '').replace(/^(www\.)?raider(\.)?io(\.com)?\//i, '').replace(/^characters\//i, '');
+  const s = text.trim().replace(/^https?:\/\//i, '').replace(/^(www\.)?raider(\.)?io(\.com)?\//i, '')
+    .replace(/^[a-z]{2}(-[a-z]{2})?\/(?=characters\/)/i, '').replace(/^characters\//i, '');
   const parts = s.split(/[?#]/)[0].split('/').filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
   if (parts.length < 3) return null;
   const region = parts[0].toLowerCase();
@@ -43,7 +44,7 @@ export const rioProfileUrl = (c: RioCharacterRef) =>
   `https://raider.io/api/v1/characters/profile?region=${c.region}&realm=${encodeURIComponent(c.realm)}&name=${encodeURIComponent(c.name)}&fields=gear,talents`;
 
 export const rioPageUrl = (c: RioCharacterRef) =>
-  `https://raider.io/characters/${c.region}/${encodeURIComponent(c.realm)}/${encodeURIComponent(c.name)}`;
+  `https://raiderio.com/characters/${c.region}/${encodeURIComponent(c.realm)}/${encodeURIComponent(c.name)}`;
 
 interface RioItem {
   item_id: number;
