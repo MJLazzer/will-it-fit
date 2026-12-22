@@ -200,10 +200,14 @@ so nothing is counted twice; `spellStats` now ignores 57 when 290 is present, as
   character yet. Wild Guardian (tiered) is confirmed (golden #2).
 - **Conditional stat talents** are included at their base value: Seek Deliverance (only while Avenging Wrath is down),
   Ferociousness / Heart of the Ox / Shared Vessel (doubled while a summon is active). Alacrity uses value/10 per its tooltip.
-- **Mistweaver is not in `specs`.** Its mastery spell (Gust of Mists, 117907) has effect #1 sp_coeff 31.185, which is a heal
-  coefficient, not a stat-sheet value (8 base points would be 249 %). Its tooltip shows only a heal from spell 191894, and SimC
-  does not model MW mastery, so no source gives the real coefficient. The build checks every coefficient against 0.2–5 and fails
-  on any other out-of-range spec unless it is listed in `SPECS_WITHOUT_MASTERY_COEF` (season-config.ts).
+- **Mistweaver mastery is 31.185 % per point** (Gust of Mists, 117907, effect #1 sp_coeff), so its sheet shows 250–1000 %.
+  This is outside the 0.2–5 range the build checks, so it is listed in `MASTERY_COEF_CONFIRMED` (season-config.ts) with
+  its source: the Armory of a Mistweaver (2026-12-23, build 12.1.7) shows mastery 851.4861 % = base 249.48 (8 × 31.185)
+  + bonus 602.0061 from 888 rating (888 / 46 × 31.185). Any other out-of-range coefficient still fails the build.
+  On the site a mastery % with a coefficient over 5 (`MASTERY_PER_POINT_ABOVE`, src/core/stats.ts) counts per mastery
+  point: its miss in the search is weighted 1 / 31.185, "target hit" is ±0.1 point (±3.12 %), the target field takes up
+  to 100 points' worth (`targetMaxPct`: 3119 %), and its result bar gets its own scale. For every other spec only the
+  mastery field limit changed: 100 × its coefficient, at least 100 (Resto Shaman 300 %, Holy Paladin 150 %).
 - Holy Priest (0.908) and Augmentation (0.272) are in range. Wowhead tooltips (2026-12-17) show the integer-rounded effect
   values at the 8 base points: Echo of Light "7.0%" (8 × 0.908 = 7.3), Unshackled Fury "11.0%" (8 × 1.4 = 11.2).
   For Augmentation, the tooltip only shows effect #2 ("4.0%" = 8 × 0.5), so the 0.272 of effect #1 is unconfirmed: Task 11 should check it in game.

@@ -74,9 +74,8 @@ export const en = {
   targetRating: '≈ {n} rating from gear',
   currentNoConsumables: 'Current % is without the flask / food set to Auto (they are picked when you search).',
   noTalentsWarning: 'No talents given: talent stat bonuses are not counted, so these percentages may differ from the game. Add a talent loadout or a SimC export.',
-  notSupportedYet: 'Not yet supported: Mistweaver Monk.',
   currentApprox: 'Approximate: some equipped items could not be counted: {items}',
-  errPercent: 'Enter a number from 0 to 100 with at most 2 decimals.',
+  errPercentMax: 'Enter a number from 0 to {max} with at most 2 decimals.',
   errCharges: 'Enter a whole number, 0 or more.',
   // options
   optionsTitle: 'Options',

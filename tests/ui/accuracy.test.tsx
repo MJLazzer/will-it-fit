@@ -43,9 +43,10 @@ describe('accuracy notes on the page', () => {
     expect(screen.queryByText(/On Target/)).toBeNull();
     expect(screen.queryByText(/Touch of Elune/)).toBeNull();
   });
-  it('Character panel: one general "not yet supported" line for Mistweaver', () => {
+  it('Character panel: Mistweaver is a spec to pick, with no "not yet supported" line', () => {
     render(<CharacterForm inputs={inp()} data={real} lang="en" onChange={() => {}} />);
-    expect(screen.getAllByText(/Mistweaver/)).toHaveLength(1);
+    expect(screen.getByRole('option', { name: 'Mistweaver' })).toBeTruthy();
+    expect(screen.queryByText(/not yet supported/i)).toBeNull();
   });
 });
 

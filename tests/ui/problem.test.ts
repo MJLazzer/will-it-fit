@@ -57,6 +57,12 @@ describe('buildProblem (wishlist)', () => {
     const { problem } = ok(buildProblem(inp({ level: 283 }), data, null));
     expect(problem.candidates.find((c) => c.itemId === 1001)!.ilvl).toBe(283);
   });
+  it('Mistweaver: its mastery miss counts per point (1 / 31.185 per %), so mastery does not drown the other stats', () => {
+    const { problem } = ok(buildProblem(inp({ specId: 270, raceId: 'pandaren', targets: { mastery: 800, haste: 20 } }), real, null));
+    expect(problem.weights.mastery).toBeCloseTo(1 / 31.185, 6);
+    expect(problem.weights.haste).toBeUndefined();
+  });
+
   it('splits buffs, passes targets, equal weights, column, requireSet; unlimited catalyst', () => {
     const { problem, ignored } = ok(buildProblem(inp({ requireSet: false, catalystCharges: 3, column: 'withBuffs' }), data, null));
     expect(problem.flasks.map((b) => b.id)).toEqual([10]);

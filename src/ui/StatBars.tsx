@@ -13,19 +13,36 @@ export function barScale(values: StatVector, targets: Partial<StatVector>, befor
   return Math.max(1e-9, ...all) * 1.15;
 }
 
+/**
+ * One scale per stat: the shared barScale, except for a stat whose own largest value is over OWN_SCALE_RATIO times
+ * every other stat's (Mistweaver mastery, 250–1000 %): it gets its own, so the other bars do not shrink to slivers.
+ */
+export const OWN_SCALE_RATIO = 6;
+export function barScales(values: StatVector, targets: Partial<StatVector>, before?: StatVector | null): Record<Stat, number> {
+  const own = (s: Stat) => barScale({ ...zero, [s]: values[s] }, typeof targets[s] === 'number' ? { [s]: targets[s] } : {}, before ? { ...zero, [s]: before[s] } : null);
+  const outliers = STATS.filter((s) => STATS.every((o) => o === s || own(s) > OWN_SCALE_RATIO * own(o)));
+  const rest = STATS.filter((s) => !outliers.includes(s));
+  const pick = (v: StatVector | null | undefined) => v && ({ ...zero, ...Object.fromEntries(rest.map((s) => [s, v[s]])) } as StatVector);
+  const shared = barScale(pick(values)!, Object.fromEntries(rest.flatMap((s) => (typeof targets[s] === 'number' ? [[s, targets[s]]] : []))), pick(before));
+  return Object.fromEntries(STATS.map((s) => [s, outliers.includes(s) ? own(s) : shared])) as Record<Stat, number>;
+}
+const zero: StatVector = { crit: 0, haste: 0, mastery: 0, vers: 0 };
+
 const pct = (v: number, scale: number) => `${Math.max(0, (v / scale) * 100)}%`;
 
 /** Visual summary of the result, one horizontal bar per stat (a thin grey "now" bar above it when `before` is given).
  *  The stats table in Results is the accessible record. */
-export function StatBars({ values, targets, before, deviation, lang }:
-  { values: StatVector; targets: Partial<StatVector>; before?: StatVector | null; deviation?: Partial<StatVector>; lang: Lang }) {
-  const scale = barScale(values, targets, before);
+export function StatBars({ values, targets, before, deviation, lang, unit = () => 1 }:
+  { values: StatVector; targets: Partial<StatVector>; before?: StatVector | null; deviation?: Partial<StatVector>; lang: Lang;
+    /** Hit tolerance per stat in HIT_PP units (see statUnit). */ unit?: (s: Stat) => number }) {
+  const scales = barScales(values, targets, before);
   return (
     <>
       <div className={`stat-bars${before ? ' with-before' : ''}`} aria-hidden="true">
         {STATS.map((s) => {
           const target = targets[s];
           const dev = deviation?.[s];
+          const scale = scales[s];
           return (
             <div key={s} className="bar" style={{ '--c': STAT_COLORS[s] } as CSSProperties}>
               <div className="lbl">
@@ -35,7 +52,7 @@ export function StatBars({ values, targets, before, deviation, lang }:
               <div className="track">
                 {before && <div className="fill old" style={{ width: pct(before[s], scale) }} />}
                 <div className="fill" style={{ width: pct(values[s], scale) }}>
-                  {typeof target === 'number' && values[s] - target > HIT_PP + 1e-9 && (
+                  {typeof target === 'number' && values[s] - target > HIT_PP * unit(s) + 1e-9 && (
                     <div className="over-part" style={{ width: `${((values[s] - target) / values[s]) * 100}%` }} />
                   )}
                 </div>
@@ -43,7 +60,7 @@ export function StatBars({ values, targets, before, deviation, lang }:
               </div>
               <div className="gap">
                 {typeof target === 'number' && <span className="tgt-text">{t('barsTarget', lang)} {target.toFixed(2)}%</span>}
-                {typeof target === 'number' && typeof dev === 'number' && <span className={`dev ${devClass(dev)}`}>{devText(dev, lang)}</span>}
+                {typeof target === 'number' && typeof dev === 'number' && <span className={`dev ${devClass(dev, unit(s))}`}>{devText(dev, lang, unit(s))}</span>}
               </div>
             </div>
           );

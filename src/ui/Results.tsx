@@ -1,5 +1,5 @@
 import { GearCompare } from './GearCompare';
-import { devClass, devText, fmtDev, HIT_PP } from './deviation';
+import { devClass, devText, fmtDev, HIT_PP, statUnit } from './deviation';
 import type { SimcProfile } from '../core/simc';
 import { lockMatches } from '../solver/locks';
 import { STATS, type Position, type SeasonData, type SpecDef, type Stat, type StatVector } from '../core/types';
@@ -35,8 +35,8 @@ export { devClass };
 const fmtPct = (v: number) => `${v.toFixed(2)}%`;
 
 /** Targeted stats the result misses by more than `threshold` percentage points, in stat order. */
-export function missedStats(result: SolveResult, threshold = 0.5): { stat: Stat; dev: number }[] {
-  return STATS.flatMap((stat) => { const dev = result.deviation[stat]; return typeof dev === 'number' && Math.abs(dev) > threshold ? [{ stat, dev }] : []; });
+export function missedStats(result: SolveResult, threshold = 0.5, unit: (s: Stat) => number = () => 1): { stat: Stat; dev: number }[] {
+  return STATS.flatMap((stat) => { const dev = result.deviation[stat]; return typeof dev === 'number' && Math.abs(dev) > threshold * unit(stat) ? [{ stat, dev }] : []; });
 }
 
 export interface ResultsProps {
@@ -67,10 +67,10 @@ function LockIcon({ open }: { open: boolean }) {
 }
 
 /** Above the dolls: how many targets the set hits, its item level, and what it misses. */
-function Summary({ result, inputs, lang }: { result: SolveResult; inputs: Inputs; lang: Lang }) {
+function Summary({ result, inputs, lang, unit }: { result: SolveResult; inputs: Inputs; lang: Lang; unit: (s: Stat) => number }) {
   const targeted = STATS.filter((s) => typeof inputs.targets[s] === 'number' && typeof result.deviation[s] === 'number');
-  const hit = targeted.filter((s) => Math.abs(result.deviation[s]!) <= HIT_PP + 1e-9).length;
-  const missed = missedStats(result, HIT_PP);
+  const hit = targeted.filter((s) => Math.abs(result.deviation[s]!) <= HIT_PP * unit(s) + 1e-9).length;
+  const missed = missedStats(result, HIT_PP, unit);
   return (
     <div className="result-summary" data-testid="result-summary">
       {targeted.length > 0 && (
@@ -83,7 +83,7 @@ function Summary({ result, inputs, lang }: { result: SolveResult; inputs: Inputs
       {missed.length > 0 && (
         <div className="sum-miss">
           <span>{t('summaryMissed', lang)}</span>
-          {missed.map(({ stat, dev }) => <b key={stat} className={devClass(dev)}>{t(STAT_KEY[stat], lang)} {fmtDev(dev)}%</b>)}
+          {missed.map(({ stat, dev }) => <b key={stat} className={devClass(dev, unit(stat))}>{t(STAT_KEY[stat], lang)} {fmtDev(dev)}%</b>)}
         </div>
       )}
     </div>
@@ -193,6 +193,8 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
   const weaker = hasSet && equippedAvgIlvl !== null && result.avgIlvl < equippedAvgIlvl - 1e-9;
   const spec = data?.specs.find((s) => s.id === inputs.specId);
   const weaponMeta = spec?.weaponMeta;
+  /** What counts as "hit" per stat: 0.1 %, or 0.1 mastery point for Mistweaver (its sheet shows hundreds of %). */
+  const unit = (st: Stat) => statUnit(st, spec?.masteryCoef ?? 1);
   return (
     <section className="panel results" aria-labelledby="results-title">
       <h2 id="results-title">{t('resultsTitle', lang)}</h2>
@@ -207,11 +209,11 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
 
       {hasSet && (
         <>
-          <Summary result={result} inputs={inputs} lang={lang} />
+          <Summary result={result} inputs={inputs} lang={lang} unit={unit} />
           {spec?.className && <TrinketNote result={result} spec={spec} locked={locked} lang={lang} />}
           <div className={`result-top${profile ? ' compared' : ''}`}>
             {data && <GearCompare profile={profile} result={result} data={data} mode={inputs.mode} lang={lang} equippedAvg={equippedAvgIlvl} />}
-            <StatBars values={result.percents[inputs.column]} targets={inputs.targets} before={before} deviation={result.deviation} lang={lang} />
+            <StatBars values={result.percents[inputs.column]} targets={inputs.targets} before={before} deviation={result.deviation} lang={lang} unit={unit} />
           </div>
           <div className="table-wrap">
             <table className="picks cards">
@@ -265,16 +267,16 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
                       <td className="num">{typeof target === 'number' ? fmtPct(target) : '—'}</td>
                       <td className="num">{fmtPct(result.percents.noBuffs[s])}</td>
                       <td className="num">{fmtPct(result.percents.withBuffs[s])}</td>
-                      <td className="num">{typeof dev === 'number' ? <span className={devClass(dev)}>{devText(dev, lang)}</span> : '—'}</td>
+                      <td className="num">{typeof dev === 'number' ? <span className={devClass(dev, unit(s))}>{devText(dev, lang, unit(s))}</span> : '—'}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-          {missedStats(result).length > 0 && (
+          {missedStats(result, 0.5, unit).length > 0 && (
             <p className="hint miss-hint" data-testid="miss-hint">
-              {tf('missHint', lang, { list: missedStats(result).map(({ stat, dev }) => `${t(STAT_KEY[stat], lang)} ${fmtDev(dev)}%`).join(', ') })}
+              {tf('missHint', lang, { list: missedStats(result, 0.5, unit).map(({ stat, dev }) => `${t(STAT_KEY[stat], lang)} ${fmtDev(dev)}%`).join(', ') })}
             </p>
           )}
         </>

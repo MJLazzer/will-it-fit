@@ -2,7 +2,7 @@
 import type { RaceDef, SpecDef, StatVector } from '../../src/core/types';
 import { hasAttr, SX_PASSIVE, type SimcData, type Spell, type Trait } from './sources/simc';
 import { hasStats, isEmpty, spellStats } from './spell-stats';
-import { CLASSES, MASTERY_COEF_RANGE, RACE_TIME_OF_DAY, RACES, SPECS, SPECS_WITHOUT_MASTERY_COEF, STAT_EFFECT_SCALE } from './season-config';
+import { CLASSES, MASTERY_COEF_CONFIRMED, MASTERY_COEF_RANGE, RACE_TIME_OF_DAY, RACES, SPECS, SPECS_WITHOUT_MASTERY_COEF, STAT_EFFECT_SCALE } from './season-config';
 
 /** player_t::init_base_stats: base crit 5 % (dbc_t::all_crit_base), base mastery 8 points. */
 const BASE: StatVector = { crit: 5, haste: 0, mastery: 8, vers: 0 };
@@ -36,10 +36,10 @@ export function extractSpecs(simc: SimcData, report: CharacterReport): SpecDef[]
     // player_t::mastery_coefficient(): effect #1 of the mastery spell, sp_coeff = % per mastery point.
     const coef = mSpell?.effects[0]?.spCoeff;
     if (!coef) throw new Error(`no mastery coefficient for spec ${id}`);
-    if (coef < MASTERY_COEF_RANGE.min || coef > MASTERY_COEF_RANGE.max) {
+    if ((coef < MASTERY_COEF_RANGE.min || coef > MASTERY_COEF_RANGE.max) && !MASTERY_COEF_CONFIRMED[id]) {
       // Not a stat-sheet coefficient (e.g. a heal coefficient): never ship it. Known cases are listed with a reason.
       const why = SPECS_WITHOUT_MASTERY_COEF[id];
-      if (!why) throw new Error(`spec ${id}: mastery coefficient ${coef} outside ${MASTERY_COEF_RANGE.min}–${MASTERY_COEF_RANGE.max}; add a sourced value or list it in SPECS_WITHOUT_MASTERY_COEF`);
+      if (!why) throw new Error(`spec ${id}: mastery coefficient ${coef} outside ${MASTERY_COEF_RANGE.min}–${MASTERY_COEF_RANGE.max}; confirm it in MASTERY_COEF_CONFIRMED or list it in SPECS_WITHOUT_MASTERY_COEF`);
       report.excludedSpecs.push(`spec ${id} ${rule.name}: not shipped, ${why}`);
       continue;
     }

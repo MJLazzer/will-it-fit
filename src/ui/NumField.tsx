@@ -45,6 +45,14 @@ export function NumField({ label, value, parse, error, onValue, hint, after, emp
     if (!p.ok || p.value !== (value ?? null)) setText(value == null ? '' : String(value));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
+  // The limits changed (another spec): check the text again, so a value the new limit refuses is marked, not kept silently.
+  useEffect(() => {
+    // Without an error the value is what the field shows (or will, if it changed in the same update); with one, only the text is.
+    const p = parse(bad ? text : value == null ? '' : String(value));
+    if (!p.ok && !bad) setBad(true);
+    if (p.ok && bad) { setBad(false); onValue(p.value); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parse]);
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>

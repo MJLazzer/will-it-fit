@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
-import { StatBars, barScale } from '../../src/ui/StatBars';
+import { StatBars, barScale, barScales } from '../../src/ui/StatBars';
 
 afterEach(cleanup);
 const values = { crit: 30.123, haste: 20, mastery: 40, vers: 5 };
@@ -91,5 +91,16 @@ describe('StatBars: gap to the target', () => {
   it('Ukrainian words', () => {
     const { container } = render(<StatBars values={values} targets={{ crit: 30 }} lang="uk" deviation={{ crit: 0.5 }} />);
     expect(container.querySelector('.bar .dev')!.textContent).toMatch(/^\+0\.50 \S+/);
+  });
+});
+
+describe('barScales: a stat far above the others gets its own scale', () => {
+  it('Mistweaver mastery (851 %) does not shrink the other bars; ordinary values share one scale', () => {
+    const mw = barScales({ crit: 20, haste: 25, mastery: 851, vers: 8 }, { mastery: 900 });
+    expect(mw.mastery).toBeCloseTo(900 * 1.15, 6);
+    expect(mw.crit).toBeCloseTo(25 * 1.15, 6);
+    expect(mw.haste).toBe(mw.crit);
+    const usual = barScales({ crit: 20, haste: 25, mastery: 60, vers: 15 }, {});
+    expect(new Set(Object.values(usual)).size).toBe(1);
   });
 });

@@ -49,6 +49,11 @@ const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Numbe
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+function masteryPart(v: unknown): Partial<StatVector> {
+  const n = isObj(v) ? numOrNull(v.mastery) : null;
+  return n === null ? {} : { mastery: clamp(n, 0, 10000) };
+}
+
 function statPart(v: unknown, lo: number, hi: number): Partial<StatVector> {
   const out: Partial<StatVector> = {};
   if (!isObj(v)) return out;
@@ -76,7 +81,8 @@ export function dedupeLocks(locked: Partial<Record<Position, string>>, itemKey =
 }
 
 /**
- * Lenient: anything unusable falls back to the default for that field. Targets are clamped to 0–100,
+ * Lenient: anything unusable falls back to the default for that field. Targets are clamped to 0–100 (mastery 0–10000:
+ * Mistweaver shows hundreds of %; the field then checks it against the spec),
  * catalyst charges to a whole number ≥ 0; locks keep known positions, one per item. The level is snapped to a track
  * item level in buildProblem (it needs the season data).
  */
@@ -95,7 +101,7 @@ export function sanitizeInputs(raw: unknown): Inputs {
     timeOfDay: raw.timeOfDay === 'day' ? 'day' : 'night',
     loadout: strOrNull(raw.loadout),
     simcText: strOrNull(raw.simcText),
-    targets: statPart(raw.targets, 0, 100),
+    targets: { ...statPart(raw.targets, 0, 100), ...masteryPart(raw.targets) },
     // Old links and storage may carry importance weights; they are dropped (every stat now counts the same).
     column: raw.column === 'withBuffs' ? 'withBuffs' : d.column,
     requireSet: bool(raw.requireSet, d.requireSet),

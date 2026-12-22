@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { ratingToPct, computePercents, raceAt } from '../../src/core/stats';
+import { ratingToPct, computePercents, raceAt, missWeight, targetMaxPct } from '../../src/core/stats';
+import { readFileSync } from 'node:fs';
 import type { StatContext } from '../../src/core/stats';
 import type { SeasonData, SpecDef, RaceDef, BuffDef } from '../../src/core/types';
 import { zeroStats } from '../../src/core/types';
@@ -100,5 +101,26 @@ describe('raceAt: time-of-day racial (Night Elf Touch of Elune)', () => {
   it('night haste multiplies like other haste % (1.231364 × 1.01)', () => {
     const r = computePercents(rating({ haste: 700 * 23.1364 }), ctx({ race: raceAt(elf, 'night') }), data).noBuffs;
     expect(r.haste).toBeCloseTo((1.231364 * 1.01 - 1) * 100, 6);
+  });
+});
+
+describe('Mistweaver mastery (Armory, build 12.1.7)', () => {
+  const real = JSON.parse(readFileSync('public/data/midnight-s2/season.json', 'utf8')) as SeasonData;
+  const mw = real.specs.find((s) => s.id === 270)!;
+  it('is in the data with the Gust of Mists coefficient', () => expect(mw.masteryCoef).toBeCloseTo(31.185, 3));
+  it('888 mastery rating shows 851.49 %, as the Armory does (base 8 points, bonus 888 / 46 points)', () => {
+    const c: StatContext = { spec: mw, race: real.races.find((r) => r.id === 'human')!, talentRanks: {}, buffs: [] };
+    expect(computePercents(rating({ mastery: 888 }), { ...c, race: { ...c.race, ratingMult: {} } }, real).noBuffs.mastery).toBeCloseTo(851.4861, 1);
+  });
+  it('its mastery counts per point in the search and in "target hit"; every other spec per %', () => {
+    expect(missWeight('mastery', mw.masteryCoef)).toBeCloseTo(1 / 31.185, 6);
+    expect(missWeight('crit', mw.masteryCoef)).toBe(1);
+    for (const s of real.specs.filter((x) => x.id !== 270)) expect(missWeight('mastery', s.masteryCoef), s.name).toBe(1);
+  });
+  it('target limit: 100 %, mastery 100 points\' worth', () => {
+    expect(targetMaxPct('crit', mw.masteryCoef)).toBe(100);
+    expect(targetMaxPct('mastery', mw.masteryCoef)).toBe(3119);
+    expect(targetMaxPct('mastery', 0.9)).toBe(100);
+    expect(targetMaxPct('mastery', 3)).toBe(300);
   });
 });

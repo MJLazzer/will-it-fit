@@ -24,6 +24,22 @@ export function raceAt(race: RaceDef, time: TimeOfDay): RaceDef {
   return { ...race, pct };
 }
 
+/**
+ * Above this mastery coefficient (% per mastery point) a mastery % is counted per point, not per %. Only Mistweaver
+ * (31.185: the sheet shows 250–1000 %) is there; every other spec is 0.27–3 and counts per %, as before.
+ */
+export const MASTERY_PER_POINT_ABOVE = 5;
+
+/** What 1 % of `stat` is worth next to 1 % of crit: in the search's miss and in "target hit" (Mistweaver mastery: 1 / 31.185). */
+export function missWeight(stat: Stat, masteryCoef: number): number {
+  return stat === 'mastery' && masteryCoef > MASTERY_PER_POINT_ABOVE ? 1 / masteryCoef : 1;
+}
+
+/** Highest target % a field accepts: 100, and for mastery 100 points' worth (Resto Shaman 300 %, Mistweaver 3119 %). */
+export function targetMaxPct(stat: Stat, masteryCoef: number): number {
+  return stat === 'mastery' ? Math.max(100, Math.ceil(100 * masteryCoef)) : 100;
+}
+
 /** Rating-derived %, DR applied; mastery (points) multiplied by masteryCoef. */
 export function ratingToPct(stat: Stat, rating: number, data: Pick<SeasonData, 'ratingPerPct' | 'dr'>, masteryCoef: number): number {
   if (rating <= 0) return 0;

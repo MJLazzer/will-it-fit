@@ -211,16 +211,21 @@ export const STAT_EFFECT_SCALE: Record<number, number> = { 193539: 0.1 };
 
 /**
  * Plausible range for a mastery coefficient (% per mastery point, effect #1 sp_coeff of the mastery spell).
- * All 39 shipped specs fall in 0.27–3. Values outside are not stat-sheet coefficients and fail the build
+ * All shipped specs but Mistweaver fall in 0.27–3. Values outside are not stat-sheet coefficients and fail the build
  * unless listed below.
  */
 export const MASTERY_COEF_RANGE = { min: 0.2, max: 5 };
 
 /**
- * Specs left out of season.json because their mastery coefficient cannot be sourced (spec id → reason).
- * Mistweaver: Gust of Mists (117907) effect #1 sp_coeff is 31.185 (8 base points would be 249 %); its tooltip
- * shows only a heal amount from spell 191894, and SimC does not model MW mastery, so no source gives the sheet value.
+ * Specs left out of season.json because their mastery coefficient cannot be sourced (spec id → reason). None now.
  */
-export const SPECS_WITHOUT_MASTERY_COEF: Record<number, string> = {
-  270: 'Gust of Mists effect #1 sp_coeff 31.185 is not a stat-sheet coefficient; no source for the real one',
+export const SPECS_WITHOUT_MASTERY_COEF: Record<number, string> = {};
+
+/**
+ * Specs whose mastery coefficient is outside MASTERY_COEF_RANGE but confirmed as the character-sheet value (spec id → source).
+ * Mistweaver: Gust of Mists (117907) effect #1 sp_coeff 31.185. The Armory of a Mistweaver (2026-12-23, build 12.1.7)
+ * shows mastery 851.4861 % = base 249.48 (8 × 31.185) + bonus 602.0061 from 888 rating (888 / 46 × 31.185 = 602.01).
+ */
+export const MASTERY_COEF_CONFIRMED: Record<number, string> = {
+  270: 'Armory: 888 mastery rating → 851.49 % = 31.185 × (8 + 888 / 46)',
 };

@@ -91,7 +91,6 @@ export function CharacterForm(props: FormProps) {
         </select>
       </div>
       </div>
-      <small className="field-hint pair-hint">{t('notSupportedYet', lang)}</small>
       {raceTod && (
         <div className="field">
           <label htmlFor={todId}>{t('timeOfDay', lang)}</label>

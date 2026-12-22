@@ -72,6 +72,9 @@ describe('Results', () => {
     expect(devClass(0.13)).toBe('dev-over');
     expect(devClass(5)).toBe('dev-over');
     expect(devClass(-0.3)).toBe('dev-bad');
+    // Mistweaver mastery: 0.1 point = 3.12 %.
+    expect(devClass(3, 31.185)).toBe('dev-good');
+    expect(devClass(-4, 31.185)).toBe('dev-bad');
     const { container } = render(<Results result={result({ deviation: { crit: 0.05, haste: -1.5, mastery: 0.13 } })} inputs={inp()} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
     const table = within(container.querySelector('table.stats') as HTMLElement);
     const cell = (re: RegExp) => table.getByText(re).closest('span')!;

@@ -1,5 +1,5 @@
 import type { Candidate } from '../solver/model';
-import { raceAt } from '../core/stats';
+import { missWeight, raceAt } from '../core/stats';
 import { bagCandidates, catalystChargesFrom, equippedRating, wishlistCandidates } from '../core/candidates';
 import type { RatingIgnoredReason } from '../core/candidates';
 import type { SimcProfile } from '../core/simc';
@@ -151,7 +151,8 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
     candidates, gems: data.gems, enchants: data.enchants, flasks, foods, oils,
     raidBuffs: data.buffs.filter((b) => b.kind === 'raid' && inputs.raidBuffs.includes(b.id)),
     ctx: { spec, race, talentRanks: talentRanksFor(inputs.loadout ?? profile?.talents ?? null, spec, data) },
-    data, targets: inputs.targets, weights: {}, column: inputs.column, requireSet: inputs.requireSet,
+    // Every stat counts the same per %, except a mastery shown in hundreds of % (Mistweaver): it counts per point.
+    data, targets: inputs.targets, weights: missWeight('mastery', spec.masteryCoef) === 1 ? {} : { mastery: missWeight('mastery', spec.masteryCoef) }, column: inputs.column, requireSet: inputs.requireSet,
     catalystCharges, locked, sparks: inputs.mode === 'wishlist' ? sparksFor(inputs, data) : null,
   };
   if (inputs.lockedFlask !== null && flasks.some((b) => b.id === inputs.lockedFlask)) problem.lockedFlask = inputs.lockedFlask;

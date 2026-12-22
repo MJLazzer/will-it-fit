@@ -33,6 +33,39 @@ const inp = (o: Partial<Inputs> = {}): Inputs => ({ ...defaultInputs(), ...o });
 
 afterEach(cleanup);
 
+describe('TargetsForm: mastery limit follows the spec (Mistweaver shows hundreds of %)', () => {
+  const mastery = () => screen.getByLabelText('Mastery target (%)') as HTMLInputElement;
+  it('Mistweaver takes 851 % mastery; Holy Paladin refuses it and names its limit', () => {
+    const onChange = vi.fn();
+    render(<TargetsForm inputs={inp({ specId: 270 })} data={real} lang="en" onChange={onChange} />);
+    fireEvent.change(mastery(), { target: { value: '851.49' } });
+    expect(onChange.mock.calls[0][0].targets).toEqual({ mastery: 851.49 });
+    expect(screen.queryByRole('alert')).toBeNull();
+    cleanup();
+    const onPal = vi.fn();
+    render(<TargetsForm inputs={inp({ specId: 65 })} data={real} lang="en" onChange={onPal} />);
+    fireEvent.change(mastery(), { target: { value: '851.49' } });
+    expect(onPal).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toMatch(/from 0 to 150 /);
+    fireEvent.change(screen.getByLabelText('Crit target (%)'), { target: { value: '101' } });
+    expect(screen.getAllByRole('alert')[0].textContent).toMatch(/from 0 to 100 /); // crit comes first
+  });
+  it('spec and target changing together: the new value is checked, not the old text', () => {
+    const { rerender } = render(<TargetsForm inputs={inp({ specId: 270, targets: { mastery: 851 } })} data={real} lang="en" onChange={vi.fn()} />);
+    rerender(<TargetsForm inputs={inp({ specId: 65, targets: { mastery: 30 } })} data={real} lang="en" onChange={vi.fn()} />);
+    expect(mastery().value).toBe('30');
+    expect(mastery().getAttribute('aria-invalid')).toBeNull();
+  });
+  it('a mastery the new spec cannot have turns red when the spec changes, and clears when it is allowed again', () => {
+    const { rerender } = render(<TargetsForm inputs={inp({ specId: 270, targets: { mastery: 851 } })} data={real} lang="en" onChange={vi.fn()} />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    rerender(<TargetsForm inputs={inp({ specId: 65, targets: { mastery: 851 } })} data={real} lang="en" onChange={vi.fn()} />);
+    expect(mastery().getAttribute('aria-invalid')).toBe('true');
+    rerender(<TargetsForm inputs={inp({ specId: 270, targets: { mastery: 851 } })} data={real} lang="en" onChange={vi.fn()} />);
+    expect(mastery().getAttribute('aria-invalid')).toBeNull();
+  });
+});
+
 describe('TargetsForm', () => {
   it('typing 30 sets targets.crit', () => {
     const onChange = vi.fn();

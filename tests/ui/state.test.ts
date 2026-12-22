@@ -68,9 +68,11 @@ describe('tryDecodeInputs / sanitizeInputs', () => {
 });
 
 describe('sanitizeInputs: clamps hash / storage values', () => {
-  it('clamps targets to 0–100', () => {
+  it('clamps targets to 0–100, mastery to 0–10000 (Mistweaver shows hundreds of %)', () => {
     const r = sanitizeInputs({ targets: { crit: -5, haste: 250, mastery: 30 } });
     expect(r.targets).toEqual({ crit: 0, haste: 100, mastery: 30 });
+    expect(sanitizeInputs({ targets: { mastery: 851.49 } }).targets).toEqual({ mastery: 851.49 });
+    expect(sanitizeInputs({ targets: { mastery: 1e6 } }).targets).toEqual({ mastery: 10000 });
   });
   it('catalyst charges become a whole number ≥ 0', () => {
     expect(sanitizeInputs({ catalystCharges: -3 }).catalystCharges).toBe(0);
