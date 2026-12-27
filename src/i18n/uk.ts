@@ -160,6 +160,8 @@ export const uk: Record<keyof typeof en, string> = {
   posMainHand: 'Основна рука',
   posOffHand: 'Друга рука',
   catalystBadge: '→ Каталізатор',
+  ascendedBadge: '→ Venomstones',
+  tipAscended: 'Для цього рівня предмет треба повністю покращити й витратити 10 Ascendant Venomstones',
   craftedBadge: 'Крафт',
   pastSeasonBadge: 'Минулий сезон',
   tipPastSeason: 'З минулого сезону: варто замінити.',

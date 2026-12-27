@@ -17,7 +17,7 @@ import { extractBuffs, extractEnchants, extractGems } from './extract-consumable
 import { fetchMeta } from './extract-meta';
 import { cachedText } from './sources/cache';
 import { loadRaceClasses } from './sources/wago';
-import { ILVL_RANGE, SEASON_ID, SEASON_START, SIMC_BRANCH, SOCKET_ADDABLE_SLOTS, TRACKS, CATALYST_CURRENCY_ID } from './season-config';
+import { ASCENSION, ILVL_RANGE, SEASON_ID, SEASON_START, SIMC_BRANCH, SOCKET_ADDABLE_SLOTS, TRACKS, CATALYST_CURRENCY_ID } from './season-config';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT_DIR = join(ROOT, 'public', 'data');
@@ -74,6 +74,7 @@ async function main() {
     enchants: extractEnchants(simc, maxLevel),
     catalyst,
     socketAddableSlots: SOCKET_ADDABLE_SLOTS,
+    ascension: ASCENSION,
     catalystCurrencyId: CATALYST_CURRENCY_ID,
     ...extractTalentLayout(simc),
     craftedStatBonuses: extractCraftedStatBonuses(simc),

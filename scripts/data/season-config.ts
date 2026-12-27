@@ -2,7 +2,7 @@
  * Hand-maintained season facts that are not in machine-readable game data.
  * Every value cites its source in docs/data-sources.md. Update this file each season.
  */
-import type { ArmorType, ItemSource, PrimaryStat, Slot, Track } from '../../src/core/types';
+import type { ArmorType, AscensionDef, ItemSource, PrimaryStat, Slot, Track } from '../../src/core/types';
 
 export const SEASON_ID = 'midnight-s2';
 /** Midnight Season 2 launch (patch 12.1), week of 11 August 2026 (Icy Veins catalyst guide). */
@@ -80,6 +80,15 @@ export const CATALYST_OFFPIECE_SLOTS: Slot[] = [];
 export const CATALYST_CURRENCY_ID = 3465;
 
 export const SOCKET_ADDABLE_SLOTS: Slot[] = ['head', 'wrist', 'waist'];
+/**
+ * Ascendant Venomstones (since 2026-10-20): 10 stones raise a fully upgraded weapon, off-hand, trinket or neck once.
+ * Hero 321 → 328 and Myth 334 → 341 (Raidbots bonuses 12848, 12856), Myth-crest crafts 331 → 337.
+ * "Myth 9/6" drops (344) cannot be raised.
+ */
+export const ASCENSION: AscensionDef = {
+  slots: ['main_hand', 'two_hand', 'off_hand', 'trinket', 'neck'],
+  ilvls: { 321: 328, 331: 337, 334: 341 },
+};
 /** ItemLimitCategory shared by all embellished items (Embellished, max 2). */
 export const EMBELLISH_LIMIT_CATEGORY = 512;
 

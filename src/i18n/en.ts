@@ -158,6 +158,8 @@ export const en = {
   posMainHand: 'Main hand',
   posOffHand: 'Off hand',
   catalystBadge: '→ Catalyst',
+  ascendedBadge: '→ Venomstones',
+  tipAscended: 'This level needs a full upgrade, then 10 Ascendant Venomstones',
   craftedBadge: 'Crafted',
   pastSeasonBadge: 'Past season',
   tipPastSeason: 'From a past season: worth replacing.',

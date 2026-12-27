@@ -69,6 +69,38 @@ describe('wishlistCandidates', () => {
     expect(c.ilvl).toBe(295);
   });
 
+  describe('Ascendant Venomstones', () => {
+    const d = structuredClone(data);
+    d.ascension = { slots: ['main_hand', 'trinket'], ilvls: { 290: 295 } };
+    d.items.find((i) => i.id === 1009)!.sources = [{ kind: 'dungeon', name: 'D', maxIlvl: 290 }];
+    const at = (level: number, id: number, spec: SpecDef, x = d) => wishlistCandidates(x, spec, { level, countVault: false }).candidates.find((c) => c.itemId === id)!;
+    it('raise a fully upgraded item in their slots and mark it', () => {
+      expect(at(300, 1009, fury)).toMatchObject({ ilvl: 295, ascended: true, sourceLabel: 'D' });
+      expect(at(295, 1009, fury).ilvl).toBe(295);
+      expect(at(300, 1009, fury).rating).toEqual(itemRating({ crit: 3000, haste: 2000 }, 'main_hand', 295, d.scaling));
+    });
+    it('leave other slots, other levels and older data alone', () => {
+      expect(at(300, 1007, mage).ilvl).toBe(290);
+      expect(at(300, 1007, mage).ascended).toBeUndefined();
+      expect(at(290, 1009, fury)).toMatchObject({ ilvl: 290 });
+      expect(at(290, 1009, fury).ascended).toBeUndefined();
+      expect(at(300, 1009, fury, { ...d, ascension: undefined }).ilvl).toBe(290);
+    });
+    it('real data: raid 341, dungeon 328, crafted 337, last bosses stay 344, rings and armour unchanged', () => {
+      const real = JSON.parse(readFileSync('public/data/midnight-s2/season.json', 'utf8')) as SeasonData;
+      const kinds: Record<string, Set<number>> = {};
+      for (const sp of real.specs) for (const c of wishlistCandidates(real, sp, { level: 344, countVault: false }).candidates) {
+        const k = `${real.ascension!.slots.includes(c.slot) ? 'raised' : 'plain'} ${c.sourceKind}`;
+        (kinds[k] ??= new Set()).add(c.ilvl);
+      }
+      const got = Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, [...v].sort()]));
+      expect(got).toEqual({
+        'raised raid': [341, 344], 'raised dungeon': [328], 'raised crafted': [337],
+        'plain raid': [334, 344], 'plain dungeon': [321], 'plain crafted': [331],
+      });
+    });
+  });
+
   it('crafted item gives 6 candidates with distinct stat pairs', () => {
     const { candidates } = wishlistCandidates(data, fury, { level: 300, countVault: true });
     const sw = candidates.filter((c) => c.itemId === 1003);

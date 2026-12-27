@@ -213,6 +213,14 @@ export function validateSeasonData(d: unknown): ValidationResult {
   }
 
   slotList(d.socketAddableSlots, 'socketAddableSlots');
+  if (d.ascension !== undefined) {
+    if (!isObj(d.ascension)) err('ascension not an object');
+    else {
+      slotList(d.ascension.slots, 'ascension.slots');
+      if (!isObj(d.ascension.ilvls)) err('ascension.ilvls not an object');
+      else for (const [from, to] of Object.entries(d.ascension.ilvls)) if (!isInt(to) || to <= Number(from)) err(`ascension.ilvls ${from}: not a higher integer`);
+    }
+  }
   if (!isInt(d.catalystCurrencyId) || d.catalystCurrencyId <= 0) err('catalystCurrencyId: not a positive integer');
 
   if (!isObj(d.talentNodeOrder)) err('talentNodeOrder: missing');

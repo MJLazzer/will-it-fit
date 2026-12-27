@@ -91,6 +91,15 @@ No Blizzard API credentials are needed: every field comes from keyless sources.
 | Prey | 308 | — | Nightmare = Champion 1/6 (Icy Veins loot item levels, above) |
 | Crafting | 331 | — | Myth-crest crafts, quality 5 = 331 (wiki) |
 
+### Ascendant Venomstones (`ascension`, `ASCENSION` in season-config.ts)
+
+Since 2026-10-20, 10 stones raise a fully upgraded weapon, off-hand / shield, trinket or neck once: 321 → 328, 334 → 341,
+crafted 331 → 337; 344 drops cannot be raised. Levels: Raidbots `bonuses.json` 12848 (328) and 12856 (341), and
+[Wowhead](https://www.wowhead.com/guide/midnight/bonus-rolls-item-upgrades) for the crafted 337. Off-hands and shields:
+Method's gearing guides ([Protection Paladin](https://www.method.gg/guides/protection-paladin/gearing),
+[Elemental Shaman](https://www.method.gg/guides/elemental-shaman/gearing)). The wishlist plans every such item at the raised
+level when the chosen level allows it, with no limit on stones, and marks it "→ Venomstones". Exports carry their real level.
+
 ## Units and conventions (for Tasks 3–7)
 
 - **Mastery in `pct` fields is in mastery points**, before the spec's coefficient: `basePct.mastery` (8), `passivePct`,
@@ -212,7 +221,6 @@ so nothing is counted twice; `spellStats` now ignores 57 when 290 is present, as
   values at the 8 base points: Echo of Light "7.0%" (8 × 0.908 = 7.3), Unshackled Fury "11.0%" (8 × 1.4 = 11.2).
   For Augmentation, the tooltip only shows effect #2 ("4.0%" = 8 × 0.5), so the 0.272 of effect #1 is unconfirmed: Task 11 should check it in game.
 - **Kith'ix Mythic item level**: wiki says 324 (Myth 3/6), Icy Veins says 344; maxIlvl 334 used.
-- **Ascendant Venomstones** (Voidforge, raises items to 331 / 344) are not modelled.
 - **Random-stat drops** (Venomous Abyss trash, 9 items) are not plannable, so they are never wishlist candidates; they are
   kept as export-only items with `randomAlloc` so an export (or a catalyst redirect) can name them. 13 crafted "Aetherlume"
   pieces (one random stat) are still left out.

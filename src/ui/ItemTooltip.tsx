@@ -17,6 +17,7 @@ function ItemLines({ cell, slot, ownHigher, worn, lang }: { cell: CompareCell; s
       {ownHigher != null && <div className="tip-muted">{tf('ownHigher', lang, { n: ownHigher })}</div>}
       <div className="tip-muted">{slot}{cell.source ? ` · ${cell.source}` : ''}</div>
       {cell.pastSeason && <div className="tip-old">⌛ {t('tipPastSeason', lang)}</div>}
+      {cell.ascended && <div className="tip-muted">{t('tipAscended', lang)}</div>}
       {(cell.tier || cell.catalyzed) && (
         <div className="tip-flags">
           {cell.tier && <span className="tip-set">{t('tipSet', lang)}</span>}

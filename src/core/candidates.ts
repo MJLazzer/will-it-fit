@@ -131,15 +131,22 @@ function resolve(it: SimcItem, byId: Map<number, ItemDef>, statBonuses: SeasonDa
 }
 
 /** Item level and label from the sources: the source reaching the highest level wins, preferring one that needs no vault. */
-function wishlistSource(item: ItemDef, s: WishlistSettings): { ilvl: number; label: string; kind: SourceKind } | null {
-  const cap = (src: ItemDef['sources'][number]) => (s.countVault && src.vaultIlvl !== undefined ? Math.max(src.vaultIlvl, src.maxIlvl) : src.maxIlvl);
+function wishlistSource(item: ItemDef, s: WishlistSettings, data: SeasonData): { ilvl: number; label: string; kind: SourceKind; ascended: boolean } | null {
+  // The stones raise a fully upgraded item in one step, so the raise counts only when the whole of it fits the level.
+  const raise = (l: number) => {
+    const to = data.ascension?.slots.includes(item.slot) ? data.ascension.ilvls[l] : undefined;
+    return to !== undefined && to <= s.level && hasScaling(data, to) ? to : l;
+  };
+  const full = (src: ItemDef['sources'][number]) => (s.countVault && src.vaultIlvl !== undefined ? Math.max(src.vaultIlvl, src.maxIlvl) : src.maxIlvl);
+  const cap = (src: ItemDef['sources'][number]) => raise(full(src));
   if (item.sources.length === 0) return null;
   const best = Math.max(...item.sources.map(cap));
   const ilvl = Math.min(s.level, best);
   const reach = item.sources.filter((x) => cap(x) >= ilvl);
-  const plain = reach.find((x) => x.maxIlvl >= ilvl);
-  if (plain) return { ilvl, label: plain.boss ? `${plain.name}: ${plain.boss}` : plain.name, kind: plain.kind };
-  return { ilvl, label: VAULT_LABEL, kind: 'vault' };
+  const ascended = !reach.some((x) => full(x) >= ilvl);
+  const plain = reach.find((x) => raise(x.maxIlvl) >= ilvl);
+  if (plain) return { ilvl, label: plain.boss ? `${plain.name}: ${plain.boss}` : plain.name, kind: plain.kind, ascended };
+  return { ilvl, label: VAULT_LABEL, kind: 'vault', ascended };
 }
 
 export function wishlistCandidates(data: SeasonData, spec: SpecDef, s: WishlistSettings): { candidates: Candidate[]; skipped: number } {
@@ -151,13 +158,14 @@ export function wishlistCandidates(data: SeasonData, spec: SpecDef, s: WishlistS
     // Delves and Prey top out at 308: below anything M+ or raid gives, nobody plans endgame gear from them.
     const sources = item.sources.filter((x) => x.kind !== 'delve' && x.kind !== 'other' && !(s.noRaid && x.kind === 'raid'));
     if (sources.length === 0) continue;
-    const src = wishlistSource({ ...item, sources }, s);
+    const src = wishlistSource({ ...item, sources }, s, data);
     if (!src || !hasScaling(data, src.ilvl)) { skipped++; continue; }
     const pairs: ([Stat, Stat] | null)[] = isRandomCrafted(item) ? pairsOf(item) : [null];
     for (const pair of pairs) {
       const baseId = `w:${item.id}${pair ? `:${pair.join('-')}` : ''}`;
       const b: Built = { item, name: item.name, slot: item.slot, alloc: pair ? pairAlloc(item, pair) : item.alloc, pair, sockets: item.sockets, embellished: item.embellished };
-      candidates.push(...build(data, spec, b, baseId, src.ilvl, src.label, src.kind));
+      const made = build(data, spec, b, baseId, src.ilvl, src.label, src.kind);
+      candidates.push(...(src.ascended ? made.map((c) => ({ ...c, ascended: true })) : made));
     }
   }
   return { candidates, skipped };

@@ -9,7 +9,7 @@ export interface CompareCell {
   name: string; icon: string; quality: number; ilvl: number;
   /** The item's own secondary rating (null when the data cannot rate it); total adds gems and enchant. */
   rating: StatVector | null; total: StatVector | null;
-  gems: string[]; enchant: string | null; source: string | null; crafted: [Stat, Stat] | null; tier: boolean; catalyzed: boolean;
+  gems: string[]; enchant: string | null; source: string | null; crafted: [Stat, Stat] | null; tier: boolean; catalyzed: boolean; /** Its level needs Ascendant Venomstones. */ ascended?: boolean;
   /** Made by a profession (Spark of Tides gear). */
   craftedItem: boolean;
   /** From a past season: worth replacing. */
@@ -63,7 +63,7 @@ export function pickCell(pk: Pick | undefined): CompareCell | null {
     name: c.name, icon: c.icon, quality: c.quality, ilvl: c.ilvl, rating: c.rating,
     total: sum(c.rating, [...pk.gems.map((g) => g.rating), ...(pk.enchant ? [pk.enchant.rating] : [])]),
     gems: pk.gems.map((g) => g.name), enchant: pk.enchant?.name ?? null, source: c.sourceLabel, crafted: c.craftedStats ?? null,
-    tier: c.isTier, catalyzed: c.catalyzed, craftedItem: c.sourceKind === 'crafted', pastSeason: c.pastSeason === true,
+    tier: c.isTier, catalyzed: c.catalyzed, ascended: c.ascended === true, craftedItem: c.sourceKind === 'crafted', pastSeason: c.pastSeason === true,
   };
 }
 
