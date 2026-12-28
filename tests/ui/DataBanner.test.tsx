@@ -10,7 +10,7 @@ describe('DataBanner', () => {
   afterEach(cleanup);
   it('shows warning when older than 45 days', () => {
     render(<DataBanner meta={meta(46)} lang="en" />);
-    expect(screen.getByText(/midnight-s2/)).toBeTruthy();
+    expect(screen.getByText(/Midnight S2/)).toBeTruthy();
     expect(screen.getByRole('status')).toBeTruthy();
   });
   it('shows only the version when fresh', () => {

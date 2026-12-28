@@ -37,3 +37,16 @@ describe('applyTrinketMeta', () => {
     expect(ids(applyTrinketMeta(pool(), spec({}), none))).toEqual(ids(pool()));
   });
 });
+
+describe('applyTrinketMeta: trinkets the player owns (bag mode)', () => {
+  const s = spec({ trinketMeta: meta({ 1: 0.92, 2: 0.78 }) });
+  const own = (id: string, itemId: number, ilvl: number) => cand(id, 'trinket', {}, { itemId, ilvl });
+  it('a much stronger trinket outside the meta stays beside old meta ones', () => {
+    const bags = [own('A', 1, 266), own('B', 2, 266), own('X', 9, 341)];
+    expect(ids(applyTrinketMeta(bags, s, none, true))).toEqual(['A', 'B', 'X']);
+    expect(ids(applyTrinketMeta(bags, s, none))).toEqual(['A', 'B']);
+  });
+  it('one no stronger than two meta ones goes', () => {
+    expect(ids(applyTrinketMeta([own('A', 1, 341), own('B', 2, 341), own('X', 9, 341)], s, none, true))).toEqual(['A', 'B']);
+  });
+});

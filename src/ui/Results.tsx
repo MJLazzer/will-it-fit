@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { GearCompare } from './GearCompare';
 import { devClass, devText, fmtDev, HIT_PP, statUnit } from './deviation';
 import type { SimcProfile } from '../core/simc';
@@ -8,7 +9,7 @@ import type { RatingIgnoredReason } from '../core/candidates';
 import { POSITIONS, groupOf, type Candidate, type Pick, type SolveResult, type SourceKind } from '../solver/model';
 import { t, tf, type Key, type Lang } from '../i18n';
 import type { Gaps, IgnoredEntry } from './problem';
-import type { Inputs } from './state';
+import { encodeInputs, type Inputs } from './state';
 import { ItemIcon } from './ItemIcon';
 import { StatBars } from './StatBars';
 import { qualityText } from './theme';
@@ -26,9 +27,11 @@ const REASON_KEY: Record<RatingIgnoredReason, Key> = {
 /** Generic sources are translated by kind; the data's generic names (Delves, Prey) by name; instance and boss names stay English. */
 const KIND_KEY: Partial<Record<SourceKind, Key>> = { bag: 'sourceBags', vault: 'sourceVault', crafted: 'sourceCrafting' };
 const NAME_KEY: Record<string, Key> = { Delves: 'sourceDelves', Prey: 'sourcePrey' };
-function sourceText(c: Candidate, lang: Lang): string {
+/** `heroTop`: the Hero track's last level. A raid drop above it exists only from the Mythic raid, so say so. */
+function sourceText(c: Candidate, lang: Lang, heroTop?: number): string {
   const key = (c.sourceKind && KIND_KEY[c.sourceKind]) ?? NAME_KEY[c.sourceLabel];
-  return key ? t(key, lang) : c.sourceLabel;
+  const text = key ? t(key, lang) : c.sourceLabel;
+  return c.sourceKind === 'raid' && heroTop !== undefined && c.ilvl > heroTop ? tf('sourceMythic', lang, { source: text }) : text;
 }
 
 export { devClass };
@@ -66,16 +69,41 @@ function LockIcon({ open }: { open: boolean }) {
   );
 }
 
-/** Above the dolls: how many targets the set hits, its item level, and what it misses. */
-function Summary({ result, inputs, lang, unit }: { result: SolveResult; inputs: Inputs; lang: Lang; unit: (s: Stat) => number }) {
+/** How many of the targets the set lands on. */
+export function hitCount(result: SolveResult, inputs: Inputs, data?: SeasonData): { hit: number; total: number } {
+  const coef = data?.specs.find((s) => s.id === inputs.specId)?.masteryCoef ?? 1;
   const targeted = STATS.filter((s) => typeof inputs.targets[s] === 'number' && typeof result.deviation[s] === 'number');
-  const hit = targeted.filter((s) => Math.abs(result.deviation[s]!) <= HIT_PP * unit(s) + 1e-9).length;
+  return { hit: targeted.filter((s) => Math.abs(result.deviation[s]!) <= HIT_PP * statUnit(s, coef) + 1e-9).length, total: targeted.length };
+}
+
+/** Copies a link that opens the page with the same settings (no SimC export in it). */
+function CopyLink({ inputs, lang }: { inputs: Inputs; lang: Lang }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const link = `${window.location.origin}${window.location.pathname}#${encodeInputs(inputs)}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setState('copied');
+    } catch { setState('failed'); }
+  };
+  return (
+    <span className="copy-link">
+      <button type="button" className="small" onClick={copy}>{t('copyLink', lang)}</button>
+      <span role="status" className="field-hint">{state === 'idle' ? '' : t(state === 'copied' ? 'copyLinkDone' : 'copyLinkFailed', lang)}</span>
+      {state === 'failed' && <input type="text" readOnly value={link} aria-label={t('copyLinkField', lang)} onFocus={(e) => e.target.select()} />}
+    </span>
+  );
+}
+
+/** Above the dolls: how many targets the set hits, its item level, and what it misses. */
+function Summary({ result, inputs, data, lang, unit }: { result: SolveResult; inputs: Inputs; data?: SeasonData; lang: Lang; unit: (s: Stat) => number }) {
+  const { hit, total } = hitCount(result, inputs, data);
   const missed = missedStats(result, HIT_PP, unit);
   return (
     <div className="result-summary" data-testid="result-summary">
-      {targeted.length > 0 && (
-        <div className={`sum-hit ${hit === targeted.length ? 'all' : hit === 0 ? 'none' : 'some'}`}>
-          <b>{hit}/{targeted.length}</b>
+      {total > 0 && (
+        <div className={`sum-hit ${hit === total ? 'all' : hit === 0 ? 'none' : 'some'}`}>
+          <b>{hit}/{total}</b>
           <span>{t('summaryHit', lang)}</span>
         </div>
       )}
@@ -90,7 +118,7 @@ function Summary({ result, inputs, lang, unit }: { result: SolveResult; inputs: 
   );
 }
 
-function PickRow({ pos, pk, locks, lang, onChange }: { pos: Position; pk: Pick; locks: Inputs['locked']; lang: Lang; onChange: (patch: Partial<Inputs>) => void }) {
+function PickRow({ pos, pk, heroTop, locks, lang, onChange }: { pos: Position; pk: Pick; heroTop?: number; locks: Inputs['locked']; lang: Lang; onChange: (patch: Partial<Inputs>) => void }) {
   const c = pk.candidate;
   const slot = t(POS_KEY[pos], lang);
   // Rings / trinkets are pooled: a lock on either position of the group, exact or item lock, may hold this pick.
@@ -118,7 +146,7 @@ function PickRow({ pos, pk, locks, lang, onChange }: { pos: Position; pk: Pick; 
         </div>
       </td>
       <td className="num" data-label={t('colIlvl', lang)}>{c.ilvl}</td>
-      <td className="src" data-label={t('colSource', lang)}>{c.sourceKind === 'crafted' ? <span className="badge craft">{sourceText(c, lang)}</span> : sourceText(c, lang)}</td>
+      <td className="src" data-label={t('colSource', lang)}>{c.sourceKind === 'crafted' ? <span className="badge craft">{sourceText(c, lang)}</span> : sourceText(c, lang, heroTop)}</td>
       <td data-label={t('colGems', lang)} className={pk.gems.length ? 'extra' : 'extra empty'}>{pk.gems.length > 0 && <>{pk.gems.map((g) => g.name).join(', ')}{pk.addedSocket && ` (${t('addedSocket', lang)})`}</>}</td>
       <td data-label={t('colEnchant', lang)} className={pk.enchant ? 'extra' : 'extra empty'}>{pk.enchant?.name}</td>
       <td className="lock-cell">
@@ -193,12 +221,17 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
   const hasSet = rows.length > 0;
   const weaker = hasSet && equippedAvgIlvl !== null && result.avgIlvl < equippedAvgIlvl - 1e-9;
   const spec = data?.specs.find((s) => s.id === inputs.specId);
-  const weaponMeta = spec?.weaponMeta;
+  // In bag mode a stronger weapon of another kind may stay, so the note would not always be true.
+  const weaponMeta = inputs.mode === 'wishlist' ? spec?.weaponMeta : undefined;
+  const heroTop = data?.tracks?.find((tr) => tr.id === 'hero')?.ilvls.at(-1);
   /** What counts as "hit" per stat: 0.1 %, or 0.1 mastery point for Mistweaver (its sheet shows hundreds of %). */
   const unit = (st: Stat) => statUnit(st, spec?.masteryCoef ?? 1);
   return (
     <section className="panel results" aria-labelledby="results-title">
-      <h2 id="results-title">{t('resultsTitle', lang)}</h2>
+      <div className="results-head">
+        <h2 id="results-title" tabIndex={-1}>{t('resultsTitle', lang)}</h2>
+        {hasSet && inputs.mode === 'wishlist' && <CopyLink inputs={inputs} lang={lang} />}
+      </div>
       {result.status === 'time_limit' && hasSet && <p className="banner warn" role="status">{t('bannerTimeLimit', lang)}</p>}
       {result.status === 'time_limit' && !hasSet && <p className="banner bad" role="alert">{t('bannerNoSetInTime', lang)}</p>}
       {result.status === 'infeasible' && <p className="banner bad" role="alert">{infeasibleText(gaps, inputs, ignored.length > 0, lang)}</p>}
@@ -210,7 +243,7 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
 
       {hasSet && (
         <>
-          <Summary result={result} inputs={inputs} lang={lang} unit={unit} />
+          <Summary result={result} inputs={inputs} data={data} lang={lang} unit={unit} />
           {spec?.className && <TrinketNote result={result} spec={spec} locked={locked} lang={lang} />}
           <div className={`result-top${profile ? ' compared' : ''}`}>
             {data && <GearCompare profile={profile} result={result} data={data} mode={inputs.mode} lang={lang} equippedAvg={equippedAvgIlvl} />}
@@ -226,12 +259,12 @@ export function Results({ result, inputs, locked, lang, onChange, ignored, equip
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ pos, pk }) => <PickRow key={`${pos}:${pk.candidate.id}`} pos={pos} pk={pk} locks={locked} lang={lang} onChange={onChange} />)}
+                {rows.map(({ pos, pk }) => <PickRow key={`${pos}:${pk.candidate.id}`} pos={pos} pk={pk} heroTop={heroTop} locks={locked} lang={lang} onChange={onChange} />)}
               </tbody>
             </table>
           </div>
           <p className="field-hint notes">
-          {t('lockHint', lang)}
+          {t('lockHint', lang)}{' '}{t('enchantNote', lang)}
           {weaponMeta && (<>{' '}
             <span>
               {tf('weaponMetaNote', lang, { source: weaponMeta.source === 'mythicstats' ? 'mythicstats.com' : 'murlok.io', date: weaponMeta.date })}

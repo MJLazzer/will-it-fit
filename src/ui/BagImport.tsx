@@ -1,21 +1,29 @@
-import { useEffect, useId, useState } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
 import { parseSimc, SimcError } from '../core/simc';
 import { catalystChargesFrom } from '../core/candidates';
-import { t, tf } from '../i18n';
+import { t, tf, type Lang } from '../i18n';
+import { FieldErrorReport } from './fieldErrors';
 import { findRaceFor, findSpecFor, locksAfterSimcChange } from './derive';
 import type { FormProps } from './TargetsForm';
+
+/** A message as a function of the language, so one already on screen follows the language switch. */
+type Msg = { in: (lang: Lang) => string };
 
 /** SimC paste box: fills spec, race, loadout (and catalyst charges in bag mode). Errors keep the pasted text. */
 export function BagImport({ inputs, data, lang, onChange }: FormProps) {
   const id = useId();
   const [text, setText] = useState(inputs.simcText ?? '');
-  const [error, setError] = useState<string | null>(null);
-  const [notes, setNotes] = useState<string[]>([]);
-  const [summary, setSummary] = useState<string | null>(null);
+  const [error, setError] = useState<Msg | null>(null);
+  const [notes, setNotes] = useState<Msg[]>([]);
+  const [summary, setSummary] = useState<Msg | null>(null);
+  // The inputs still hold the export before the refused one: Find gear waits instead of searching with it.
+  const report = useContext(FieldErrorReport);
+  useEffect(() => { report(id, error !== null); }, [report, id, error]);
+  useEffect(() => () => report(id, false), [report, id]);
 
   useEffect(() => {
-    // Follow outside changes (e.g. storage restored) but never wipe an unaccepted paste.
-    if (inputs.simcText !== null && inputs.simcText !== text && !error) setText(inputs.simcText);
+    // Follow outside changes (storage restored, a character loaded from Raider.IO, which also replaces a refused paste).
+    if (inputs.simcText !== null && inputs.simcText !== text) { setText(inputs.simcText); setError(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inputs.simcText]);
 
@@ -30,17 +38,18 @@ export function BagImport({ inputs, data, lang, onChange }: FormProps) {
     }
     let profile;
     try { profile = parseSimc(value); } catch (e) {
-      setError(tf('simcInvalid', lang, { msg: e instanceof SimcError || e instanceof Error ? e.message : String(e) }));
+      setError({ in: (l) => (e instanceof SimcError ? t('simcNoClass', l) : tf('simcInvalid', l, { msg: e instanceof Error ? e.message : String(e) })) });
       return;
     }
     const spec = findSpecFor(data, profile);
-    if (!spec) { setError(tf('simcUnknownSpec', lang, { class: profile.className, spec: profile.specName })); return; }
+    if (!spec) { setError({ in: (l) => tf('simcUnknownSpec', l, { class: profile.className, spec: profile.specName }) }); return; }
+    if (profile.equipped.length + profile.bags.length === 0) { setError({ in: (l) => t('simcNoItems', l) }); return; }
     const race = findRaceFor(data, profile.race);
     setError(null);
-    const found: string[] = [...profile.warnings];
-    if (!race) found.push(tf('simcUnknownRace', lang, { race: profile.race }));
+    const found: Msg[] = profile.warnings.map((w) => ({ in: () => w }));
+    if (!race) found.push({ in: (l) => tf('simcUnknownRace', l, { race: profile.race }) });
     setNotes(found);
-    setSummary(tf('simcLoaded', lang, { class: spec.className, spec: spec.name, equipped: profile.equipped.length, bags: profile.bags.length }));
+    setSummary({ in: (l) => tf('simcLoaded', l, { class: spec.className, spec: spec.name, equipped: profile.equipped.length, bags: profile.bags.length }) });
     onChange({
       ...inputs,
       simcText: value,
@@ -59,10 +68,10 @@ export function BagImport({ inputs, data, lang, onChange }: FormProps) {
         aria-describedby={`${id}-hint`} onChange={(e) => apply(e.target.value)} />
       <small id={`${id}-hint`} className="field-hint">{t('simcHint', lang)}</small>
       {text !== '' && <button type="button" className="small" onClick={() => { setError(null); apply(''); }}>{t('simcClear', lang)}</button>}
-      {error && <small className="field-error" role="alert">{error}</small>}
-      {!error && summary && <small className="field-hint" role="status">{summary}</small>}
+      {error && <small className="field-error" role="alert">{error.in(lang)}</small>}
+      {!error && summary && <small className="field-hint" role="status">{summary.in(lang)}</small>}
       {notes.length > 0 && (
-        <details className="field-hint"><summary>{t('simcWarnings', lang)}</summary><ul>{notes.map((n, i) => <li key={i}>{n}</li>)}</ul></details>
+        <details className="field-hint"><summary>{t('simcWarnings', lang)}</summary><ul>{notes.map((n, i) => <li key={i}>{n.in(lang)}</li>)}</ul></details>
       )}
     </div>
   );

@@ -10,6 +10,6 @@ describe('site name', () => {
     expect(uk.appTitle).toBe('Gearonome');
   });
   it('browser tab reads Gearonome', () => {
-    expect(readFileSync('index.html', 'utf8')).toMatch(/<title>Gearonome<\/title>/);
+    expect(readFileSync('index.html', 'utf8')).toMatch(/<title>Gearonome: [^<]+<\/title>/);
   });
 });

@@ -7,6 +7,8 @@ import type { StatContext } from '../core/stats';
 export const ILVL_PENALTY = 0.01;
 /** Tie-break cost per catalysed pick: a charge is spent only when it helps. */
 export const CATALYST_PENALTY = 0.001;
+/** Step 3 tie-break for each added socket that gets a gem; less than one item level or one catalyst charge. */
+const SOCKET_BONUS = 0.0005;
 /**
  * Step 2 may lower the average item level by this much from the strongest set to land the stats (16 slots, so 32
  * levels in all). A single 308 item among 344s (36 levels down) never fits.
@@ -198,8 +200,29 @@ export function buildModel(p: SolveProblem): string {
 /** Gems / enchants with no secondary rating (leech, primary stat, procs) are in the data only so exports can be read. */
 const hasSecondary = (x: { rating: Partial<StatVector> }) => STATS.some((s) => (x.rating[s] ?? 0) !== 0);
 
+/**
+ * Leaves out what is worse than another choice in every way (a Tier 1 gem beside its Tier 2): nobody gems down to land a
+ * stat, so the search may not either. Only the same kind competes: `same` says which two do.
+ */
+export function withoutWeaker<T extends { rating: Partial<StatVector> }>(list: T[], same: (a: T, b: T) => boolean = () => true): T[] {
+  const at = (x: T, s: Stat) => x.rating[s] ?? 0;
+  return list.filter((a) => !list.some((b) => same(a, b) && STATS.every((s) => at(b, s) >= at(a, s)) && STATS.some((s) => at(b, s) > at(a, s))));
+}
+
 export function buildModelInfo(problem: SolveProblem): ModelInfo {
-  const p: SolveProblem = { ...problem, gems: problem.gems.filter(hasSecondary), enchants: problem.enchants.filter(hasSecondary) };
+  // A flask / food / oil the player chose stays even if a better one exists.
+  const buffs = (list: BuffDef[], locked: number | undefined) => {
+    const best = withoutWeaker(list, (a, b) => STATS.every((s) => (a.pct[s] ?? 0) === (b.pct[s] ?? 0)));
+    return list.filter((b) => best.includes(b) || b.id === locked);
+  };
+  const p: SolveProblem = {
+    ...problem,
+    // A gem limited in number is no replacement for an unlimited one.
+    gems: withoutWeaker(problem.gems.filter(hasSecondary), (a, b) => b.uniqueLimit === null || a.uniqueLimit !== null),
+    enchants: withoutWeaker(problem.enchants.filter(hasSecondary), (a, b) => a.slot === b.slot),
+    flasks: buffs(problem.flasks, problem.lockedFlask), foods: buffs(problem.foods, problem.lockedFood),
+    ...(problem.oils ? { oils: buffs(problem.oils, problem.lockedOil) } : {}),
+  };
   const { spec } = p.ctx;
   const withBuffs = p.column === 'withBuffs';
   const rows: string[] = [];
@@ -279,14 +302,15 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
       generals.push(name);
       bounds.push(gem.uniqueLimit !== null ? `0 <= ${name} <= ${fmt(gem.uniqueLimit)}` : `${name} >= 0`);
     });
+    // Every socket the set has is filled (an unlimited gem makes that always possible).
     row('sockets', [
       ...gemVars.map((g): Term => [1, g.name]),
       ...x.filter((v) => v.cand.sockets > 0).map((v): Term => [-v.cand.sockets, v.name]),
       ...addSockets.map((a): Term => [-1, a.name]),
-    ], '<=', 0);
+    ], p.gems.some((g) => g.uniqueLimit === null) ? '=' : '<=', 0);
   }
 
-  // Enchants: at most one per filled position of their slot.
+  // Enchants: one per filled position of their slot; weapons may go without (a shield or an off-hand takes no weapon enchant).
   const enchVars: ModelInfo['enchants'] = [];
   p.enchants.forEach((e, ei) => {
     for (const g of enchantGroups(e.slot)) {
@@ -299,7 +323,8 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
   });
   for (const g of GROUPS) {
     const es = enchVars.filter((e) => e.group === g.name);
-    if (es.length > 0) row(`ench_${g.name}`, [...es.map((e): Term => [1, e.name]), ...inGroup(g.name).map((v): Term => [-1, v.name])], '<=', 0);
+    if (es.length > 0) row(`ench_${g.name}`, [...es.map((e): Term => [1, e.name]), ...inGroup(g.name).map((v): Term => [-1, v.name])],
+      g.name === 'main_hand' || g.name === 'off_hand' ? '<=' : '=', 0);
   }
 
   // Consumables (with-buffs column only).
@@ -422,7 +447,9 @@ export function buildModelInfo(problem: SolveProblem): ModelInfo {
   // five tier slots last, since those go to the catalyst. Tie-breaks below one item level (ILVL_PENALTY).
   const craftPlace: Term[] = x.filter((v) => v.cand.sourceKind === 'crafted' && CRAFT_PLACE_COST[v.cand.slot])
     .map((v) => [CRAFT_PLACE_COST[v.cand.slot]!, v.name]);
-  const preferLp = ilvlLp ? render([...ilvlCost, ...catalystCost, ...craftPlace], []) : null;
+  // Added sockets are the player's choice, so they stay optional; between equal sets the one with more gems is stronger.
+  const socketBonus: Term[] = addSockets.map((a): Term => [-SOCKET_BONUS, a.name]);
+  const preferLp = ilvlLp ? render([...ilvlCost, ...catalystCost, ...craftPlace, ...socketBonus], []) : null;
   const missCap = (cap: number) => ` c_miss_cap: ${expr([...objective, ...catalystCost])} <= ${fmt(cap)}`;
   return { lp, ilvlLp, cappedLp, preferLp, missCap, x, gems: gemVars, enchants: enchVars, addSockets, flasks, foods, oils, pct, absGap };
 }

@@ -53,3 +53,16 @@ describe('applyWeaponMeta', () => {
     expect(applyWeaponMeta(cs, holy(), none)).toBe(cs);
   });
 });
+
+describe('applyWeaponMeta: weapons the player owns (bag mode)', () => {
+  const s = holy(meta({ one_hand: 1 }, { shield: 1 }));
+  const bags = (one: number, shield: number, two: number) =>
+    [cand('S', 'main_hand', {}, { ilvl: one }), cand('SH', 'off_hand', {}, { ilvl: shield }), cand('T', 'two_hand', {}, { ilvl: two })];
+  it('a two-hander stays when the meta pair is weaker in either hand', () => {
+    expect(ids(applyWeaponMeta(bags(266, 266, 341), s, none, true))).toEqual(['S', 'SH', 'T']);
+    expect(ids(applyWeaponMeta(bags(341, 266, 341), s, none, true))).toEqual(['S', 'SH', 'T']);
+  });
+  it('and goes when both hands are as strong', () => {
+    expect(ids(applyWeaponMeta(bags(341, 341, 341), s, none, true))).toEqual(['S', 'SH']);
+  });
+});

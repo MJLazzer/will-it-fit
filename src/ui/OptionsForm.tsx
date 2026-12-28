@@ -4,7 +4,7 @@ import { t, tf, type Key, type Lang } from '../i18n';
 import { NO_BUFF } from './state';
 import { NumField, numberParser } from './NumField';
 import type { FormProps } from './TargetsForm';
-import { snapLevel, sparksFor } from './problem';
+import { plannableLevels, snapLevel, sparksFor } from './problem';
 
 const chargesParse = numberParser({ min: 0, integer: true });
 const sparksParse = numberParser({ min: 0, integer: true });
@@ -12,8 +12,9 @@ const sparksParse = numberParser({ min: 0, integer: true });
 /** Unique ilvls over all tracks; an ilvl shared by several tracks lists every track label. */
 function levelOptions(data: SeasonData, lang: Lang): { ilvl: number; label: string }[] {
   const by = new Map<number, string[]>();
+  const shown = plannableLevels(data);
   for (const tr of data.tracks) {
-    tr.ilvls.forEach((ilvl, i) => by.set(ilvl, [...(by.get(ilvl) ?? []), `${tr.name} ${i + 1}/${tr.ilvls.length}`]));
+    tr.ilvls.forEach((ilvl, i) => shown.includes(ilvl) && by.set(ilvl, [...(by.get(ilvl) ?? []), `${tr.name} ${i + 1}/${tr.ilvls.length}`]));
   }
   return [...by].sort((a, b) => a[0] - b[0]).map(([ilvl, names]) => ({ ilvl, label: tf('levelOption', lang, { label: names.join(' / '), ilvl }) }));
 }
@@ -73,6 +74,7 @@ function BuffsBlock({ inputs, data, lang, onChange }: FormProps) {
 export function OptionsForm({ inputs, data, lang, onChange }: FormProps) {
   const levelId = useId();
   const wish = inputs.mode === 'wishlist';
+  const dungeonTop = Math.max(0, ...data.items.flatMap((i) => i.sources.filter((s) => s.kind === 'dungeon').map((s) => s.maxIlvl)));
   return (
     <section className="panel" aria-labelledby="options-title">
       <h2 id="options-title">{t('optionsTitle', lang)}</h2>
@@ -85,6 +87,9 @@ export function OptionsForm({ inputs, data, lang, onChange }: FormProps) {
               <option value="">{t('levelHighest', lang)}</option>
               {levelOptions(data, lang).map((o) => <option key={o.ilvl} value={o.ilvl}>{o.label}</option>)}
             </select>
+            {inputs.sources === 'noRaid'
+              ? dungeonTop > 0 && <small className="field-hint">{tf('levelHintDungeons', lang, { n: dungeonTop })}</small>
+              : inputs.level === null && <small className="field-hint">{t('levelHintHighest', lang)}</small>}
           </div>
           <NumField label={t('sparks', lang)} value={inputs.sparks} parse={sparksParse} error={t('errCharges', lang)}
             hint={tf('sparksHint', lang, { n: sparksFor({ ...inputs, sparks: null }, data) ?? '—' })} onValue={(v) => onChange({ ...inputs, sparks: v })} />

@@ -68,3 +68,22 @@ Wowhead guides: [item upgrades](https://www.wowhead.com/guide/midnight/item-leve
 [delay](https://www.wowhead.com/news/midnight-patch-12-2-delayed-to-ensure-polished-experience-breaking-eight-week-384222),
 [item levels](https://www.icy-veins.com/wow/news/midnight-season-3-pushes-your-gear-45-item-levels-higher-across-every-source/),
 [Fabled items](https://buyboost.com/news/wow/wow-midnight-season-3-fabled-gear) (the last one is a boosting site, treat with care).
+
+## Item level or exact stats (2026-12-28)
+
+- Our own scaling data, 321 to 344: one item level adds about 0.94% primary stat, 0.41% secondary rating on armour and
+  0.57% on rings and necks. wowutils.com gives nearly the same figures (0.94%, 0.42%, 0.62%).
+- Guides put item level first (Icy Veins for Holy Paladin and Outlaw, Wowhead for Vengeance, Method for Protection Paladin;
+  read as search summaries, not page by page). None gives a "one level = X% of a stat" rule; for one character, a sim decides.
+- Measured for `ILVL_SLACK_AVG` (20 specs, M+ and raid, targets a strong set can nearly reach; miss = all four stats
+  together, in percentage points):
+
+  | levels allowed below the strongest set | average level | total miss |
+  |---|---|---|
+  | 0 | 341.0 | 15.1 |
+  | 1 | 340.2 | 2.9 |
+  | 2 (ours) | 339.5 | 0.85 |
+  | 3 | 339.2 | 0.39 |
+  | 5 | 338.8 | 0.19 |
+
+  Past 2 the gain is a few tenths of a point, so 2 stays. Searches were cut at 2 s and some were not proven optimal.

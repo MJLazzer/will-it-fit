@@ -53,7 +53,7 @@ describe('GearCompare', () => {
   });
   it('Ukrainian labels', () => {
     render(<GearCompare profile={me} result={result(picks)} data={data} mode="wishlist" lang="uk" equippedAvg={280} />);
-    expect(screen.getByText('Зараз на тобі')).toBeTruthy();
+    expect(screen.getByText('Зараз на вас')).toBeTruthy();
     expect(screen.getByText('Ціль')).toBeTruthy();
   });
 });

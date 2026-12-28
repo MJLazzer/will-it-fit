@@ -182,7 +182,7 @@ describe('CharacterForm', () => {
     render(<CharacterForm inputs={inp()} data={real} lang="en" onChange={onChange} />);
     const spec = screen.getByLabelText('Specialization') as HTMLSelectElement;
     expect(spec.querySelectorAll('optgroup').length).toBeGreaterThan(5);
-    expect(screen.getByRole('option', { name: 'Fury' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Fury Warrior' })).toBeTruthy();
     expect((screen.getByLabelText('Race') as HTMLSelectElement).options.length).toBeGreaterThan(real.races.length - 1);
     fireEvent.change(spec, { target: { value: '72' } });
     expect(onChange.mock.calls[0][0].specId).toBe(72);

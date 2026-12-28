@@ -230,6 +230,11 @@ describe('bagCandidates', () => {
     expect(orig.rating).toEqual(itemRating({ crit: 6000, vers: 3000 }, 'chest', 290, data.scaling));
   });
 
+  it('bonus 8960 in the export marks an item as embellished (at most two are worn)', () => {
+    const { candidates } = bagCandidates(data, mage, profile({ bags: [sItem({ itemId: 1004 }), sItem({ itemId: 1004, bonusIds: [8960] })] }));
+    expect(candidates.filter((c) => !c.catalyzed).map((c) => c.embellished)).toEqual([false, true]);
+  });
+
   it('sockets use gem ids; trinkets ignore specIds; weapon slot from ItemDef', () => {
     const p = profile({ bags: [
       sItem({ itemId: 1001, slot: 'head', gemIds: [2001, 2001] }),

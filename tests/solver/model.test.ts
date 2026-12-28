@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { buildModel, buildModelInfo } from '../../src/solver/model';
+import { buildModel, buildModelInfo, withoutWeaker } from '../../src/solver/model';
 import { buff, cand, fillers, gem, problem, spec, race } from './fixtures';
+import { solve } from '../../src/solver/solve';
 
 function section(lp: string, name: string): string {
   const m = lp.match(new RegExp(`^${name}\\s*$([\\s\\S]*?)^(Bounds|Binary|General|End)\\s*$`, 'm'));
@@ -81,5 +82,28 @@ describe('Spark of Tides row', () => {
   it('an odd spark buys nothing (every crafted item costs 2 or 4): 5 sparks build the same model as 4', () => {
     const cands = [...fillers(['head']), cand('CH', 'head', { crit: 5000 }, { sourceKind: 'crafted' })];
     expect(buildModel(problem({ candidates: cands, targets: { crit: 30 }, sparks: 5 }))).toBe(buildModel(problem({ candidates: cands, targets: { crit: 30 }, sparks: 4 })));
+  });
+});
+
+describe('gems and enchants: only the best quality, nothing left empty', () => {
+  const weak = gem({ id: 1, name: 'weak', rating: { crit: 11 } });
+  const good = gem({ id: 2, name: 'good', rating: { crit: 17 } });
+  const other = gem({ id: 3, name: 'other', rating: { haste: 17 } });
+
+  it('withoutWeaker drops what another choice beats in every way, keeps equals and different stats', () => {
+    expect(withoutWeaker([weak, good, other, { ...good, id: 4 }]).map((g) => g.id)).toEqual([2, 3, 4]);
+  });
+  it('a low target does not lead to a weak gem, an empty socket or a bare ring', async () => {
+    const enchants = [{ id: 1, name: 'e1', slot: 'finger' as const, rating: { crit: 22 } }, { id: 2, name: 'e2', slot: 'finger' as const, rating: { crit: 29 } }];
+    const candidates = [...fillers(['neck']), cand('N', 'neck', {}, { sockets: 1 })];
+    const r = await solve(problem({ candidates, gems: [weak, good], enchants, targets: { crit: 0 } }));
+    expect(r.picks.neck!.gems.map((g) => g.name)).toEqual(['good']);
+    expect([r.picks.finger1!.enchant?.name, r.picks.finger2!.enchant?.name]).toEqual(['e2', 'e2']);
+  });
+  it('a weaker flask is only used when the player chose it', async () => {
+    const flasks = [buff({ id: 1, name: 'T1', rating: { crit: 152 } }), buff({ id: 2, name: 'T2', rating: { crit: 165 } })];
+    const p = { flasks, targets: { crit: 0 }, column: 'withBuffs' as const };
+    expect((await solve(problem(p))).flask?.name).toBe('T2');
+    expect((await solve(problem({ ...p, lockedFlask: 1 }))).flask?.name).toBe('T1');
   });
 });

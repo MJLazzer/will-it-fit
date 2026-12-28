@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildProblem, sparksAvailable, equippedAvgIlvl, lockLabel, problemError, sameInputs } from '../../src/ui/problem';
+import { buildProblem, plannableLevels, snapLevel, sparksAvailable, equippedAvgIlvl, lockLabel, problemError, sameInputs } from '../../src/ui/problem';
 import { defaultInputs, type Inputs } from '../../src/ui/state';
 import { parseSimc } from '../../src/core/simc';
 import { talentRanksFor } from '../../src/ui/derive';
@@ -372,5 +372,12 @@ describe('gaps: why no set may exist', () => {
     const noArmsAtAll = { ...built.problem, candidates: built.problem.candidates.filter((c) => !['main_hand', 'off_hand', 'two_hand', 'shoulder'].includes(c.slot)) };
     expect(gapsOf(noArmsAtAll, spec).slots).toEqual(['shoulder', 'main_hand', 'off_hand']);
     expect(gapsOf(built.problem, spec).slots).toEqual([]);
+  });
+});
+
+describe('levels worth planning', () => {
+  it('nothing drops below the Veteran track: a lower level becomes its first one', () => {
+    expect(plannableLevels(real)[0]).toBe(279);
+    expect(snapLevel(266, real)).toBe(279);
   });
 });

@@ -46,7 +46,7 @@ describe('control bar', () => {
     expect(bar().getByRole('img', { name: /M\+ only: dungeons and crafting/ })).toBeTruthy();
     rerender(<SolvePanel inputs={base()} data={data} lang="uk" onChange={() => {}} createWorker={() => new FakeWorker()} />);
     const ua = within(screen.getByRole('region', { name: 'Налаштування пошуку' }));
-    expect(ua.getByRole('img', { name: /Armory, murlok\.io та Raider\.IO показують стати без баффів/ })).toBeTruthy();
+    expect(ua.getByRole('img', { name: /Armory, murlok\.io та Raider\.IO показують стати без бафів/ })).toBeTruthy();
     expect(ua.getByRole('button', { name: 'M+ і рейд' })).toBeTruthy();
     expect(ua.getByRole('button', { name: 'Тільки M+' })).toBeTruthy();
   });

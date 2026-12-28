@@ -19,13 +19,20 @@ export function DiscordFab({ lang }: { lang: Lang }) {
   );
 }
 
-/** One quiet line at the foot of the page. */
+/** The foot of the page: where to write, whose data this is, what the page keeps and which sites it contacts. */
 export function Community({ lang }: { lang: Lang }) {
   return (
-    <footer className="community">
+    <footer>
+      <p className="community">
       <DiscordMark className="discord-mark" />
       <span>{t('communityText', lang)}</span>{' '}
       <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">{t('communityLink', lang)}</a>
+      </p>
+      <div className="about">
+        <p>{t('aboutFan', lang)}</p>
+        <p>{t('aboutData', lang)}</p>
+        <p>{t('aboutPrivacy', lang)}</p>
+      </div>
     </footer>
   );
 }

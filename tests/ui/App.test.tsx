@@ -130,3 +130,33 @@ describe('App', () => {
     expect(inLeft(right) || left.some((l) => right.contains(l))).toBe(false);
   });
 });
+
+describe('App: links and page order', () => {
+  it('another shared link opened in the same tab is followed and not saved', () => {
+    const { result } = renderHook(() => useInputs());
+    act(() => { window.location.hash = encodeInputs({ ...defaultInputs(), specId: 2 }); window.dispatchEvent(new Event('hashchange')); });
+    expect(result.current[0].specId).toBe(2);
+    expect(localStorage.getItem(INPUTS_KEY)).toBeNull();
+  });
+  it('page order is the reading order: bar, settings, locked items, options, results', async () => {
+    mocked.mockResolvedValue(mini);
+    const { container } = render(<App />);
+    await waitFor(() => expect(container.querySelector('main')).toBeTruthy());
+    const order = ['.control-bar', '.col-settings', '.col-locks', '.col-options', '.col-results'].map((q) => container.querySelector(`main > ${q}`)!);
+    for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it('a refused SimC paste blocks Find gear, and its message follows the language', async () => {
+    mocked.mockResolvedValue(mini);
+    saveInputs({ ...defaultInputs(), specId: 72, raceId: 'human', targets: { crit: 20 } });
+    render(<App />);
+    const find = await screen.findByRole('button', { name: 'Find gear' }) as HTMLButtonElement;
+    expect(find.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText('SimC export'), { target: { value: 'not an export' } });
+    expect(find.disabled).toBe(true);
+    expect(screen.getByRole('alert').textContent).toMatch(/not a SimC export/);
+    fireEvent.click(screen.getByRole('button', { name: /^(UA|UK|Укр|Українська)/i }));
+    expect(screen.getByRole('alert').textContent).toMatch(/Це не експорт SimC/);
+    fireEvent.click(screen.getByRole('button', { name: 'Очистити' }));
+    expect(find.disabled).toBe(false);
+  });
+});

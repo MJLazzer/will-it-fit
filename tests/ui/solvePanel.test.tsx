@@ -221,3 +221,25 @@ describe('Locked items: a panel title like the others', () => {
     expect(screen.getByRole('region', { name: 'Locked items' })).toBeTruthy();
   });
 });
+
+describe('SolvePanel: after Find gear', () => {
+  it('says it is searching on the button, then moves focus to the results', () => {
+    const workers: FakeWorker[] = [];
+    render(<Harness initial={base()} workers={workers} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+    expect((screen.getByRole('button', { name: 'Searching…' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('search-status').textContent).toMatch(/Searching/);
+    act(() => workers[0].onmessage!({ data: { type: 'result', result: fakeResult } } as MessageEvent));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Results' }));
+  });
+  it('a search started by a lock leaves focus alone', () => {
+    const workers: FakeWorker[] = [];
+    render(<Harness initial={base({ locked: { head: 'w:1001' } })} workers={workers} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find gear' }));
+    act(() => workers[0].onmessage!({ data: { type: 'result', result: fakeResult } } as MessageEvent));
+    (document.activeElement as HTMLElement).blur();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all locks' }));
+    act(() => workers[1].onmessage!({ data: { type: 'result', result: fakeResult } } as MessageEvent));
+    expect(document.activeElement).toBe(document.body);
+  });
+});

@@ -36,6 +36,17 @@ export function useInputs(): [Inputs, (patch: Partial<Inputs>) => void] {
     const target = encodeInputs(defaultInputs()) === enc ? '' : `#${enc}`;
     if (window.location.hash !== target) history.replaceState(null, '', `${window.location.pathname}${window.location.search}${target}`);
   }, [inputs]);
+  // Another shared link opened in the same tab changes only the hash; the page's own hash updates do not fire this.
+  useEffect(() => {
+    const follow = () => {
+      const fromHash = tryDecodeInputs(window.location.hash);
+      if (!fromHash) return;
+      dirty.current = false;
+      setInputs((prev) => ({ ...fromHash, simcText: prev.simcText }));
+    };
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
   return [inputs, (patch) => { dirty.current = true; setInputs((prev) => ({ ...prev, ...patch })); }];
 }
 
@@ -86,18 +97,20 @@ export function App() {
       {load.status === 'ready' && (
         <FieldErrorReport.Provider value={reportField}>
           <DataBanner meta={load.data.meta} lang={lang} />
-          {/* Wide screens: settings on the left, Find gear and results on the right (see .layout in app.css). */}
+          {/* Wide screens: settings on the left, results on the right (see .layout in app.css). The page order is the reading
+              order: the bar, the settings, the locked items, the options, the results. */}
           <main className="layout">
+            <SolvePanel inputs={inputs} data={load.data} lang={lang} onChange={update} fieldError={badFields.size > 0} settings={
             <div className="col-settings">
               <p className="hint">{t(inputs.mode === 'wishlist' ? 'modeWishlistHint' : 'modeBagHint', lang)}</p>
               <CharacterForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
               <TargetsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
             </div>
-            {/* Options sit below the locked items (SolvePanel), so the locks come right after the targets. */}
+            } options={
             <div className="col-settings col-options">
               <OptionsForm inputs={inputs} data={load.data} lang={lang} onChange={update} />
             </div>
-            <SolvePanel inputs={inputs} data={load.data} lang={lang} onChange={update} fieldError={badFields.size > 0} />
+            } />
           </main>
         </FieldErrorReport.Provider>
       )}

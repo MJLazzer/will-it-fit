@@ -2,7 +2,7 @@
    --accent, --accent-fg and --accent-text are set on .app from the chosen spec's class (src/ui/theme.ts). */
 :root {
   color-scheme: dark;
-  --bg: #050506; --card: #111114; --line: #1e1e24; --field: #0b0b0d; --fg: #ffffff; --muted: #8d8d98;
+  --bg: #050506; --card: #111114; --line: #1e1e24; --edge: #66666f; /* field borders: 3:1 on the field and the card */ --field: #0b0b0d; --fg: #ffffff; --muted: #8d8d98;
   --accent: #2fe39a; --accent-fg: #000000; --accent-text: #2fe39a;
   --warn-bg: #3a2f08; --warn-fg: #ffe38a; --err: #ff8a80;
   --head: 'Unbounded', 'Arial Black', system-ui, sans-serif;
@@ -56,7 +56,7 @@ button.small { align-self: flex-start; min-height: 28px; padding: 2px 12px; font
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; min-width: 0; }
 .field label, .check { font-size: .85rem; font-weight: 600; }
 .field-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-input[type="text"], select, textarea { font: inherit; width: 100%; max-width: 100%; padding: 7px 10px; min-height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; }
+input[type="text"], select, textarea { font: inherit; width: 100%; max-width: 100%; padding: 7px 10px; min-height: 38px; border: 1px solid var(--edge); border-radius: 10px; background: var(--field); color: inherit; }
 select option, select optgroup { background: var(--card); }
 .field-row input[type="text"] { width: 8rem; flex: 0 0 auto; }
 textarea { font-family: ui-monospace, monospace; font-size: .8rem; resize: vertical; }
@@ -123,7 +123,7 @@ small.craft { display: block; }
 .sw.tg { background: #ffffff; width: 2px; }
 
 /* stat bars (src/ui/StatBars.tsx): one row per stat, name and value, the bar with its target tick, the gap; --c = stat colour */
-.stat-bars { display: flex; flex-direction: column; justify-content: center; gap: 14px; margin: 0; padding: 16px; background: var(--field); border: 1px solid var(--line); border-radius: 14px; }
+.stat-bars { display: flex; flex-direction: column; justify-content: flex-start; gap: 14px; margin: 0; padding: 16px; background: var(--field); border: 1px solid var(--line); border-radius: 14px; }
 .stat-bars .bar { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 7.5rem; align-items: center; gap: 12px; }
 .stat-bars .lbl { display: flex; flex-direction: column; line-height: 1.2; font-size: .78rem; color: var(--muted); white-space: nowrap; overflow-wrap: normal; }
 .stat-bars .lbl b { font-weight: 800; color: var(--c); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
@@ -256,20 +256,20 @@ button.icon-btn.active { color: var(--accent-fg); }
 .control-bar .chip-x { border: 0; background: transparent; color: var(--muted); min-height: 24px; width: 24px; padding: 0; border-radius: 50%; font-size: 1rem; line-height: 1; }
 .control-bar .chip-x:hover { color: var(--fg); background: var(--line); }
 
-/* Narrow screens: one column, the bar first even though it comes after the settings in the page. */
+/* Narrow screens: one column in page order. */
 main.layout { display: flex; flex-direction: column; }
 main.layout > * { min-width: 0; }
-main.layout > .control-bar { order: -1; }
 /* The locked items panel stands out: accent border and tint, a padlock by its title, an accent Add button. */
 .col-locks { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%); }
 .locked-title { display: flex; align-items: center; gap: 8px; }
 .locked-title svg { color: var(--accent-text); flex: none; }
 button.add-item { border-color: var(--accent); color: var(--accent-text); font-size: .85rem; min-height: 32px; padding: 4px 14px; }
 button.add-item:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 15%, transparent); }
-/* Locked items right after the targets, then the options, then the results. */
-main.layout > .col-locks { order: 1; }
-main.layout > .col-options { order: 2; }
-main.layout > .col-results { order: 3; }
+.col-results:focus, #results-title:focus { outline: none; } /* focused by the page after a search, not by the user */
+.results-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; }
+.results-head h2 { margin: 0; }
+.copy-link { display: inline-flex; flex-wrap: wrap; justify-content: flex-start; flex-direction: row-reverse; align-items: center; gap: 8px; }
+.copy-link button.small { margin: 0; }
 
 /* Wide screens: settings column on the left, results on the right; the results stay in view while the settings scroll. */
 @media (min-width: 1100px) {
@@ -296,8 +296,9 @@ main.layout > .col-results { order: 3; }
 
 /* Phones: pick rows become stacked cards; the stats table stays a table inside its scroll box. */
 @media (max-width: 600px) {
-  .app { padding: 10px 8px 32px; }
-  .control-bar { padding: 8px; margin: 8px -4px; border-radius: 12px; }
+  .app { padding: 10px 8px 72px; } /* room for the Discord button below the last line */
+  /* The switches scroll away; Find gear and the locked items stay (--switches-h is set by ControlBar). */
+  .control-bar { padding: 8px; margin: 8px -4px; border-radius: 12px; top: calc(-8px - var(--switches-h, 0px)); }
   .control-bar .bar-row { flex-direction: column; align-items: stretch; gap: 8px; }
   .control-bar .switches { flex-wrap: wrap; gap: 6px; }
   .control-bar .switches .column-toggle { flex: 1 1 auto; }
@@ -311,7 +312,6 @@ main.layout > .col-results { order: 3; }
   .control-bar .chip, .control-bar .lock-chips > button { flex: none; }
   .control-bar .lock-chips > .muted { display: none; }
   .control-bar .lock-chips > button.small { min-height: 26px; padding: 0 8px; font-size: .75rem; }
-  .control-bar .bar-solve [role="status"] { display: none; }
   .control-bar .bar-solve .field-hint { margin: 0; text-align: center; }
   .picker-list li { flex-wrap: wrap; }
   .app-header { padding: 16px 12px; flex-wrap: wrap; }
@@ -391,6 +391,8 @@ main.layout > .col-results { order: 3; }
 .community .discord-mark { width: 16px; height: 16px; color: #8f98ff; }
 .community a { color: #aab1ff; font-weight: 700; }
 .community a:hover { color: #fff; }
+.about { max-width: 760px; margin: 0 auto; color: var(--muted); font-size: .8rem; text-align: center; }
+.about p { margin: 4px 0; }
 
 /* Brand: the G-gear mark beside the title. */
 .brand { display: flex; align-items: center; gap: 14px; }

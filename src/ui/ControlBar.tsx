@@ -1,4 +1,4 @@
-import { useMemo, type Ref } from 'react';
+import { useEffect, useMemo, useRef, type Ref } from 'react';
 import type { Position, SeasonData } from '../core/types';
 import { POSITIONS } from '../solver/model';
 import { t, tf, type Key, type Lang } from '../i18n';
@@ -41,10 +41,19 @@ export function ControlBar({ inputs, data, lang, onChange, onSolve, running, blo
   const profile = useMemo(() => tryParseSimc(inputs.simcText), [inputs.simcText]);
   const locked = POSITIONS.filter((p) => inputs.locked[p] !== undefined);
   const remove = (pos: Position) => { const { [pos]: _drop, ...rest } = inputs.locked; onChange({ locked: rest }); };
+  // On phones the switches scroll away and Find gear stays (app.css): the bar's `top` needs their height.
+  const switches = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = switches.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => el.closest<HTMLElement>('.control-bar')?.style.setProperty('--switches-h', `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
     <section ref={barRef} className="panel control-bar" aria-label={t('controlBarLabel', lang)}>
       <div className="bar-row">
-        <div className="switches">
+        <div className="switches" ref={switches}>
           <Switch label={t('modeLabel', lang)} value={inputs.mode} onPick={(mode) => onChange({ mode })}
             options={[{ v: 'wishlist', text: t('modeWishlist', lang) }, { v: 'bag', text: t('modeBag', lang) }]} />
           <Switch label={t('column', lang)} hint={t('columnHint', lang)} value={inputs.column} onPick={(column) => onChange({ column })}
@@ -57,10 +66,9 @@ export function ControlBar({ inputs, data, lang, onChange, onSolve, running, blo
         <div className="bar-solve">
           <button type="button" className="primary" disabled={blocker !== null || running} onClick={onSolve}
             aria-describedby={blocker ? 'solve-hint' : undefined}>
-            {t('solve', lang)}
+            {t(running ? 'solvingShort' : 'solve', lang)}
           </button>
           {blocker && <small id="solve-hint" className="field-hint">{t(blocker, lang)}</small>}
-          {running && <span role="status">{t('solving', lang)}</span>}
         </div>
       </div>
       {locked.length > 0 && (

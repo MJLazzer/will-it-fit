@@ -13,6 +13,8 @@ export interface IgnoredItem { name: string; itemId: number; reason: IgnoredReas
 
 /** Slots whose armour type does not have to match the spec. */
 const ARMOR_EXEMPT: Slot[] = ['back', 'neck', 'finger', 'trinket'];
+/** Bonus id every item crafted with an embellishment carries (Raidbots bonuses.json: item_limit_category 512, "Embellished", at most 2 worn). */
+export const EMBELLISHED_BONUS = 8960;
 export const VAULT_LABEL = 'Great Vault (M+ / Delves)';
 
 const hasScaling = (data: SeasonData, ilvl: number) => !!data.scaling.budget[ilvl] && !!data.scaling.crMultiplier[ilvl];
@@ -126,7 +128,7 @@ function resolve(it: SimcItem, byId: Map<number, ItemDef>, statBonuses: SeasonDa
   }
   return {
     item, name: it.name || item.name, slot: item.slot, alloc, pair,
-    sockets: Math.max(item.sockets, base.sockets, it.gemIds.length), embellished: item.embellished || base.embellished,
+    sockets: Math.max(item.sockets, base.sockets, it.gemIds.length), embellished: item.embellished || base.embellished || it.bonusIds.includes(EMBELLISHED_BONUS),
   };
 }
 

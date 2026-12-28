@@ -24,3 +24,12 @@ describe('Discord links', () => {
     expect(screen.getByRole('link', { name: 'Tell us on Discord' })).toBeTruthy();
   });
 });
+
+describe('About', () => {
+  it('says it is a fan project, names the data and what the page contacts, in both languages', () => {
+    const { container } = render(<Community lang="en" />);
+    for (const s of [/not affiliated/, /SimulationCraft/, /stays in your browser/, /fonts from Google/]) expect(container.textContent).toMatch(s);
+    cleanup();
+    expect(render(<Community lang="uk" />).container.textContent).toMatch(/не пов’язаний із Blizzard/);
+  });
+});

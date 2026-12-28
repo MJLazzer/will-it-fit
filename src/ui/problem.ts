@@ -89,11 +89,20 @@ export function equippedAvgIlvl(profile: SimcProfile, data: SeasonData): number 
 }
 
 /**
+ * Track item levels worth planning for. The first Adventurer steps are below anything raids, dungeons or crafting give
+ * (the lowest raid drop is the Veteran track's first level), so a wishlist at them would show items that do not exist.
+ */
+export function plannableLevels(data: SeasonData): number[] {
+  const lowest = data.tracks.find((t) => t.id === 'veteran')?.ilvls[0] ?? 0;
+  return [...new Set(data.tracks.flatMap((t) => t.ilvls))].filter((l) => l >= lowest).sort((a, b) => a - b);
+}
+
+/**
  * The wishlist level as a track item level: the nearest one (ties go down), or null ("highest available") for null or
  * when the data has no tracks. Hash / storage input can hold any number; only track levels have scaling data.
  */
 export function snapLevel(level: number | null, data: SeasonData): number | null {
-  const all = [...new Set(data.tracks.flatMap((t) => t.ilvls))].sort((a, b) => a - b);
+  const all = plannableLevels(data);
   if (level === null || all.length === 0) return null;
   return all.reduce((best, x) => (Math.abs(x - level) < Math.abs(best - level) ? x : best), all[0]);
 }
@@ -140,7 +149,8 @@ export function buildProblem(inputs: Inputs, data: SeasonData, profile: SimcProf
   // Weapons and trinkets outside what top players wear are left out; locked items always stay.
   const lockIds = Object.values(locked) as string[];
   const isLocked = (c: Candidate) => lockIds.some((id) => (isItemLock(id) ? lockMatches(id, c.id) : id === c.id));
-  candidates = applyTrinketMeta(applyWeaponMeta(candidates, spec, isLocked), spec, isLocked);
+  const owned = inputs.mode === 'bag';
+  candidates = applyTrinketMeta(applyWeaponMeta(candidates, spec, isLocked, owned), spec, isLocked, owned);
 
   // "None" leaves the list empty, so the solver adds no buff of that kind.
   const offer = (kind: BuffDef['kind'], choice: number | null) => (choice === NO_BUFF ? [] : data.buffs.filter((b) => b.kind === kind));

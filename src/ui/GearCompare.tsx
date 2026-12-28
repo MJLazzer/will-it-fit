@@ -107,7 +107,7 @@ export function GearCompare({ profile, result, data, mode, lang, equippedAvg }: 
   const compared = profile !== null;
   return (
     <div className="gear-compare">
-      <h3>{t('compareTitle', lang)}</h3>
+      <h3>{t(compared ? 'compareTitle' : 'setTitle', lang)}</h3>
       <div className="dolls">
         {compared && <>
           <Doll rows={rows} side="now" compared title={t('dollNow', lang)} avg={equippedAvg} lang={lang} />

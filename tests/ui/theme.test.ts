@@ -75,10 +75,8 @@ describe('stat bar labels', () => {
 
 describe('locked items sit right after the targets', () => {
   const css = readFileSync('src/ui/app.css', 'utf8');
-  it('phones: settings, locked items, options, results', () => {
-    expect(css).toMatch(/main\.layout > \.col-locks \{ order: 1; \}/);
-    expect(css).toMatch(/main\.layout > \.col-options \{ order: 2; \}/);
-    expect(css).toMatch(/main\.layout > \.col-results \{ order: 3; \}/);
+  it('phones follow the page order (App.test.tsx), nothing is reordered by CSS', () => {
+    expect(css).not.toMatch(/[ {;]order: -?\d/);
   });
   it('wide screens: locked items in row 3, options in row 4, results beside all of them', () => {
     const wide = css.slice(css.indexOf('@media (min-width: 1100px)'));

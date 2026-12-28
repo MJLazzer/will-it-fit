@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useStickyTop } from './useStickyTop';
 import type { SeasonData } from '../core/types';
 import { POSITIONS } from '../solver/model';
@@ -7,7 +7,7 @@ import { currentPercents, tryParseSimc } from './derive';
 import { ItemPicker } from './ItemPicker';
 import { ControlBar } from './ControlBar';
 import { equippedAvgIlvl, sameInputs } from './problem';
-import { Results } from './Results';
+import { hitCount, Results } from './Results';
 import { AccuracyNotes } from './AccuracyNotes';
 import { createSolverWorker, useSolve, type WorkerLike } from './useSolve';
 import type { Inputs } from './state';
@@ -18,6 +18,8 @@ interface Props {
   createWorker?: () => WorkerLike;
   /** A number field shows an error: its text is not in `inputs`, so searching now would use an older value. */
   fieldError?: boolean;
+  /** The character and target panels, and the options: placed so the page order is the reading order. */
+  settings?: ReactNode; options?: ReactNode;
 }
 
 /** How to lock an item, and the picker for one. The locked items themselves show as chips in the control bar. */
@@ -86,9 +88,29 @@ export function SolvePanel(props: Props) {
   // Locks the last search left out but kept (it was started by a switch or lock change, not by Find gear).
   const keptDropped = useRef(false);
 
+  // Find gear was pressed: once the search ends, go to the result (on phones it is several screens down).
+  const goToResult = useRef(false);
+  const pressSolve = () => { goToResult.current = true; start(); };
+  useEffect(() => {
+    const col = resultsCol.current;
+    if (running || !col) return;
+    col.style.minHeight = '';
+    if (!goToResult.current || (!result && !error)) return;
+    goToResult.current = false;
+    const target = col.querySelector<HTMLElement>('#results-title') ?? col;
+    target.focus({ preventScroll: true });
+    const top = target.getBoundingClientRect().top;
+    if (top >= 0 && top <= window.innerHeight * 0.6) return;
+    // Below the part of the bar that stays on screen (on phones its switches scroll away, see .control-bar).
+    const pinned = bar.current ? bar.current.offsetHeight + (parseFloat(getComputedStyle(bar.current).top) || 0) : 0;
+    window.scrollTo({ top: window.scrollY + top - pinned - 20 });
+  }, [running, result, error]);
+
   /** `prune`: Find gear unlocks what is not available; a search started by a switch only leaves it out, so flipping back brings it back. */
   const start = (prune = true) => {
     lastRunKey.current = barKey(inputs);
+    // The old result goes away while searching: keep its height, so the page does not jump under the reader.
+    if (resultsCol.current) resultsCol.current.style.minHeight = `${resultsCol.current.offsetHeight}px`;
     const dropped = run();
     keptDropped.current = !prune && dropped.length > 0;
     if (prune && dropped.length) {
@@ -107,14 +129,21 @@ export function SolvePanel(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveKey, running]);
 
+  // Read out by screen readers: that a search runs, and what it found.
+  const found = result && Object.keys(result.picks).length > 0 ? hitCount(result, shown, data) : null;
+  const spoken = running ? t('solving', lang) : found ? tf('solveDone', lang, { hit: found.hit, total: found.total, ilvl: result!.avgIlvl.toFixed(1) }) : '';
+
   return (
     <>
-      <ControlBar inputs={inputs} data={data} lang={lang} onChange={onChange} onSolve={() => start()} running={running} blocker={blocker} barRef={bar} />
+      <ControlBar inputs={inputs} data={data} lang={lang} onChange={onChange} onSolve={pressSolve} running={running} blocker={blocker} barRef={bar} />
+      <p className="sr-only" role="status" data-testid="search-status">{spoken}</p>
+      {props.settings}
       <section className="panel col-settings col-locks" aria-labelledby="locked-title">
         <LockedItems {...props} />
       </section>
-      <div className="col-results" ref={resultsCol}>
-      {!result && !error && <EmptyState inputs={inputs} lang={lang} />}
+      {props.options}
+      <div className="col-results" ref={resultsCol} tabIndex={-1}>
+      {!result && !error && (running ? <p className="panel searching">{t('solving', lang)}</p> : <EmptyState inputs={inputs} lang={lang} />)}
       {error && (
         <p className="banner bad" role="alert">
           {error.kind === 'timeout' ? t('solveTimeout', lang) : error.kind === 'loadTimeout' ? t('solveLoadTimeout', lang) : tf('solveFailed', lang, { msg: error.message })}

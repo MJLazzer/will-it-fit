@@ -21,8 +21,9 @@ export function RioImport({ inputs, data, lang, onChange, fetchFn }: FormProps &
   const loaded = rioRefFromSimc(inputs.simcText);
   const [text, setText] = useState(loaded ? rioPageUrl(loaded) : '');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<string | null>(null);
+  // Messages as functions of the language, so one already on screen follows the language switch.
+  const [error, setError] = useState<{ in: (lang: Lang) => string } | null>(null);
+  const [summary, setSummary] = useState<{ in: (lang: Lang) => string } | null>(null);
   const [shownRef, setShownRef] = useState<RioCharacterRef | null>(loaded);
   // The field text the shown character was loaded from, so it can be cleared along with it.
   const [loadedFrom, setLoadedFrom] = useState<string | null>(loaded ? rioPageUrl(loaded) : null);
@@ -44,19 +45,19 @@ export function RioImport({ inputs, data, lang, onChange, fetchFn }: FormProps &
     setError(null);
     setSummary(null);
     const ref = parseRioLink(text);
-    if (!ref) { setError(t('rioBadInput', lang)); return; }
+    if (!ref) { setError({ in: (l) => t('rioBadInput', l) }); return; }
     setBusy(true);
     try {
       const p = await fetchRioProfile(ref, fetchFn);
       const simc = rioToSimc(p, ref);
       const profile = parseSimc(simc);
       const spec = findSpecFor(data, profile);
-      if (!spec) { setError(tf('simcUnknownSpec', lang, { class: p.class, spec: p.active_spec_name })); return; }
+      if (!spec) { setError({ in: (l) => tf('simcUnknownSpec', l, { class: p.class, spec: p.active_spec_name }) }); return; }
       const race = findRaceFor(data, profile.race);
       setShownRef(ref);
       setLoadedFrom(text);
-      setSummary(tf('rioLoaded', lang, { name: p.name, class: spec.className, spec: spec.name, equipped: profile.equipped.length, date: shownDate(p.gear?.updated_at, lang) })
-        + (race ? '' : ' ' + tf('simcUnknownRace', lang, { race: p.race })));
+      setSummary({ in: (l) => tf('rioLoaded', l, { name: p.name, class: spec.className, spec: spec.name, equipped: profile.equipped.length, date: shownDate(p.gear?.updated_at, l) })
+        + (race ? '' : ' ' + tf('simcUnknownRace', l, { race: p.race })) });
       onChange({
         ...inputs,
         simcText: simc,
@@ -66,7 +67,8 @@ export function RioImport({ inputs, data, lang, onChange, fetchFn }: FormProps &
         loadout: profile.talents,
       });
     } catch (err) {
-      setError(t(err instanceof RioError ? ERROR_KEY[err.code] : 'rioNetwork', lang));
+      const key = err instanceof RioError ? ERROR_KEY[err.code] : 'rioNetwork';
+      setError({ in: (l) => t(key, l) });
     } finally {
       setBusy(false);
     }
@@ -81,10 +83,10 @@ export function RioImport({ inputs, data, lang, onChange, fetchFn }: FormProps &
         <button type="submit" className="small" disabled={busy || text.trim() === ''}>{t(busy ? 'rioLoading' : 'rioLoad', lang)}</button>
       </div>
       {!error && !summary && <small id={`${id}-hint`} className="field-hint">{t('rioHint', lang)}</small>}
-      {error && <small id={`${id}-hint`} className="field-error" role="alert">{error}</small>}
+      {error && <small id={`${id}-hint`} className="field-error" role="alert">{error.in(lang)}</small>}
       {summary && (
         <small id={`${id}-hint`} className="field-hint" role="status">
-          {summary}{' '}
+          {summary.in(lang)}{' '}
           {shownRef && <a href={rioPageUrl(shownRef)} target="_blank" rel="noopener noreferrer">{t('rioOpen', lang)}</a>}
           <br />{t(inputs.mode === 'bag' ? 'rioNoBags' : 'rioAccuracy', lang)}
         </small>

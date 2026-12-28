@@ -78,7 +78,7 @@ export function CharacterForm(props: FormProps) {
         }}>
           <option value="">{t('specChoose', lang)}</option>
           {[...classes].map(([cls, specs]) => (
-            <optgroup key={cls} label={cls}>{specs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
+            <optgroup key={cls} label={cls}>{specs.map((s) => <option key={s.id} value={s.id}>{`${s.name} ${cls}`}</option>)}</optgroup>
           ))}
         </select>
       </div>

@@ -3,6 +3,9 @@ import { t, type Lang } from '../i18n';
 
 export const STALE_DAYS = 45;
 
+/** "midnight-s2" -> "Midnight S2". */
+export const seasonName = (id: string) => id.replace(/-s(\d+)$/, ' S$1').replace(/^./, (c) => c.toUpperCase());
+
 export function DataBanner({ meta, lang, now = Date.now() }: { meta: DataMeta; lang: Lang; now?: number }) {
   const gen = Date.parse(meta.generatedAt);
   const ageDays = (now - gen) / 86_400_000;
@@ -11,7 +14,7 @@ export function DataBanner({ meta, lang, now = Date.now() }: { meta: DataMeta; l
   return (
     <div className="data-banner">
       <span className="data-version">
-        {t('dataVersion', lang)}: {t('dataSeason', lang)} {meta.season} · {t('dataPatch', lang)} {meta.patch} · {t('dataDate', lang)} {date}
+        {t('dataVersion', lang)}: {t('dataSeason', lang)} {seasonName(meta.season)} · {t('dataPatch', lang)} {meta.patch} · {t('dataDate', lang)} {date}
       </span>
       {stale && <div className="data-stale" role="status">{t('dataStale', lang)}</div>}
     </div>

@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { Results, devClass, missedStats, trinketRankingUrl } from '../../src/ui/Results';
-import { defaultInputs, type Inputs } from '../../src/ui/state';
+import { defaultInputs, tryDecodeInputs, type Inputs } from '../../src/ui/state';
 import type { SolveResult, Pick, Candidate } from '../../src/solver/model';
 import type { Position, SeasonData } from '../../src/core/types';
 import { cand } from '../solver/fixtures';
@@ -215,7 +215,7 @@ describe('miss hint', () => {
   });
   it('Ukrainian hint', () => {
     render(<Results result={result()} inputs={inp()} locked={{}} lang="uk" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} />);
-    expect(screen.getByTestId('miss-hint').textContent).toMatch(/закріпи потрібну річ/);
+    expect(screen.getByTestId('miss-hint').textContent).toMatch(/закріпіть потрібну річ/);
   });
 });
 
@@ -353,7 +353,7 @@ describe('no valid set: the plain reason', () => {
     expect(screen.queryByText(/Ignored items/)).toBeNull();
     cleanup();
     show({ gaps: { slots: ['finger2'], tierSlots: 5 }, lang: 'uk' });
-    expect(screen.getByRole('alert').textContent).toMatch(/^Немає сету: нічого вдягнути — Кільце 2\. «Зі сумок» бере лише речі/);
+    expect(screen.getByRole('alert').textContent).toMatch(/^Немає сету: нічого вдягнути — Кільце 2\. «Із сумок» бере лише речі/);
   });
   it('too few tier slots for a 4-piece set', () => {
     show({ gaps: { slots: [], tierSlots: 3 } });
@@ -384,5 +384,41 @@ describe('past-season pick', () => {
     const row = screen.getAllByTestId('pick-row').find((tr) => tr.textContent!.includes('Platinum Star Band'))!;
     expect(within(row).getByText('Past season')).toBeTruthy();
     expect(screen.getAllByText('Past season')).toHaveLength(1);
+  });
+});
+
+describe('Results: copy link and Mythic drops', () => {
+  const show = (o: Partial<Inputs> = {}, r = result(), data?: SeasonData) =>
+    render(<Results result={r} inputs={inp(o)} locked={{}} lang="en" onChange={vi.fn()} ignored={[]} equippedAvgIlvl={null} data={data} />);
+  const clipboard = (writeText: (s: string) => Promise<void>) => Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+  it('copies a link with the settings and without the SimC export', async () => {
+    const write = vi.fn(async (_: string) => {});
+    clipboard(write);
+    show({ simcText: 'private', specId: 65 });
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(await screen.findByText('Copied')).toBeTruthy();
+    expect(tryDecodeInputs(write.mock.calls[0][0].split('#')[1])).toMatchObject({ specId: 65, simcText: null, targets: { crit: 30 } });
+  });
+  it('shows the link when the browser refuses to copy', async () => {
+    clipboard(async () => { throw new Error('denied'); });
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    expect((await screen.findByLabelText('Link to this search') as HTMLInputElement).value).toContain('#');
+  });
+  it('no link in bag mode: the other person has no export', () => {
+    show({ mode: 'bag' });
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+  });
+  it('a raid drop above the Hero track is marked Mythic, others are not', () => {
+    const real = JSON.parse(readFileSync('public/data/midnight-s2/season.json', 'utf8')) as SeasonData;
+    const r = result();
+    r.picks = {
+      head: pick(cand('w:1', 'head', {}, { ilvl: 344, sourceLabel: 'Raid: A', sourceKind: 'raid' })),
+      neck: pick(cand('w:2', 'neck', {}, { ilvl: 321, sourceLabel: 'Raid: B', sourceKind: 'raid' })),
+    };
+    show({ specId: 65 }, r, real);
+    expect(screen.getByText('Raid: A (Mythic)')).toBeTruthy();
+    expect(screen.getByText('Raid: B')).toBeTruthy();
   });
 });

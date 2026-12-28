@@ -45,7 +45,7 @@ describe('accuracy notes on the page', () => {
   });
   it('Character panel: Mistweaver is a spec to pick, with no "not yet supported" line', () => {
     render(<CharacterForm inputs={inp()} data={real} lang="en" onChange={() => {}} />);
-    expect(screen.getByRole('option', { name: 'Mistweaver' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Mistweaver Monk' })).toBeTruthy();
     expect(screen.queryByText(/not yet supported/i)).toBeNull();
   });
 });
