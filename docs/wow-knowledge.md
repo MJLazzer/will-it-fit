@@ -39,7 +39,8 @@ Game facts that matter for Gearonome, in our own words. Checked 2026-12-27, live
 
 ## Coming: patch 12.2 "Eclipse", Season 3 (test server, may change)
 
-- Blizzard's target is mid-February 2027 (about 16-17 February, subject to change). Raid: The Worldcore.
+- The patch: Blizzard's target is mid-February 2027 (likely 16 February, subject to change), moved on 2026-12-14 from late January
+  for more polish. Season 3 has no confirmed date: "shortly after" the patch; about 23 February is a guess. Raid: The Worldcore.
 - Item levels are reported about 45 higher than in Season 2 (secondary source). Prismcrests replace Mistcrests.
 - **Fabled items** (389 on the test server): made at the Catalyst from Fabled Embers (Mythic raid bosses, M+ 16 and up).
   They have ordinary secondary stats plus special effects. Eight effects exist; they are effects, **not new secondary stats**.
